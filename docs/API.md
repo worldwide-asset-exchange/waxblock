@@ -1,6 +1,6 @@
 # API reference
 
-Base URLs: mainnet is served by `https://waxblock-api.waxsweden.org` (EOS Sweden), `https://waxblock-api.eosusa.io` and `https://waxblock-api.eosphere.io` (the UI round-robins across them); testnet is `https://waxblock-testnet-api.waxsweden.org` (EOS Sweden).
+Base URLs: mainnet is served by `https://waxblock-api.waxsweden.org` (EOS Sweden), `https://waxblock-api.eosusa.io` and `https://waxblock-api.eosphere.io` (the UI round-robins across them); testnet is served by `https://waxblock-testnet-api.waxsweden.org`, `https://waxblock-testnet-api.eosusa.io` and `https://waxblock-testnet-api.eosphere.io` (round-robined the same way).
 All responses are JSON. All routes are `GET`, read-only and unauthenticated. CORS allows every origin.
 
 ## REST routes (`/api/v1`)
