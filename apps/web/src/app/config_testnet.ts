@@ -4,9 +4,11 @@ import {
   parseEndpointList,
 } from "./utilities/env-endpoints";
 
-// Testnet API provider: EOS Sweden.
+// Testnet API providers, round-robined in the browser: EOS Sweden, EOS USA, EOSphere.
 const apiUrls = parseEndpointList(import.meta.env.VITE_API_URL, [
   "https://waxblock-testnet-api.waxsweden.org",
+  "https://waxblock-testnet-api.eosusa.io",
+  "https://waxblock-testnet-api.eosphere.io",
 ]);
 const socketUrls = parseEndpointList(import.meta.env.VITE_SOCKET_URL, apiUrls);
 
