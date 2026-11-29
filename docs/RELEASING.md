@@ -46,7 +46,7 @@ that providers run now.
    git push origin vX.Y.Z
    ```
 
-3. Wait until every job passes: `web` ×3, `pages` ×3, `pages-domains` ×3, `api-image`, `api-image-ghcr`.
+3. Wait until every job passes: `web` ×3, `pages` ×3, `pages-domains` ×3, `api-image-ghcr`.
 4. Copy the GHCR digest from the summary of the `api-image-ghcr` job
    (`ghcr.io/worldwide-asset-exchange/waxblock-api:vX.Y.Z@sha256:…`).
 5. Create the GitHub release. The notes must contain the pinned image reference, because providers deploy
@@ -59,16 +59,14 @@ that providers run now.
 6. Tell the providers that the release is out and when to upgrade. They upgrade one at a time
    ([DEPLOYMENT.md](DEPLOYMENT.md#upgrades)).
 
-WAX's own API deployment is not updated by the tag. It is pinned to the image digest by a separate,
-reviewed change in WAX's deployment repository. The `api-image` job summary gives the digest.
 
 ## When something fails
 
-- **Never move, delete or re-push a release tag.** The API images for a tag are immutable: the `api-image`
-  jobs refuse to overwrite them. Fix the problem on `main` and release the next patch version.
+- **Never move, delete or re-push a release tag.** The API image for a tag is immutable: the `api-image-ghcr`
+  job refuses to overwrite it. Fix the problem on `main` and release the next patch version.
 - **Only the `pages` jobs failed** (for example a Cloudflare error): re-run the failed jobs of the same run.
 - **The frontend in production is broken:** merge a fix and deploy it. If you need the previous frontend
   back first, open the run of the previous good deployment and click **Re-run all jobs**. It rebuilds that
-  commit and deploys it. In a tag run the `api-image` jobs then fail because the images
-  already exist; that is expected and changes nothing. (Re-running only the `pages` jobs works for 7 days
+  commit and deploys it. In a tag run the `api-image-ghcr` job then fails because the image
+  already exists; that is expected and changes nothing. (Re-running only the `pages` jobs works for 7 days
   only: after that the build artifact has expired.)

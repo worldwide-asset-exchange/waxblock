@@ -1,8 +1,8 @@
-# WaxBlock CI/CD — frontend to Cloudflare Pages, API image to AWS ECR.
+# WaxBlock CI/CD — frontend to Cloudflare Pages, API image to GHCR.
 #
 #   pull_request    lint + build (no secrets, no deploy)
 #   push to main    lint + build, frontend PREVIEW deploy  -> https://main.<project>.pages.dev
-#   tag vX.Y.Z      lint + build, frontend PRODUCTION deploy (waxblock.io) + API image <ECR_REPOSITORY>:vX.Y.Z
+#   tag vX.Y.Z      lint + build, frontend PRODUCTION deploy (waxblock.io) + API image ghcr.io/<owner>/waxblock-api:vX.Y.Z
 #   manual run      "Run workflow" on main: target=preview (default) or target=production. A production run
 #                   deploys the FRONTEND ONLY; the API images are built only from a release tag.
 #
@@ -14,7 +14,7 @@
 # mainnet and testnet are two deployments of the same image with different environment.
 #
 # A release is a tag: one version names both the frontend that went live and the API image that the
-# Kubernetes deployment pins (the image digest is bumped in the gitops repo by a reviewed change).
+# infrastructure providers deploy (each pins the GHCR digest from the release notes).
 #
 # Repository settings:
 #   variable  CLOUDFLARE_ACCOUNT_ID   Cloudflare account that owns the Pages project
@@ -29,16 +29,11 @@
 #   variable  PAGES_DOMAINS_TESTNET   custom domains for the testnet project (e.g. testnet.waxblock.io)
 #   variable  PAGES_PROJECT_LOCALNET  Pages project for the localnet build (e.g. waxblock-localnet)
 #   variable  PAGES_DOMAINS_LOCALNET  custom domains for the localnet project (e.g. local.waxblock.io)
-#   variable  AWS_ROLE_ARN            IAM role GitHub OIDC assumes to push to ECR
-#   variable  AWS_REGION              ECR region (default: us-east-2)
-#   variable  ECR_REGISTRY            <account>.dkr.ecr.<region>.amazonaws.com
-#   variable  ECR_REPOSITORY          API image repository (default: prod/wax-waxblock-api)
 #
 # Block producers running their own copy: fork, set the Cloudflare variables/secret, and override any
 # value in apps/web/.env.mainnet.example with a repository variable of the same name (VITE_API_URL,
 # VITE_RPC_ENDPOINTS, ...). Testnet overrides use the TESTNET_ prefix (TESTNET_VITE_API_URL, ...) over
-# apps/web/.env.testnet.example, localnet the LOCALNET_ prefix over apps/web/.env.local.example. The API
-# job only runs when AWS_ROLE_ARN is set.
+# apps/web/.env.testnet.example, localnet the LOCALNET_ prefix over apps/web/.env.local.example.
 name: deploy
 
 on:
@@ -182,51 +177,6 @@ jobs:
             fi
             curl -s "${auth[@]}" "$api/$d" | jq -r '.result | "\(.name): \(.status) (certificate: \(.validation_data.status // "n/a"))"'
           done
-
-  api-image:
-    needs: web
-    if: startsWith(github.ref, 'refs/tags/v') && vars.AWS_ROLE_ARN != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write # GitHub OIDC -> AWS
-    env:
-      AWS_REGION: ${{ vars.AWS_REGION || 'us-east-2' }}
-      ECR_REGISTRY: ${{ vars.ECR_REGISTRY }}
-      ECR_REPO: ${{ vars.ECR_REPOSITORY || 'prod/wax-waxblock-api' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Build and push
-        run: |
-          set -euo pipefail
-          IMAGE="${ECR_REGISTRY}/${ECR_REPO}:${GITHUB_REF_NAME}"
-          if aws ecr describe-images --repository-name "$ECR_REPO" --image-ids imageTag="$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "::error::${IMAGE} already exists; ECR tags are immutable. Cut a new version."
-            exit 1
-          fi
-          docker build -f apps/api/Dockerfile -t "$IMAGE" .
-          docker push "$IMAGE"
-          DIGEST=$(aws ecr describe-images --repository-name "$ECR_REPO" --image-ids imageTag="$GITHUB_REF_NAME" \
-            --query 'imageDetails[0].imageDigest' --output text)
-          {
-            echo "### waxblock-api ${GITHUB_REF_NAME}"
-            echo
-            echo "Pin in the gitops overlay:"
-            echo
-            echo '```yaml'
-            echo "image:"
-            echo "  tag: \"${GITHUB_REF_NAME}\""
-            echo "  digest: \"${DIGEST}\""
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
 
   # Public image for infrastructure providers: ghcr.io/<owner>/waxblock-api:<tag>, linux/amd64 + linux/arm64.
   # Uses only GITHUB_TOKEN; tags are immutable by convention (a release tag is never rebuilt).
