@@ -8,9 +8,9 @@ retry on the next provider when one fails ([ARCHITECTURE.md](ARCHITECTURE.md#mul
 
 | Provider | Mainnet API origin | Testnet API origin | Status |
 |---|---|---|---|
-| EOS USA | — | — | onboarding |
-| EOSphere | — | — | onboarding |
-| EOS Sweden | — | — | onboarding |
+| EOS USA | `https://waxblock-api.eosusa.io` | — | live (mainnet) |
+| EOSphere | `https://waxblock-api.eosphere.io` | — | live (mainnet) |
+| EOS Sweden | `https://waxblock-api.waxsweden.org` | `https://waxblock-testnet-api.waxsweden.org` | live (mainnet, testnet) |
 
 The maintainers update this table when a provider's origins pass the checks below and are added to the
 frontend's endpoint list (`VITE_API_URL`).
