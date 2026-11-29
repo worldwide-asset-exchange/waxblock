@@ -4,10 +4,9 @@ import {
   parseEndpointList,
 } from "./utilities/env-endpoints";
 
-// Mainnet API providers, round-robined in the browser: WAX Team, EOS USA, EOSphere. The WAX Team API
-// reads chain data from public providers since v1.5.0 (no K-Open).
+// Mainnet API providers, round-robined in the browser: EOS Sweden, EOS USA, EOSphere.
 const apiUrls = parseEndpointList(import.meta.env.VITE_API_URL, [
-  "https://waxblock-api.waxblock.io",
+  "https://waxblock-api.waxsweden.org",
   "https://waxblock-api.eosusa.io",
   "https://waxblock-api.eosphere.io",
 ]);

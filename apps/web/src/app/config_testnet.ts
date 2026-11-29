@@ -4,8 +4,9 @@ import {
   parseEndpointList,
 } from "./utilities/env-endpoints";
 
+// Testnet API provider: EOS Sweden.
 const apiUrls = parseEndpointList(import.meta.env.VITE_API_URL, [
-  "https://testnet-api.waxblock.io",
+  "https://waxblock-testnet-api.waxsweden.org",
 ]);
 const socketUrls = parseEndpointList(import.meta.env.VITE_SOCKET_URL, apiUrls);
 
