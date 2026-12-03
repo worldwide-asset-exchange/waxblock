@@ -8,7 +8,6 @@ import Modals from "./components/modals";
 import WalletTransactionAlert from "../app/components/wallet-transaction-alert";
 import LocalnetSettings from "./components/localnet-settings";
 import config from "../app/config";
-import AdContainer from "./components/ad-container";
 
 const DefaultLayout = () => {
   if (config.network_type === "localnet" && !config.chain_id) {
@@ -29,7 +28,6 @@ const DefaultLayout = () => {
     <>
       <section id="layout" role="main">
         <Header />
-        <AdContainer />
         <div className="body_cont">
           <div className="wrapper">
             <ErrorBoundary FallbackComponent={ErrorFallback}>

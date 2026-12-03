@@ -408,10 +408,6 @@
         max-width: 768px;
     }
 
-    .ad_container {
-        padding: 0 0 30px;
-    }
-
     .search_backdrop,
     div[data-base-ui-inert][role="presentation"] {
         position: fixed;
@@ -730,10 +726,6 @@
     .wrapper {
         max-width: 500px;
         padding: 0 15px;
-    }
-
-    .ad_container {
-        display: none;
     }
 
     header {

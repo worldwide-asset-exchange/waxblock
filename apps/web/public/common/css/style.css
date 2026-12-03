@@ -537,26 +537,6 @@ body>img {
     position: relative;
 }
 
-.ad_container {
-    display: block;
-    width: 100%;
-    padding: 0 0 42px;
-}
-
-.ad_container .ad {
-    display: block;
-    width: 100%;
-    text-align: center;
-    margin: 0 auto;
-    max-height: 90px;
-    max-width: 728px;
-    background: #fff;
-}
-
-.ad_container .ad img {
-    vertical-align: top;
-}
-
 
 /*********Header Css*********/
 header {
