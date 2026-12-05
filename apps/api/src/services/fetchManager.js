@@ -61,10 +61,14 @@ const fetchOnce = async (endpoint, params) => {
                 body: params.body,
                 headers: {"User-Agent": USER_AGENT, ...params.headers},
                 signal: controller.signal,
+                redirect: params.redirect,
             });
         } catch (error) {
             if (error && error.name === "AbortError") {
                 throw new CustomError({network: true, timeout: true}, "Timeout");
+            }
+            if (params.redirect === "error" && (error?.type === "no-redirect" || error?.type === "invalid-redirect")) {
+                throw new CustomError({redirect: true, type: error.type}, "RedirectNotAllowed");
             }
             throw new CustomError({network: true, code: error && error.code}, "NetworkRequestFailed");
         }
@@ -170,8 +174,9 @@ const FetchManager = {
                     endpoint.markFailed(candidate);
                     continue;
                 }
-                // An answer that only says "this provider does not have it yet" (see getBlock):
-                // ask the next provider, but do not put this healthy one in cooldown.
+                // A blocked redirect only disqualifies this response from serving the GET.
+                if (attemptParams.method === "GET" && error.data?.redirect) continue;
+                // A provider may be healthy but too far behind to answer a particular request.
                 if (params.tryNextOn && params.tryNextOn(error)) continue;
                 throw error;
             }

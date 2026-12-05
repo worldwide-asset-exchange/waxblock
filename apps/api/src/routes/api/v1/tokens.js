@@ -1,8 +1,21 @@
 const express = require('express');
 const router = express.Router();
 const BlockchainApiManager = require("../../../services/blockchainApiManager");
-const config = require("../../../config/config");
 var globals = require("node-global-storage");
+
+// Antelope names use four bits for the optional 13th character.
+const holderTokenKey = /^([A-Z]{1,7})-[a-z0-9]+-((?!\.+$)[a-z1-5.]{1,12}[a-j1-5.]?)$/;
+
+function validateHolderTokenKey(req, res, next) {
+    const token = holderTokenKey.exec(req.params.key ?? "");
+    if (!token) {
+        return res.status(400).json({ message: "Invalid token key" });
+    }
+
+    const [, symbol, account] = token;
+    res.locals.holderToken = { symbol, account };
+    next();
+}
 
 router.get('/tokens', async function (req, res, next) {
     try {
@@ -38,47 +51,35 @@ router.get('/tokens/stats', async function (req, res, next) {
     }
 });
 
-router.get('/tokens/:key?', async function (req, res, next) {
+router.get('/tokens/topHolders/:key?', validateHolderTokenKey, async function (req, res) {
+    const { account, symbol } = res.locals.holderToken;
     try {
-        //const symbol = req.params.symbol ? req.params.symbol : null;
-        //const chain = req.params.chain ? req.params.chain : null;
-        //const account = req.params.account ? req.params.account : null;
-        const key = req.params.key ? req.params.key : null;
-
-        const cacheData = globals.get('cacheData');
-        const tokens = cacheData.tokens;
-        //const token = tokens.find((token) => token.account == account && token.symbol == symbol && token.chain == chain);
-        const token = tokens.find((token) => token.key == key);
-
-        res.send(token);
-    } catch (err) {
-        next(err);
-    }
-});
-
-router.get('/tokens/topHolders/:key?', async function (req, res) {
-    try {
-        const key = req.params.key ? req.params.key : '';
-        const [symbol, chain, account] = key.split('-');
-
         const topHolders = await BlockchainApiManager.getTokenTopHolders(account, symbol);
-
         res.json(topHolders);
-    } catch (err) {console.log('topHolders',err)
+    } catch (err) {
+        console.log('topHolders', err);
         res.status(500).json([]);
     }
 });
 
-router.get('/tokens/holdersCount/:key?', async function (req, res) {
+router.get('/tokens/holdersCount/:key?', validateHolderTokenKey, async function (req, res) {
+    const { account, symbol } = res.locals.holderToken;
     try {
-        const key = req.params.key ? req.params.key : '';
-        const [symbol, chain, account] = key.split('-');
-
         const holdersCount = await BlockchainApiManager.getTokenHoldersCount(account, symbol);
-
         res.json(holdersCount);
-    } catch (err) {
+    } catch {
         res.status(500).json(0);
+    }
+});
+
+router.get('/tokens/:key?', async function (req, res, next) {
+    try {
+        const key = req.params.key ? req.params.key : null;
+        const cacheData = globals.get('cacheData');
+        const token = cacheData.tokens.find((token) => token.key == key);
+        res.send(token);
+    } catch (err) {
+        next(err);
     }
 });
 

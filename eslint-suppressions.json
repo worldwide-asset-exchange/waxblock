@@ -68,11 +68,6 @@
       "count": 1
     }
   },
-  "apps/api/src/routes/api/v1/tokens.js": {
-    "no-unused-vars": {
-      "count": 4
-    }
-  },
   "apps/api/src/services/blockchainApiManager.js": {
     "no-async-promise-executor": {
       "count": 20

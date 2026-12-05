@@ -170,7 +170,8 @@ const BlockchainApiManager = {
     getTokenTopHolders(account, symbol) {
         return new Promise(async (resolve, reject) => {
             const result = await FetchManager.get(providers(config.endpoints.lightapi), {
-                path: `/api/topholders/${config.network}/${account}/${symbol}/500`,
+                path: `/api/topholders/${config.network}/${encodeURIComponent(account)}/${encodeURIComponent(symbol)}/500`,
+                redirect: "error",
             }).catch((err) => {
                 return reject(err);
             });
@@ -181,7 +182,8 @@ const BlockchainApiManager = {
     getTokenHoldersCount(account, symbol) {
         return new Promise(async (resolve, reject) => {
             const result = await FetchManager.get(providers(config.endpoints.lightapi), {
-                path: `/api/holdercount/${config.network}/${account}/${symbol}`,
+                path: `/api/holdercount/${config.network}/${encodeURIComponent(account)}/${encodeURIComponent(symbol)}`,
+                redirect: "error",
             }).catch((err) => {
                 return reject(err);
             });

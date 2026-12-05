@@ -111,8 +111,7 @@ describe("FetchManager with a provider list", () => {
           (hits[name] = hits[name] || []).push({ url: req.url, ua: req.headers["user-agent"], body });
           const behaviour = behaviours[name] || { status: 200, body: { from: name } };
           if (behaviour.hang) return; // never answers: exercises the per-attempt timeout
-          res.statusCode = behaviour.status;
-          res.setHeader("content-type", "application/json");
+          res.writeHead(behaviour.status, { "Content-Type": "application/json", ...behaviour.headers });
           res.end(typeof behaviour.body === "string" ? behaviour.body : JSON.stringify(behaviour.body));
         });
       });
@@ -164,6 +163,18 @@ describe("FetchManager with a provider list", () => {
     const p = pool();
     await assert.rejects(getInfo(p), { message: "BadRequest" });
     assert.equal(hits.b, undefined);
+    assert.equal(p.isCoolingDown(url("a")), false);
+  });
+
+  it("tries a backup after blocking a redirect without cooling down the primary", async () => {
+    behaviours.a = { status: 302, headers: { Location: url("c") } };
+    const p = pool(`${url("a")};${url("b")}`);
+    const path = "/api/holdercount/wax/eosio.token/WAX";
+
+    assert.deepEqual(await FetchManager.get(p, { path, redirect: "error" }), { from: "b" });
+    assert.deepEqual(hits.a.map((hit) => hit.url), [path]);
+    assert.deepEqual(hits.b.map((hit) => hit.url), [path]);
+    assert.equal(hits.c, undefined);
     assert.equal(p.isCoolingDown(url("a")), false);
   });
 
