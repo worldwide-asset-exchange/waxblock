@@ -1,12 +1,3 @@
-const bufferToHex = function (buffer) {
-  let s = "";
-  const h = "0123456789ABCDEF";
-  new Uint8Array(buffer).forEach((v) => {
-    s += h[v >> 4] + h[v & 15];
-  });
-  return s;
-};
-
 const convertToHex = function (uint8View) {
   let hexText = "";
 
@@ -66,10 +57,4 @@ const convertToBoolean = function (value) {
   return false;
 };
 
-export {
-  bufferToHex,
-  convertToHex,
-  hexToString,
-  getPrecision,
-  convertToBoolean,
-};
+export { convertToHex, hexToString, getPrecision, convertToBoolean };

@@ -2,11 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { tokenFormat } from "../../../utilities/format";
 import config from "../../../config";
-import { sha256 } from "js-sha256";
+import { Bytes, Checksum256 } from "@wharfkit/antelope";
 import { hexToString } from "../../../utilities/utility";
 import JsonViewer from "../../ui/JsonViewer";
 
 type ActionData = Record<string, unknown>;
+
+const sha256 = (input: string | number[]) =>
+  Checksum256.hash(Bytes.from(input, "utf8")).toString();
 
 type DisplayAction = {
   account: string;

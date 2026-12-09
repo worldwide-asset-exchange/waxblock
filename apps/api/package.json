@@ -18,12 +18,13 @@
     "dev": "tsx watch src/index.ts"
   },
   "dependencies": {
+    "@date-fns/utc": "2.1.1",
     "cors": "2.8.6",
     "cron": "2.4.4",
+    "date-fns": "4.4.0",
     "dotenv": "16.6.1",
     "express": "4.22.3",
     "http-status": "1.8.1",
-    "moment": "2.31.0",
     "morgan": "1.12.1",
     "node-fetch": "2.7.0",
     "node-global-storage": "1.2.3",

@@ -19,7 +19,7 @@ const config_mainnet = {
   chain_id: "1064487b3cd1a897ce03ae5b6a865651747e2e152090f99c1d19d44e01aea5a4",
   token_symbol: "WAX",
   token_precision: 8,
-  wallets: ["cloudwallet", "anchor", "wombat", "cleos"],
+  wallets: ["cloudwallet", "anchor", "cleos"],
   endpoints: {
     default: firstEndpoint(import.meta.env.VITE_RPC_ENDPOINTS, [
       "https://wax.greymass.com",
