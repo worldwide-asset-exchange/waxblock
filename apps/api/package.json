@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node --watch --import tsx src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node --enable-source-maps build/index.js",
     "test": "tsc -p tsconfig.test.json && vitest run",
@@ -14,12 +15,11 @@
     "test:api": "vitest run test/api.test.ts",
     "test:backward-compat": "vitest run test/backward-compatibility.test.ts",
     "test:health": "vitest run test/health.test.ts",
-    "test:tokens": "vitest run test/tokens.test.ts",
-    "dev": "tsx watch src/index.ts"
+    "test:tokens": "vitest run test/tokens.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
-    "cron": "2.4.4",
+    "cron": "4.4.2",
     "fastify": "5.12.8",
     "moment": "2.31.0",
     "node-persist": "4.0.4",
