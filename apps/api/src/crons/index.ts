@@ -3,7 +3,8 @@ import logger from "../config/logger.js";
 import config from "../config/config.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import globals from "node-global-storage";
-import moment from "moment";
+import { subSeconds } from "date-fns";
+import { formatUtcSecond } from "../utils/date.js";
 import producerHelper from "../helpers/producer.js";
 import proxyHelper from "../helpers/proxy.js";
 import tokenHelper from "../helpers/token.js";
@@ -337,10 +338,7 @@ const createCronJobs = () => {
     function () {
       const topPerSecondDapps = globals.get("topPerSecondDapps") || {};
 
-      const timestamp = moment()
-        .utc()
-        .subtract(15, "seconds")
-        .format("YYYY-MM-DDTHH:mm:ss");
+      const timestamp = formatUtcSecond(subSeconds(Date.now(), 15));
 
       io.emit("topPerSecondDapps", {
         timestamp: timestamp,
@@ -356,10 +354,7 @@ const createCronJobs = () => {
     function () {
       const txsPerSecond = globals.get("txsPerSecond") || {};
 
-      const timestamp = moment()
-        .utc()
-        .subtract(5, "seconds")
-        .format("YYYY-MM-DDTHH:mm:ss");
+      const timestamp = formatUtcSecond(subSeconds(Date.now(), 5));
 
       if (txsPerSecond[timestamp]) {
         io.emit("txsPerSecond", {

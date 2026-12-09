@@ -5,11 +5,10 @@ import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import RequestedApprovals from "./components/requested-approvals";
 import Actions from "./components/actions";
 import { WalletContext } from "../../../app/contexts/wallet-context";
-import { Api, JsonRpc } from "eosjs";
-import { JsSignatureProvider } from "eosjs/dist/eosjs-jssig";
 import config from "../../../app/config";
 import { Helmet } from "react-helmet-async";
 import { convertToBoolean } from "../../../app/utilities/utility";
+import { serializeProposalActions } from "../../../app/utilities/multisig";
 
 const parseRefBlock = (block_id) => {
   const block_num = block_id.substring(0, 8);
@@ -152,10 +151,6 @@ const Msig = () => {
     setRequestedApprovalsError("");
 
     try {
-      const signatureProvider = new JsSignatureProvider([]);
-      const rpc = new JsonRpc(config.endpoints.default); //required to read blockchain state
-      const api = new Api({ rpc, signatureProvider }); //required to submit transactions
-
       //Latest addition to handle boolean issue start
       formData.actions.forEach((action) => {
         if (action.actionStruct) {
@@ -177,7 +172,10 @@ const Msig = () => {
       });
       //Latest addition to handle boolean issue end
 
-      const serialized_actions = await api.serializeActions(formData.actions);
+      const serialized_actions = await serializeProposalActions(
+        formData.actions,
+        config.endpoints.default,
+      );
 
       const msigTransaction = {};
       msigTransaction.delay_sec = formData.settings.delay_sec;

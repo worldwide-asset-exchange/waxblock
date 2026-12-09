@@ -5,7 +5,7 @@ import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { getShortTrxId } from "../../../app/utilities/transaction";
 import React from "react";
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
-import { momentformat, unixSeconds } from "../../../app/utilities/date";
+import { formatTimestamp, unixSeconds } from "../../../app/utilities/date";
 import { useEffect } from "react";
 import { useState } from "react";
 import {
@@ -888,9 +888,9 @@ const Transactions = ({ balances }) => {
                         ) : null}
                       </td>
                       <td style={{ width: "15%", whiteSpace: "nowrap" }}>
-                        {momentformat(
+                        {formatTimestamp(
                           action.timestamp || action["@timestamp"],
-                          "MMM DD YYYY, HH:mm:ss",
+                          "MMM dd yyyy, HH:mm:ss",
                           settings.datesInUtc,
                         )}
                       </td>

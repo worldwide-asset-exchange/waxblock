@@ -1,7 +1,7 @@
 import globals from "node-global-storage";
 import logger from "../config/logger.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
-import moment from "moment";
+import { formatUtcSecond } from "../utils/date.js";
 import type { ChainBlock, ChainTransaction } from "../types/chain.js";
 import type { DappActivity } from "../types/state.js";
 
@@ -83,7 +83,7 @@ const txsPerSecond: Record<string, number> = {};
 const processBlocksPerSecond = (blocks: ChainBlock[]) => {
   blocks.forEach(function (block) {
     const previousTimestamp = Object.keys(topPerSecondDapps).pop();
-    const timestamp = moment(block.timestamp).format("YYYY-MM-DDTHH:mm:ss");
+    const timestamp = formatUtcSecond(block.timestamp);
     if (!topPerSecondDapps[timestamp]) {
       topPerSecondDapps[timestamp] = [];
     }

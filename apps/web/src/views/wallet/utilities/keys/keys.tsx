@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import Icon from "../../../../app/components/ui/Icon";
-import { Numeric } from "eosjs";
-import { generateKeyPair } from "eosjs/dist/eosjs-key-conversions";
+import { PrivateKey } from "@wharfkit/antelope";
 import copy from "copy-to-clipboard";
 
 const createKeyPair = () => {
-  const keyPair = generateKeyPair(Numeric.KeyType.k1, {
-    secureEnv: true,
-  });
+  const privateKey = PrivateKey.generate("K1");
 
   return {
-    public_key: keyPair.publicKey.toString(),
-    private_key: keyPair.privateKey.toString(),
+    public_key: privateKey.toPublic().toString(),
+    private_key: privateKey.toString(),
   };
 };
 

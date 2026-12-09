@@ -14,10 +14,9 @@ import {
 import { ensureHealthyEndpoint } from "../services/endpointHealth";
 import { useLocation, useNavigate } from "react-router";
 import { SessionKit, Session, SerializedSession } from "@wharfkit/session";
-import { WebRenderer } from "@wharfkit/web-renderer";
+import { WebUI } from "@wharfkit/web-ui";
 import { WalletPluginCloudWallet } from "@wharfkit/wallet-plugin-cloudwallet";
 import { WalletPluginAnchor } from "@wharfkit/wallet-plugin-anchor";
-import { WalletPluginWombat } from "@wharfkit/wallet-plugin-wombat";
 import { WalletPluginCleos } from "@wharfkit/wallet-plugin-cleos";
 import type {
   ChainAction,
@@ -48,7 +47,6 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   // WharfKit SessionKit instance
   const sessionKitRef = useRef<SessionKit | null>(null);
-  const rendererRef = useRef<WebRenderer | null>(null);
 
   // Initialize SessionKit
   const initSessionKit = useCallback((endpoint?: string) => {
@@ -66,10 +64,6 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         url: chainUrl,
       };
 
-      if (!rendererRef.current) {
-        rendererRef.current = new WebRenderer();
-      }
-
       const walletPlugins = [];
 
       if (config.wallets.includes("cloudwallet")) {
@@ -78,17 +72,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       if (config.wallets.includes("anchor")) {
         walletPlugins.push(new WalletPluginAnchor());
       }
-      if (config.wallets.includes("wombat")) {
-        walletPlugins.push(new WalletPluginWombat());
-      }
       if (config.wallets.includes("cleos")) {
         walletPlugins.push(new WalletPluginCleos());
       }
 
+      const appName = config.app_name || "waxblock.io";
       sessionKitRef.current = new SessionKit({
-        appName: config.app_name || "waxblock.io",
+        appName,
         chains: [chain],
-        ui: rendererRef.current,
+        ui: new WebUI({ appName }),
         walletPlugins: walletPlugins,
       });
 
@@ -262,14 +254,19 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     hasRestoredSessionRef.current = true;
 
     sessionKit
-      .restore({
-        chain: config.chain_id,
+      .getSessions()
+      .then((sessions) => {
+        const saved = sessions.find(
+          (entry) => entry.default && String(entry.chain) === getChainId(),
+        );
+        return saved ? sessionKit.restore(saved) : undefined;
       })
       .then((restored) => {
         if (restored) {
           activateSession(restored);
         }
-      });
+      })
+      .catch((error) => console.error("WharfKit restore error:", error));
   }, [initSessionKit, activateSession]);
 
   const login = async () => {

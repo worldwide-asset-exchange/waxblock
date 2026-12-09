@@ -1,7 +1,7 @@
-import { Numeric } from "eosjs";
 import { useState } from "react";
 import { Link } from "react-router";
 import Icon from "../../../app/components/ui/Icon";
+import { formatPublicKey } from "../../../app/utilities/keys";
 
 const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
   const authItemStyle: React.CSSProperties = {
@@ -18,18 +18,6 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
     );
 
   const [toggleFormatKeys, setToggleFormatkeys] = useState([]);
-
-  const formatPublicKey = (public_key) => {
-    const key = Numeric.stringToPublicKey(public_key);
-    let format_key;
-    if (public_key.startsWith("PUB_K1")) {
-      format_key = Numeric.publicKeyToLegacyString(key);
-    } else if (public_key.startsWith("EOS")) {
-      format_key = Numeric.publicKeyToString(key);
-    }
-
-    return format_key;
-  };
 
   return (
     <>

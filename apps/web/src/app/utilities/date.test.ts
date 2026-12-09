@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { localDateTimeToISO, unixSeconds } from "./date";
+import { format } from "date-fns";
+import { formatTimestamp, localDateTimeToISO, unixSeconds } from "./date";
 
 const originalTimezone = process.env.TZ;
 
@@ -36,4 +37,17 @@ describe("localDateTimeToISO", () => {
       new Date(2026, 6, 31, 7, 50).toISOString(),
     );
   });
+});
+
+test("formats the same chain timestamp in UTC and local time across a DST transition", () => {
+  const timestamp = "2026-03-08T02:30:01.500";
+  const pattern = "MMM dd yyyy, HH:mm:ss.SSS";
+
+  expect(formatTimestamp(timestamp, pattern, true)).toBe(
+    "Mar 08 2026, 02:30:01.500",
+  );
+  expect(formatTimestamp(timestamp, pattern)).toBe(
+    format(new Date(`${timestamp}Z`), pattern),
+  );
+  expect(formatTimestamp("invalid", pattern)).toBe("");
 });
