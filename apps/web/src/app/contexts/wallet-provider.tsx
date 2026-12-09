@@ -12,6 +12,7 @@ import {
   endpointSettings,
 } from "../utilities/network-endpoints";
 import { ensureHealthyEndpoint } from "../services/endpointHealth";
+import { fetchWalletRpc } from "../services/wallet-rpc";
 import { useLocation, useNavigate } from "react-router";
 import { SessionKit, Session, SerializedSession } from "@wharfkit/session";
 import { WebUI } from "@wharfkit/web-ui";
@@ -77,12 +78,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       const appName = config.app_name || "waxblock.io";
-      sessionKitRef.current = new SessionKit({
-        appName,
-        chains: [chain],
-        ui: new WebUI({ appName }),
-        walletPlugins: walletPlugins,
-      });
+      sessionKitRef.current = new SessionKit(
+        {
+          appName,
+          chains: [chain],
+          ui: new WebUI({ appName }),
+          walletPlugins: walletPlugins,
+        },
+        { fetch: fetchWalletRpc },
+      );
 
       return sessionKitRef.current;
     } catch (error) {

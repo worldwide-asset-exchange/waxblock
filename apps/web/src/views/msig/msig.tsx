@@ -49,7 +49,12 @@ const Msig = () => {
     config.network_type === "localnet"
       ? config.endpoints.default
       : networkEndpoints.rpcEndpoint;
-  const { data: transaction } = useQuery({
+  const {
+    data: transaction,
+    isError: proposalDecodeFailed,
+    isLoading: isDecodingProposal,
+    refetch: retryProposalDecode,
+  } = useQuery({
     queryKey: ["decodeProposal", rpcEndpoint, packedTransaction],
     enabled: !!packedTransaction,
     queryFn: () => decodeProposal(packedTransaction, rpcEndpoint),
@@ -130,6 +135,7 @@ const Msig = () => {
 
   const copyAsMsig = (e) => {
     e.preventDefault();
+    if (!transaction) return;
 
     const walletTransaction = {};
     walletTransaction.type = "msig";
@@ -139,13 +145,9 @@ const Msig = () => {
       ...approval.requested_approvals,
     ];
 
-    walletTransaction.actions = [];
-
-    if (transaction && transaction.actions) {
-      transaction.actions.forEach(function (action) {
-        walletTransaction.actions.push(action);
-      });
-    }
+    walletTransaction.actions = transaction.actions.map((action) => ({
+      ...action,
+    }));
 
     //wallet.multisig.mode = true;
     //wallet.multisig.walletTransaction = Object.assign({}, walletTransaction);
@@ -245,14 +247,16 @@ const Msig = () => {
                       Cancel
                     </a>
                   ) : null}
-                  <a
-                    href="#"
-                    className="more_btn"
-                    style={{ display: "inline-block", marginLeft: "10px" }}
-                    onClick={copyAsMsig}
-                  >
-                    Copy
-                  </a>
+                  {transaction ? (
+                    <a
+                      href="#"
+                      className="more_btn"
+                      style={{ display: "inline-block", marginLeft: "10px" }}
+                      onClick={copyAsMsig}
+                    >
+                      Copy
+                    </a>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -270,6 +274,17 @@ const Msig = () => {
                 : null}
             </h4>
             <br />
+            {proposalDecodeFailed ? (
+              <p role="alert">
+                Unable to decode this proposal.{" "}
+                <button
+                  type="button"
+                  onClick={() => void retryProposalDecode()}
+                >
+                  Retry
+                </button>
+              </p>
+            ) : null}
             <div className="tab active">
               <table>
                 <thead>
@@ -280,7 +295,7 @@ const Msig = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {!transaction &&
+                  {isDecodingProposal &&
                     Array(5)
                       .fill(0)
                       .map((item, index) => (

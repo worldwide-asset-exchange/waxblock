@@ -9,21 +9,47 @@ import {
   Float32,
   Float64,
   Float128,
+  Int8,
+  Int16,
+  Int32,
   Int64,
   Int128,
+  Name,
   Serializer,
   TimePoint,
   TimePointSec,
   Transaction,
   UInt8,
+  UInt16,
+  UInt32,
   UInt64,
   UInt128,
+  VarInt,
+  VarUInt,
   type ABIDecoder,
   type ABIEncoder,
   type ABISerializableConstructor,
   type NameType,
+  type TimePointType,
 } from "@wharfkit/antelope";
 import type { ChainAction } from "../types/blockchain";
+
+type ProposalAction = Omit<ChainAction, "data"> & {
+  data?: ChainAction["data"] | string;
+};
+
+const validateName = (value: unknown): string => {
+  if (typeof value !== "string" || !/^[.1-5a-z]{0,12}[.1-5a-j]?$/.test(value)) {
+    throw new Error(`Invalid Antelope name: ${value}`);
+  }
+  return value;
+};
+
+class ProposalName extends Name {
+  static toABI(value: unknown, encoder: ABIEncoder) {
+    Name.from(validateName(value)).toABI(encoder);
+  }
+}
 
 // Older proposal forms can supply numeric boolean values, including inside structs.
 class ProposalBoolean extends UInt8 {
@@ -47,6 +73,62 @@ class ProposalBytes extends Bytes {
   }
 }
 
+class ProposalTimePoint extends TimePoint {
+  static toABI(value: TimePointType, encoder: ABIEncoder) {
+    if (typeof value === "string") {
+      const milliseconds = Date.parse(`${value}Z`);
+      if (!Number.isFinite(milliseconds))
+        throw new Error("Invalid date string");
+      Int64.from((BigInt(milliseconds) * 1000n).toString()).toABI(encoder);
+    } else {
+      TimePoint.from(value).toABI(encoder);
+    }
+  }
+}
+
+const proposalIntegerTypes = [
+  Int8,
+  Int16,
+  Int32,
+  Int64,
+  Int128,
+  UInt8,
+  UInt16,
+  UInt32,
+  UInt64,
+  UInt128,
+  VarInt,
+  VarUInt,
+].map(
+  (type) =>
+    ({
+      abiName: type.abiName,
+      toABI(value: unknown, encoder: ABIEncoder) {
+        if (typeof value !== "number" && typeof value !== "string") {
+          throw new Error(`Expected an integer for ${type.abiName}`);
+        }
+        const isVarInt = type === VarInt || type === VarUInt;
+        const isWide = type.byteWidth >= 8 && !isVarInt;
+        let integer: string | number = Number(value);
+        if (isWide) integer = String(value || 0);
+        if (
+          typeof integer === "string"
+            ? !/^-?\d+$/.test(integer)
+            : !Number.isSafeInteger(integer)
+        ) {
+          throw new Error(`Expected an integer for ${type.abiName}`);
+        }
+        const checked =
+          type === VarInt
+            ? Int32.from(integer)
+            : type === VarUInt
+              ? UInt32.from(integer)
+              : integer;
+        type.from(checked).toABI(encoder);
+      },
+    }) as ABISerializableConstructor,
+);
+
 // Keep the existing raw proposal JSON while decoding fields with WharfKit.
 const decodeAs = <T>(
   type: { abiName: string; fromABI: (decoder: ABIDecoder) => T },
@@ -67,11 +149,89 @@ const proposalJsonTypes = [
     decodeAs(type, (value) => String(value).toUpperCase()),
   ),
   decodeAs(Float128, (value) => value.data.hexString.toUpperCase()),
-  decodeAs(TimePoint, (value) =>
-    new Date(Number(value.value) / 1000).toISOString().slice(0, -1),
-  ),
+  decodeAs(TimePoint, (value) => {
+    const microseconds = BigInt(value.value.toString());
+    const milliseconds =
+      (microseconds < 0 ? microseconds - 999n : microseconds) / 1000n;
+    return new Date(Number(milliseconds)).toISOString().slice(0, -1);
+  }),
   decodeAs(TimePointSec, (value) => value.toDate().toISOString().slice(0, -1)),
 ];
+
+const proposalDecoders = (abi: ABI) => {
+  const customTypes = [...proposalJsonTypes];
+  let variantDepth = 0;
+  for (const variant of abi.variants) {
+    if (variant.types.length <= 128) continue;
+    // WharfKit 4.0.2 reads a single byte for a variant's varuint index.
+    customTypes.push({
+      abiName: variant.name,
+      fromABI(decoder: ABIDecoder) {
+        const type = variant.types[decoder.readVaruint32()];
+        if (!type) throw new Error(`Invalid variant index for ${variant.name}`);
+        if (variantDepth >= 32)
+          throw new Error("Maximum decoding depth exceeded");
+        variantDepth++;
+        try {
+          return [
+            type,
+            Serializer.decode({ abi, type, data: decoder, customTypes }),
+          ];
+        } finally {
+          variantDepth--;
+        }
+      },
+    } as ABISerializableConstructor);
+  }
+  return customTypes;
+};
+
+const proposalEncoders = (abi: ABI) => {
+  const customTypes = [
+    ProposalBoolean,
+    ProposalName,
+    ProposalTimePoint,
+    ...proposalIntegerTypes,
+  ];
+  if (
+    !abi.structs.some(({ fields }) =>
+      fields.some(({ type }) => type.endsWith("$")),
+    )
+  ) {
+    return customTypes;
+  }
+  for (const { name } of abi.structs) {
+    const fields = abi.resolveType(name).allFields;
+    if (!fields?.some(({ type }) => type.isExtension)) continue;
+    // Skip omitted trailing extensions before WharfKit validates their values.
+    customTypes.push({
+      abiName: name,
+      toABI(value: Record<string, unknown>, encoder: ABIEncoder) {
+        let skippedExtension = false;
+        for (const field of fields) {
+          const object = value[field.name];
+          if (field.type.isExtension && object == null) {
+            skippedExtension = true;
+            continue;
+          }
+          if (skippedExtension) {
+            throw new Error(
+              `Unexpected field after an omitted extension: ${field.name}`,
+            );
+          }
+          Serializer.encode({
+            abi,
+            type: field.type.typeName,
+            object,
+            encoder,
+            customTypes,
+          });
+        }
+      },
+    } as ABISerializableConstructor);
+  }
+  return customTypes;
+};
 
 const getActionType = (abi: ABI, account: NameType, name: NameType) => {
   const type = abi.getActionType(name);
@@ -104,7 +264,7 @@ export const decodeProposal = async (
             abi,
             type: getActionType(abi, action.account, action.name),
             data: action.data,
-            customTypes: proposalJsonTypes,
+            customTypes: proposalDecoders(abi),
           }),
         ) as Record<string, unknown>,
       };
@@ -121,18 +281,28 @@ export const decodeProposal = async (
 };
 
 export const serializeProposalActions = (
-  actions: ChainAction[],
+  actions: ProposalAction[],
   endpoint: string,
 ) => {
   const abis = createAbiCache(endpoint);
   return Promise.all(
     actions.map(async ({ account, name, authorization, data }) => {
+      validateName(account);
+      validateName(name);
+      authorization?.forEach(({ actor, permission }) => {
+        validateName(actor);
+        validateName(permission);
+      });
+      if (typeof data === "string") {
+        Bytes.from(data);
+        return { account, name, authorization, data };
+      }
       const abi = await abis.getAbi(account);
       const encoded = Serializer.encode({
         abi,
         type: getActionType(abi, account, name),
         object: data,
-        customTypes: [ProposalBoolean],
+        customTypes: proposalEncoders(abi),
       });
       return {
         account,

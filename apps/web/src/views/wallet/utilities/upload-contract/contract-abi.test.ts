@@ -36,3 +36,32 @@ test("packs contract ABI JSON in the legacy wire format", () => {
   );
   expect(packContractAbi("00AB")).toBe("00AB");
 });
+
+test.each(["12345678", "{}", "[]", "true"])(
+  "preserves non-ABI input %s",
+  (input) => expect(packContractAbi(input)).toBe(input),
+);
+
+test("accepts the quoted hex written by Download ABI", () => {
+  expect(packContractAbi('"0E656F73696F"')).toBe("0E656F73696F");
+});
+
+test("packs a KV table with no secondary indexes", () => {
+  const primaryIndex = { type: "uint64", name: "id" };
+  const abi = JSON.stringify({
+    version: "eosio::abi/1.2",
+    kv_tables: { voters: { type: "record", primary_index: primaryIndex } },
+  });
+  const withEmptyIndexes = JSON.stringify({
+    version: "eosio::abi/1.2",
+    kv_tables: {
+      voters: {
+        type: "record",
+        primary_index: primaryIndex,
+        secondary_indices: {},
+      },
+    },
+  });
+  expect(packContractAbi(abi)).toMatch(/^[\dA-F]+$/);
+  expect(packContractAbi(abi)).toBe(packContractAbi(withEmptyIndexes));
+});

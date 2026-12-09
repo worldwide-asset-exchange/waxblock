@@ -1,10 +1,21 @@
-import { ABI, Serializer } from "@wharfkit/antelope";
+import { ABI, Serializer, Transaction } from "@wharfkit/antelope";
 import { afterEach, expect, test, vi } from "vitest";
 import { decodeProposal, serializeProposalActions } from "./multisig";
 
 afterEach(() => vi.unstubAllGlobals());
 
 const endpoint = "https://chain.example";
+const sample = { account: "example", name: "sample", authorization: [] };
+
+const packTransaction = (data: string) =>
+  Serializer.encode({
+    object: Transaction.from({
+      expiration: "2026-12-01T00:00:00",
+      ref_block_num: 0,
+      ref_block_prefix: 0,
+      actions: [{ ...sample, data }],
+    }),
+  }).hexString;
 
 const mockContractAbi = (abi: ABI) => {
   const fetchAbi = vi.fn(async () =>
@@ -118,4 +129,90 @@ test("keeps the raw JSON representation of an existing proposal", async () => {
   expect(await serializeProposalActions(proposal.actions, endpoint)).toEqual([
     { ...proposal.actions[0], data: actionHex },
   ]);
+});
+
+test("rejects ambiguous names and fractional integers inside ABI structs and aliases", async () => {
+  mockContractAbi(
+    ABI.from({
+      types: [{ new_type_name: "recipient", type: "name" }],
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [{ name: "details", type: "details" }],
+        },
+        {
+          name: "details",
+          base: "",
+          fields: [
+            { name: "to", type: "recipient" },
+            { name: "count", type: "uint8" },
+          ],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+
+  await expect(
+    serializeProposalActions(
+      [{ ...sample, data: { details: { to: "alice0", count: 1 } } }],
+      endpoint,
+    ),
+  ).rejects.toThrow("Invalid Antelope name: alice0");
+  await expect(
+    serializeProposalActions(
+      [{ ...sample, data: { details: { to: "alice", count: 1.5 } } }],
+      endpoint,
+    ),
+  ).rejects.toThrow("Expected an integer for uint8");
+});
+
+test("copies omitted array extensions, wide variant indices, and far-future dates", async () => {
+  const types = Array.from({ length: 129 }, (_, index) => ({
+    new_type_name: `choice${index}`,
+    type: "uint8",
+  }));
+  mockContractAbi(
+    ABI.from({
+      types,
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [
+            { name: "timestamp", type: "time_point" },
+            { name: "choice", type: "choice" },
+            { name: "extra", type: "name[]$" },
+          ],
+        },
+      ],
+      variants: [
+        {
+          name: "choice",
+          types: types.map(({ new_type_name }) => new_type_name),
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+
+  // EOSJS bytes for 2300-01-01 and variant index 128 with payload 42.
+  const data = "00C0ECE449FF240080012A";
+  const proposal = await decodeProposal(packTransaction(data), endpoint);
+  expect(proposal.actions[0].data).toEqual({
+    timestamp: "2300-01-01T00:00:00.000",
+    choice: ["choice128", 42],
+  });
+  expect(await serializeProposalActions(proposal.actions, endpoint)).toEqual([
+    { ...sample, data },
+  ]);
+});
+
+test("passes through pre-serialized action data even when the ABI is unavailable", async () => {
+  const fetchAbi = vi.fn();
+  vi.stubGlobal("fetch", fetchAbi);
+  const action = { ...sample, data: "cAfE" };
+  expect(await serializeProposalActions([action], endpoint)).toEqual([action]);
+  expect(fetchAbi).not.toHaveBeenCalled();
 });

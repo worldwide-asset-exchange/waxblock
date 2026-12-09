@@ -6,7 +6,7 @@ type ContractAbi = Partial<ABI.Def> & {
     {
       type: string;
       primary_index: { name: string; type: string };
-      secondary_indices: Record<string, { type: string }>;
+      secondary_indices?: Record<string, { type: string }>;
     }
   >;
 };
@@ -60,7 +60,20 @@ const abiDefinition = ABI.from({
 
 export const packContractAbi = (text: string) => {
   try {
-    const abi = JSON.parse(text) as ContractAbi;
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed === "string" && /^(?:[\da-f]{2})*$/i.test(parsed)) {
+      return parsed;
+    }
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed) ||
+      !("version" in parsed) ||
+      typeof parsed.version !== "string"
+    ) {
+      return text;
+    }
+    const abi = parsed as ContractAbi;
     const fields = abiDefinition.getStruct("abi_def").fields;
     const object = Object.fromEntries(
       fields.map(({ name }) => [name, abi[name] || []]),
@@ -69,7 +82,7 @@ export const packContractAbi = (text: string) => {
       ([name, table]) => ({
         ...table,
         name,
-        secondary_indices: Object.entries(table.secondary_indices).map(
+        secondary_indices: Object.entries(table.secondary_indices ?? {}).map(
           ([indexName, index]) => ({ ...index, name: indexName }),
         ),
       }),
