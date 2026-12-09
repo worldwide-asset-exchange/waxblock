@@ -11,6 +11,8 @@ import tokenHelper from "../helpers/token.js";
 import chainInfoJob from "../jobs/chainInfo.js";
 import blocksJob from "../jobs/blocks.js";
 
+const HOUR_MS = 60 * 60 * 1000;
+
 let cronJobs: CronJob[] = [];
 const createCronJobs = () => {
     const io = globals.get("io");
@@ -196,36 +198,43 @@ const createCronJobs = () => {
                 );
     }
 
-    new cron.CronJob(
-            "0 */1 * * *",
-            async function () {
-                try {
-                    const atomicassetsTransfersCount = await BlockchainApiManager.getAtomicAssetsTransfersCount({
-                        after: moment().subtract(24, 'h').utc().unix() * 1000
-                    }).catch((err) => {
-                        logger.warn({ err }, "getAtomicAssetsTransfersCount error");
-                    });
+    let refreshingAtomicTransfers = false;
+    const atomicassetsTransfersCountCronJob = new cron.CronJob(
+        "0 */1 * * *",
+        async function () {
+            if (refreshingAtomicTransfers) return;
+            refreshingAtomicTransfers = true;
 
-                    const cacheData = globals.get("cacheData");
-                    cacheData.statistics = {
-                        ...cacheData.statistics,
-                        atomicassets: {
-                            ...cacheData.statistics.atomicassets,
-                            transfers_24h: atomicassetsTransfersCount ? atomicassetsTransfersCount.data : cacheData.statistics.atomicassets.transfers_24h
-                        }
+            try {
+                const refreshedAt = Date.now();
+                const result = await BlockchainApiManager.getAtomicAssetsTransfersCount({
+                    after: refreshedAt - 24 * HOUR_MS,
+                });
+                if (result?.data == null) throw new Error("Missing AtomicAssets transfer count");
 
-                    };
-
-                    cacheStorage
-                        .setItem("cacheData", cacheData)
-                        .catch((err) => logger.error({ err }, "atomicassets transfers statistics cacheData set error"));
-                    globals.set("cacheData", cacheData);
-                    io.emit("statistics", cacheData.statistics);
-                } catch {}
-            },
-            null,
-            true
-            );
+                const cacheData = globals.get("cacheData");
+                cacheData.statistics = {
+                    ...cacheData.statistics,
+                    atomicassets: {
+                        ...cacheData.statistics.atomicassets,
+                        transfers_24h: result.data,
+                        transfers_24h_updated_at: refreshedAt,
+                    },
+                };
+                cacheStorage
+                    .setItem("cacheData", cacheData)
+                    .catch((err) => logger.error({ err }, "atomicassets transfers statistics cacheData set error"));
+                globals.set("cacheData", cacheData);
+                io.emit("statistics", cacheData.statistics);
+            } catch (err) {
+                logger.warn({ err }, "getAtomicAssetsTransfersCount error");
+            } finally {
+                refreshingAtomicTransfers = false;
+            }
+        },
+        null,
+        true,
+    );
 
     const atomicassetsCountCronJob = new cron.CronJob(
         "0 */2 * * *",
@@ -340,6 +349,11 @@ const createCronJobs = () => {
 
             if (cacheData.statistics.atomicassets.assets_count === 0) {
                 atomicassetsCountCronJob.fireOnTick();
+            }
+
+            const transfersUpdatedAt = cacheData.statistics.atomicassets.transfers_24h_updated_at ?? 0;
+            if (Date.now() - transfersUpdatedAt >= HOUR_MS) {
+                atomicassetsTransfersCountCronJob.fireOnTick();
             }
 
             if (!cacheData.statistics.market_data) {

@@ -1,7 +1,7 @@
 {
   "apps/api/src/crons/index.ts": {
     "no-empty": {
-      "count": 7
+      "count": 6
     }
   },
   "apps/api/src/jobs/chainInfo.ts": {

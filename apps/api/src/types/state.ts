@@ -22,6 +22,7 @@ export interface CacheData {
       assets_count: number;
       assets_count_timestamp: number | string | null;
       transfers_24h: number | string;
+      transfers_24h_updated_at?: number;
     };
   };
   producers: ProducerData["producers"];

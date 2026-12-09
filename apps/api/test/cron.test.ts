@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
+import blockchain from "../src/services/blockchainApiManager.js";
+import type { CacheData } from "../src/types/state.js";
 
 const { generateTokensRank, getState, setState } = vi.hoisted(() => ({
   generateTokensRank: vi.fn(),
@@ -37,15 +39,22 @@ vi.mock("cron", () => ({
   },
 }));
 
-describe("Token cron startup", () => {
+describe("API cron startup", () => {
   const generatedTokens = [
     { symbol: "WAX", metadata: { logo: "https://example.com/wax.png" } },
   ];
   const cacheStorage = { setItem: vi.fn().mockResolvedValue(undefined) };
+  const io = { emit: vi.fn() };
+  const getTransfersCount = vi.spyOn(blockchain, "getAtomicAssetsTransfersCount");
+  const initialAtomicStats: CacheData["statistics"]["atomicassets"] = {
+    assets_count: 1,
+    assets_count_timestamp: null,
+    transfers_24h: 0,
+  };
   const cacheData = {
     statistics: {
       total_accounts: 1,
-      atomicassets: { assets_count: 1 },
+      atomicassets: initialAtomicStats,
       market_data: {},
     },
     producers: [{}],
@@ -58,10 +67,16 @@ describe("Token cron startup", () => {
     jobs.length = 0;
     config.network_type = "mainnet";
     cacheData.tokens = [];
+    cacheData.statistics.atomicassets = {
+      ...initialAtomicStats,
+      transfers_24h_updated_at: Date.now(),
+    };
+    getTransfersCount.mockReset().mockResolvedValue({ data: "44033", query_time: 0 });
     generateTokensRank.mockResolvedValue(generatedTokens);
     getState.mockImplementation((key: string) => {
       if (key === "cacheData") return cacheData;
       if (key === "cacheStorage") return cacheStorage;
+      if (key === "io") return io;
       return {};
     });
   });
@@ -111,5 +126,62 @@ describe("Token cron startup", () => {
     );
     expect(generateTokensRank).not.toHaveBeenCalled();
     expect(cacheStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it("refreshes legacy transfer counts at startup without overlapping an hourly tick", async () => {
+    cacheData.tokens = generatedTokens;
+    delete cacheData.statistics.atomicassets.transfers_24h_updated_at;
+    crons.createCronJobs();
+
+    const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");
+    assert.ok(job);
+    assert.equal(job.start, true);
+    expect(job.fireOnTick).toHaveBeenCalledOnce();
+    await job.onTick();
+    await job.fireOnTick.mock.results[0].value;
+
+    expect(getTransfersCount).toHaveBeenCalledOnce();
+    assert.equal(cacheData.statistics.atomicassets.transfers_24h, "44033");
+    assert.ok(cacheData.statistics.atomicassets.transfers_24h_updated_at);
+    expect(cacheStorage.setItem).toHaveBeenCalledWith("cacheData", cacheData);
+    expect(io.emit).toHaveBeenCalledWith("statistics", cacheData.statistics);
+  });
+
+  it("keeps a recently refreshed zero until the next hourly tick", async () => {
+    cacheData.tokens = generatedTokens;
+    crons.createCronJobs();
+
+    const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");
+    assert.ok(job);
+    expect(job.fireOnTick).not.toHaveBeenCalled();
+    expect(getTransfersCount).not.toHaveBeenCalled();
+    assert.equal(cacheData.statistics.atomicassets.transfers_24h, 0);
+
+    await job.onTick();
+    expect(getTransfersCount).toHaveBeenCalledOnce();
+    assert.equal(cacheData.statistics.atomicassets.transfers_24h, "44033");
+  });
+
+  it("retains a stale transfer count on failure and retries on the next hourly tick", async () => {
+    cacheData.tokens = generatedTokens;
+    const staleStats = {
+      ...initialAtomicStats,
+      transfers_24h: 150,
+      transfers_24h_updated_at: Date.now() - 2 * 60 * 60 * 1000,
+    };
+    cacheData.statistics.atomicassets = staleStats;
+    getTransfersCount.mockRejectedValueOnce(new Error("AtomicAssets unavailable"));
+    crons.createCronJobs();
+
+    const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");
+    assert.ok(job);
+    expect(job.fireOnTick).toHaveBeenCalledOnce();
+    await job.fireOnTick.mock.results[0].value;
+    assert.deepEqual(cacheData.statistics.atomicassets, staleStats);
+    expect(cacheStorage.setItem).not.toHaveBeenCalled();
+
+    await job.onTick();
+    expect(getTransfersCount).toHaveBeenCalledTimes(2);
+    assert.equal(cacheData.statistics.atomicassets.transfers_24h, "44033");
   });
 });
