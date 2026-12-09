@@ -10,4 +10,3 @@ const destination = prettyLogs
   : pino.destination({ sync: true });
 
 export default pino({ level: "warn" }, destination);
-
