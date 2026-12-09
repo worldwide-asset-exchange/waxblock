@@ -175,7 +175,11 @@ test("copies omitted array extensions, wide variant indices, and far-future date
   }));
   mockContractAbi(
     ABI.from({
-      types,
+      types: [
+        ...types,
+        { new_type_name: "extra_alias", type: "extra_type" },
+        { new_type_name: "extra_type", type: "name[]$" },
+      ],
       structs: [
         {
           name: "sample",
@@ -183,7 +187,7 @@ test("copies omitted array extensions, wide variant indices, and far-future date
           fields: [
             { name: "timestamp", type: "time_point" },
             { name: "choice", type: "choice" },
-            { name: "extra", type: "name[]$" },
+            { name: "extra", type: "extra_alias" },
           ],
         },
       ],
@@ -215,4 +219,127 @@ test("passes through pre-serialized action data even when the ABI is unavailable
   const action = { ...sample, data: "cAfE" };
   expect(await serializeProposalActions([action], endpoint)).toEqual([action]);
   expect(fetchAbi).not.toHaveBeenCalled();
+});
+
+test("preserves an explicit null in an optional binary extension", async () => {
+  mockContractAbi(
+    ABI.from({
+      types: [{ new_type_name: "optional", type: "uint8?" }],
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [
+            { name: "required", type: "uint8" },
+            { name: "optional", type: "optional$" },
+            { name: "extra", type: "uint8$" },
+          ],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+  const data = "010002";
+  const proposal = await decodeProposal(packTransaction(data), endpoint);
+  expect(proposal.actions[0].data).toEqual({
+    required: 1,
+    optional: null,
+    extra: 2,
+  });
+  expect(await serializeProposalActions(proposal.actions, endpoint)).toEqual([
+    { ...sample, data },
+  ]);
+});
+
+test("rejects an omitted nested extension before later bytes", async () => {
+  mockContractAbi(
+    ABI.from({
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [
+            { name: "details", type: "details" },
+            { name: "other", type: "uint8" },
+          ],
+        },
+        {
+          name: "details",
+          base: "",
+          fields: [
+            { name: "value", type: "uint8" },
+            { name: "extra", type: "name[]$" },
+          ],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+  await expect(
+    serializeProposalActions(
+      [{ ...sample, data: { details: { value: 42 }, other: 10 } }],
+      endpoint,
+    ),
+  ).rejects.toThrow("Binary extensions can only be omitted at the end");
+});
+
+test("validates the name in extended assets and accepts legacy asset spacing", async () => {
+  mockContractAbi(
+    ABI.from({
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [{ name: "asset", type: "extended_asset" }],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+  const action = (quantity: string, contract: string) => ({
+    ...sample,
+    data: { asset: { quantity, contract } },
+  });
+  await expect(
+    serializeProposalActions(
+      [action("1.00000000 WAX", "eosio.token0")],
+      endpoint,
+    ),
+  ).rejects.toThrow("Invalid Antelope name: eosio.token0");
+  const [standard, spaced, unspaced] = await serializeProposalActions(
+    [
+      action("1 WAX", "eosio.token"),
+      action(" 1   WAX ", "eosio.token"),
+      action("1WAX", "eosio.token"),
+    ],
+    endpoint,
+  );
+  expect(spaced).toEqual(standard);
+  expect(unspaced).toEqual(standard);
+});
+
+test("rejects unsafe numeric integers and keeps full-width decimal strings", async () => {
+  mockContractAbi(
+    ABI.from({
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [{ name: "value", type: "uint64" }],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+  for (const value of [NaN, 9007199254740992]) {
+    await expect(
+      serializeProposalActions([{ ...sample, data: { value } }], endpoint),
+    ).rejects.toThrow("Expected an integer for uint64");
+  }
+  expect(
+    await serializeProposalActions(
+      [{ ...sample, data: { value: "9007199254740993" } }],
+      endpoint,
+    ),
+  ).toEqual([{ ...sample, data: "0100000000002000" }]);
 });

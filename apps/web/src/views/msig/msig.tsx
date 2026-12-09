@@ -30,7 +30,12 @@ const Msig = () => {
       }),
   });
 
-  const { data: proposal } = useQuery({
+  const {
+    data: proposal,
+    isError: proposalLoadFailed,
+    isLoading: isLoadingProposal,
+    refetch: retryProposalLoad,
+  } = useQuery({
     queryKey: [`proposal`, params.scope, params.name],
 
     queryFn: () =>
@@ -274,12 +279,17 @@ const Msig = () => {
                 : null}
             </h4>
             <br />
-            {proposalDecodeFailed ? (
+            {proposalLoadFailed || proposalDecodeFailed ? (
               <p role="alert">
-                Unable to decode this proposal.{" "}
+                {proposalLoadFailed
+                  ? "Unable to load this proposal."
+                  : "Unable to decode this proposal."}{" "}
                 <button
                   type="button"
-                  onClick={() => void retryProposalDecode()}
+                  onClick={() => {
+                    if (proposalLoadFailed) void retryProposalLoad();
+                    else void retryProposalDecode();
+                  }}
                 >
                   Retry
                 </button>
@@ -295,7 +305,7 @@ const Msig = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {isDecodingProposal &&
+                  {(isLoadingProposal || isDecodingProposal) &&
                     Array(5)
                       .fill(0)
                       .map((item, index) => (

@@ -155,15 +155,21 @@ const Msig = () => {
       formData.actions.forEach((action) => {
         if (action.actionStruct) {
           action.actionStruct.fields.forEach((field) => {
+            const input = action.data[field.name];
             let value;
             try {
-              value = JSON.parse(action.data[field.name]);
+              value =
+                typeof input === "string" &&
+                /^-?\d+$/.test(input) &&
+                !Number.isSafeInteger(Number(input))
+                  ? input
+                  : JSON.parse(input);
             } catch {
-              value = action.data[field.name];
+              value = input;
             }
 
             if (field.type === "bool") {
-              value = convertToBoolean(action.data[field.name]);
+              value = convertToBoolean(input);
             }
 
             action.data[field.name] = typeof value !== "undefined" ? value : "";

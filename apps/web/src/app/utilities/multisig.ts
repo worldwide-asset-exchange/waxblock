@@ -2,10 +2,12 @@ import { ABICache } from "@wharfkit/abicache";
 import {
   ABI,
   APIClient,
+  Asset,
   Bytes,
   Checksum160,
   Checksum256,
   Checksum512,
+  ExtendedAsset,
   Float32,
   Float64,
   Float128,
@@ -48,6 +50,29 @@ const validateName = (value: unknown): string => {
 class ProposalName extends Name {
   static toABI(value: unknown, encoder: ABIEncoder) {
     Name.from(validateName(value)).toABI(encoder);
+  }
+}
+
+class ProposalAsset extends Asset {
+  static toABI(value: string, encoder: ABIEncoder) {
+    const match =
+      typeof value === "string" &&
+      /^(-?\d+)(?:\.(\d*))?\s*([A-Z]{1,7})$/.exec(value.trim());
+    if (!match) throw new Error("Invalid asset string");
+    const [, whole, fraction, symbol] = match;
+    Asset.from(`${whole}${fraction ? `.${fraction}` : ""} ${symbol}`).toABI(
+      encoder,
+    );
+  }
+}
+
+class ProposalExtendedAsset extends ExtendedAsset {
+  static toABI(
+    value: { quantity: string; contract: string },
+    encoder: ABIEncoder,
+  ) {
+    ProposalAsset.toABI(value.quantity, encoder);
+    ProposalName.toABI(value.contract, encoder);
   }
 }
 
@@ -104,13 +129,17 @@ const proposalIntegerTypes = [
     ({
       abiName: type.abiName,
       toABI(value: unknown, encoder: ABIEncoder) {
-        if (typeof value !== "number" && typeof value !== "string") {
+        if (
+          (typeof value !== "number" && typeof value !== "string") ||
+          (typeof value === "number" && !Number.isSafeInteger(value))
+        ) {
           throw new Error(`Expected an integer for ${type.abiName}`);
         }
         const isVarInt = type === VarInt || type === VarUInt;
         const isWide = type.byteWidth >= 8 && !isVarInt;
-        let integer: string | number = Number(value);
-        if (isWide) integer = String(value || 0);
+        const integer = isWide
+          ? String(value === "" ? 0 : value)
+          : Number(value);
         if (
           typeof integer === "string"
             ? !/^-?\d+$/.test(integer)
@@ -186,21 +215,61 @@ const proposalDecoders = (abi: ABI) => {
   return customTypes;
 };
 
-const proposalEncoders = (abi: ABI) => {
+const normalizeExtensionAliases = (abi: ABI) => {
+  // WharfKit needs the extension marker on the field when checking for omitted bytes.
+  if (!abi.types.some(({ type }) => type.endsWith("$"))) return abi;
+  const aliases = new Map(
+    abi.types.map(({ new_type_name, type }) => [new_type_name, type]),
+  );
+  return ABI.from({
+    ...abi,
+    structs: abi.structs.map((struct) => ({
+      ...struct,
+      fields: struct.fields.map((field) => {
+        const visited = new Set<string>();
+        let type = aliases.get(field.type);
+        while (type && !visited.has(type)) {
+          if (type.endsWith("$")) return { ...field, type };
+          visited.add(type);
+          type = aliases.get(type);
+        }
+        return field;
+      }),
+    })),
+  });
+};
+
+const isOptionalType = (type: ABI.ResolvedType) => {
+  const visited = new Set<ABI.ResolvedType>();
+  for (
+    let resolved = type;
+    resolved && !visited.has(resolved);
+    resolved = resolved.ref
+  ) {
+    if (resolved.isOptional) return true;
+    visited.add(resolved);
+  }
+  return false;
+};
+
+const encodeProposalData = (
+  abi: ABI,
+  type: string,
+  data: ChainAction["data"],
+) => {
   const customTypes = [
     ProposalBoolean,
     ProposalName,
+    ProposalAsset,
+    ProposalExtendedAsset,
     ProposalTimePoint,
     ...proposalIntegerTypes,
   ];
-  if (
-    !abi.structs.some(({ fields }) =>
-      fields.some(({ type }) => type.endsWith("$")),
-    )
-  ) {
-    return customTypes;
-  }
-  for (const { name } of abi.structs) {
+  let firstOmittedExtension = Infinity;
+  const hasExtensions = abi.structs.some(({ fields }) =>
+    fields.some(({ type }) => type.endsWith("$")),
+  );
+  for (const { name } of hasExtensions ? abi.structs : []) {
     const fields = abi.resolveType(name).allFields;
     if (!fields?.some(({ type }) => type.isExtension)) continue;
     // Skip omitted trailing extensions before WharfKit validates their values.
@@ -210,7 +279,15 @@ const proposalEncoders = (abi: ABI) => {
         let skippedExtension = false;
         for (const field of fields) {
           const object = value[field.name];
-          if (field.type.isExtension && object == null) {
+          if (
+            field.type.isExtension &&
+            (object === undefined ||
+              (object === null && !isOptionalType(field.type)))
+          ) {
+            firstOmittedExtension = Math.min(
+              firstOmittedExtension,
+              encoder.getData().length,
+            );
             skippedExtension = true;
             continue;
           }
@@ -230,7 +307,13 @@ const proposalEncoders = (abi: ABI) => {
       },
     } as ABISerializableConstructor);
   }
-  return customTypes;
+  const encoded = Serializer.encode({ abi, type, object: data, customTypes });
+  if (encoded.length > firstOmittedExtension) {
+    throw new Error(
+      "Binary extensions can only be omitted at the end of the action.",
+    );
+  }
+  return encoded;
 };
 
 const getActionType = (abi: ABI, account: NameType, name: NameType) => {
@@ -256,7 +339,7 @@ export const decodeProposal = async (
   };
   const actions = await Promise.all(
     transaction.actions.map(async (action, index) => {
-      const abi = await abis.getAbi(action.account);
+      const abi = normalizeExtensionAliases(await abis.getAbi(action.account));
       return {
         ...json.actions[index],
         data: Serializer.objectify(
@@ -297,13 +380,12 @@ export const serializeProposalActions = (
         Bytes.from(data);
         return { account, name, authorization, data };
       }
-      const abi = await abis.getAbi(account);
-      const encoded = Serializer.encode({
+      const abi = normalizeExtensionAliases(await abis.getAbi(account));
+      const encoded = encodeProposalData(
         abi,
-        type: getActionType(abi, account, name),
-        object: data,
-        customTypes: proposalEncoders(abi),
-      });
+        getActionType(abi, account, name),
+        data,
+      );
       return {
         account,
         name,
