@@ -1,4 +1,4 @@
-import { createContext, type RefObject } from "react";
+import { createContext } from "react";
 import type { SessionKit, Session, SerializedSession } from "@wharfkit/session";
 import type { NetworkEndpoints } from "../utilities/network-endpoints";
 import type {
@@ -10,7 +10,8 @@ import type {
 } from "../types/blockchain";
 
 export interface WalletContextType {
-  sessionKitRef: RefObject<SessionKit | null>;
+  sessionKit: SessionKit | null;
+  restoringSession: boolean;
   session: Session | null;
   walletAccount: WalletAccount;
   transactionAlert: TransactionAlert;

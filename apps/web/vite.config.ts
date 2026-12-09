@@ -23,7 +23,6 @@ export default defineConfig({
   },
   build: {
     outDir: "build",
-    sourcemap: true,
     rolldownOptions: {
       checks: {
         eval: false,

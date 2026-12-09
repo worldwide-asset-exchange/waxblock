@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet-async";
-import { useContext, useEffect, useState } from "react";
-import Explorer from "./components/explorer";
+import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
+import Skeleton from "react-loading-skeleton";
 import LatestActivity from "./components/latest-activity";
 import RecentActivity from "./components/recent-activity";
 import { SocketContext } from "../../app/contexts/socket-context";
@@ -8,13 +8,34 @@ import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import config from "../../app/config";
 
+const Explorer = lazy(() => import("./components/explorer"));
+
 const Home = () => {
   const socket = useContext(SocketContext);
 
   const [chainInfo, setChainInfo] = useState(null);
   const [statistics, setStatistics] = useState(null);
+  const explorerRef = useRef<HTMLDivElement>(null);
+  const [showExplorer, setShowExplorer] = useState(false);
+  const supportsIntersectionObserver =
+    typeof IntersectionObserver !== "undefined";
 
-  useEffect(() => {}, []);
+  useEffect(() => {
+    const section = explorerRef.current;
+    if (!section || !supportsIntersectionObserver) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShowExplorer(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [supportsIntersectionObserver]);
 
   useEffect(() => {
     //////////No socket for localnet//////////
@@ -64,6 +85,8 @@ const Home = () => {
     });
   }, [socket, socket?.connected]);
 
+  const explorerFallback = <Skeleton height={450} />;
+
   return (
     <>
       <Helmet>
@@ -73,7 +96,15 @@ const Home = () => {
       <LatestActivity chainInfo={chainInfo} statistics={statistics} />
       {config.network_type === "mainnet" ||
       config.network_type === "testnet" ? (
-        <Explorer />
+        <div ref={explorerRef}>
+          {showExplorer || !supportsIntersectionObserver ? (
+            <Suspense fallback={explorerFallback}>
+              <Explorer />
+            </Suspense>
+          ) : (
+            explorerFallback
+          )}
+        </div>
       ) : null}
       <RecentActivity chainInfo={chainInfo} />
     </>

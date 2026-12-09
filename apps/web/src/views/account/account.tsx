@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { lazy, Suspense, useContext, useEffect } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -7,7 +7,6 @@ import NftAssets from "./components/nft-assets";
 import Transactions from "./components/transactions";
 import { calculateBreakDown } from "../../app/utilities/account";
 import { Helmet } from "react-helmet-async";
-import ResourceUtilization from "./components/resource-utilization";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import Tokens from "./components/tokens";
 import ContractActions from "./components/contract-actions";
@@ -23,6 +22,10 @@ import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { fromNow } from "../../app/utilities/date";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
 
+const ResourceUtilization = lazy(
+  () => import("./components/resource-utilization"),
+);
+
 const Account = () => {
   const params = useParams();
   const accountName = params.account?.toLowerCase();
@@ -30,11 +33,12 @@ const Account = () => {
   const navigate = useNavigate();
   const activeTab = getAccountTabFromHash(location.hash);
   const wallet = useContext(WalletContext);
-  const { session, tokenPrice } = wallet;
+  const { session, tokenPrice, restoringSession, showWalletConnectModal } =
+    wallet;
 
   useEffect(() => {
-    if (!accountName && !session) {
-      wallet.showWalletConnectModal();
+    if (!accountName && !session && !restoringSession) {
+      void showWalletConnectModal();
     } else if (!accountName && session) {
       navigate(`/account/${session.actor.toString()}`);
     } else if (params.account && params.account !== accountName) {
@@ -42,7 +46,16 @@ const Account = () => {
         replace: true,
       });
     }
-  }, [accountName, params.account, session, navigate, wallet, location]);
+  }, [
+    accountName,
+    params.account,
+    session,
+    navigate,
+    restoringSession,
+    showWalletConnectModal,
+    location.search,
+    location.hash,
+  ]);
 
   const { error, data: account } = useQuery({
     queryKey: [`account`, accountName],
@@ -263,11 +276,17 @@ const Account = () => {
                   </li>
                 </ul>
               </div>
-              {account ? (
-                <ResourceUtilization account={account} />
-              ) : (
-                <Skeleton />
-              )}
+              <Suspense
+                fallback={
+                  <Skeleton containerClassName="util_chart" height={150} />
+                }
+              >
+                {account ? (
+                  <ResourceUtilization account={account} />
+                ) : (
+                  <Skeleton />
+                )}
+              </Suspense>
             </div>
           </div>
         </div>
