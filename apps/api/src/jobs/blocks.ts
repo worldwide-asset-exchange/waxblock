@@ -1,6 +1,6 @@
-import globals = require("node-global-storage");
-import BlockchainApiManager = require("../services/blockchainApiManager");
-import moment = require("moment");
+import globals from "node-global-storage";
+import BlockchainApiManager from "../services/blockchainApiManager";
+import moment from "moment";
 import type { ChainBlock, ChainTransaction } from "../types/chain";
 import type { DappActivity } from "../types/state";
 
@@ -141,7 +141,7 @@ const processBlocksPerSecond = (blocks: ChainBlock[]) => {
     });
 };
 
-export = async function () {
+export default async function () {
     const cacheData = globals.get("cacheData");
     const currentBlockId = cacheData.chainInfo?.head_block_num;
     const pendingBlocks = Number(currentBlockId) - Number(lastBlockId);

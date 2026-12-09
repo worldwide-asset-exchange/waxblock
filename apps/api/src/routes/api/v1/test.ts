@@ -1,5 +1,5 @@
-import express = require('express');
-import globals = require("node-global-storage");
+import express from 'express';
+import globals from "node-global-storage";
 
 const router = express.Router();
 
@@ -12,4 +12,4 @@ router.get('/cache', async function (req, res) {
     res.send(cacheData);
 });
 
-export = router;
+export default router;

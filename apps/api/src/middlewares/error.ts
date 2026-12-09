@@ -1,7 +1,7 @@
-import httpStatus = require("http-status");
-import config = require("../config/config");
-import logger = require("../config/logger");
-import ApiError = require("../utils/ApiError");
+import httpStatus from "http-status";
+import config from "../config/config";
+import logger from "../config/logger";
+import ApiError from "../utils/ApiError";
 import type { NextFunction, Request, Response } from "express";
 
 const errorConverter = (err: Error & { statusCode?: number }, req: Request, res: Response, next: NextFunction) => {
@@ -40,7 +40,7 @@ const errorHandler = (err: ApiError, req: Request, res: Response, next: NextFunc
   res.status(statusCode).send(response);
 };
 
-export = {
+export default {
   errorConverter,
   errorHandler,
 };

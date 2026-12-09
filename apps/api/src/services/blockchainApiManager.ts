@@ -1,5 +1,5 @@
-import config = require("../config/config");
-import FetchManager = require("./fetchManager");
+import config from "../config/config";
+import FetchManager from "./fetchManager";
 import { getPool as providers } from "./roundRobin";
 import type { ChainBlock, ChainInfo } from "../types/chain";
 
@@ -222,4 +222,4 @@ const BlockchainApiManager = {
     }
 };
 
-export = BlockchainApiManager;
+export default BlockchainApiManager;

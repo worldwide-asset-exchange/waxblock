@@ -1,11 +1,11 @@
-import app = require("./app");
-import config = require("./config/config");
-import logger = require("./config/logger");
-import http = require("http");
-import socket = require("./socket");
-import crons = require("./crons");
-import globals = require("node-global-storage");
-import storage = require("node-persist");
+import app from "./app";
+import config from "./config/config";
+import logger from "./config/logger";
+import http from "node:http";
+import socket from "./socket";
+import crons from "./crons";
+import globals from "node-global-storage";
+import storage from "node-persist";
 import type { CacheData } from "./types/state";
 
 let server: http.Server | undefined;

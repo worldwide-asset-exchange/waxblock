@@ -1,4 +1,4 @@
-import FetchManager = require("../services/fetchManager");
+import FetchManager from "../services/fetchManager";
 
 const generateProxiesRank = async () => {
   const results = await FetchManager.get<{ proxies?: unknown[] }>("https://www.alohaeos.com", {
@@ -7,4 +7,4 @@ const generateProxiesRank = async () => {
   return results?.proxies ?? [];
 };
 
-export = { generateProxiesRank };
+export default { generateProxiesRank };

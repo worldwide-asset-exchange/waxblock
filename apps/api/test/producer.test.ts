@@ -1,59 +1,12 @@
-const assert = require('assert');
-const sinon = require('sinon');
-
-// Mock dependencies before requiring the module
-const mockBlockchainApiManager = {
-  getTableRows: sinon.stub(),
-};
-
-const mockFetchManager = {
-  get: sinon.stub(),
-};
-
-const mockConfig = {
-  token_precision: 8,
-};
-
-// Mock modules
-require.cache[require.resolve('../src/services/blockchainApiManager')] = {
-  exports: mockBlockchainApiManager,
-};
-require.cache[require.resolve('../src/services/fetchManager')] = {
-  exports: mockFetchManager,
-};
-require.cache[require.resolve('../src/config/config')] = {
-  exports: mockConfig,
-};
-
-// Mock calculatedVoteWeight
-const mockConverter = {
-  calculatedVoteWeight: () => 1000000000000,
-};
-require.cache[require.resolve('../src/utils/converter')] = {
-  exports: mockConverter,
-};
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { getTableRows, producerHelper } from "./producer-mocks";
 
 describe('Producer Helper - Guild-Based Ordering', function() {
-  this.timeout(10000);
-
-  let producerHelper;
-
-  before(function() {
-    // Clear require cache and load the producer helper
-    delete require.cache[require.resolve('../src/helpers/producer')];
-    producerHelper = require('../src/helpers/producer');
-  });
-
-  beforeEach(function() {
-    // Reset all stubs before each test
-    mockBlockchainApiManager.getTableRows.reset();
-    mockFetchManager.get.reset();
-  });
-
   describe('Guild-Based Weighted Voting', function() {
     it('should apply guild weight multipliers when weighted voting is enabled', async function() {
       // Mock producers data
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -118,7 +71,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -142,7 +94,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
     });
 
     it('should not apply guild weighting when weighted voting is disabled', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -182,7 +134,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -197,7 +148,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
 
   describe('Producer Status Classification', function() {
     it('should correctly classify producers as active, standby, and inactive', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -228,7 +179,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -254,7 +204,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
     });
 
     it('should handle variable active producer count', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: Array.from({ length: 15 }, (_, i) => ({
@@ -285,7 +235,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -305,7 +254,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
 
   describe('Metadata Response', function() {
     it('should return correct metadata structure', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({ rows: [], more: false });
         } else if (params.table === 'global4') {
@@ -330,7 +279,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -344,7 +292,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
 
   describe('Tie-Breaking', function() {
     it('should use producer name for deterministic tie-breaking', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -370,7 +318,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -383,7 +330,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
 
   describe('Default Values Handling', function() {
     it('should use default values when global state is unavailable', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({ rows: [], more: false });
         } else if (params.table === 'global4') {
@@ -402,7 +349,7 @@ describe('Producer Helper - Guild-Based Ordering', function() {
     });
 
     it('should apply default guild score to producers not in guilds table', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -429,7 +376,6 @@ describe('Producer Helper - Guild-Based Ordering', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -439,8 +385,3 @@ describe('Producer Helper - Guild-Based Ordering', function() {
     });
   });
 });
-
-// Run the tests
-if (require.main === module) {
-  console.log('Run tests using: npm test');
-}

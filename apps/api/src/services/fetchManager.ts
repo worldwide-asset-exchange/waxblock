@@ -217,4 +217,4 @@ const FetchManager = {
     },
 };
 
-export = Object.assign(FetchManager, { CustomError, shouldFailOver, ATTEMPT_TIMEOUT_MS, USER_AGENT });
+export default Object.assign(FetchManager, { CustomError, shouldFailOver, ATTEMPT_TIMEOUT_MS, USER_AGENT });

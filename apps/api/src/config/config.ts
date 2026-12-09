@@ -1,5 +1,5 @@
-import dotenv = require("dotenv");
-import path = require("path");
+import dotenv from "dotenv";
+import path from "path";
 
 dotenv.config({path: path.join(__dirname, "../../.env")});
 
@@ -34,4 +34,4 @@ const config = {
         }
     }
 };
-export = config;
+export default config;

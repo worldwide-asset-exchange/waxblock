@@ -1,12 +1,15 @@
-const assert = require("node:assert/strict");
-const http = require("node:http");
-const {
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { close, listen } from "./http";
+import {
   parseEndpoints,
   createRoundRobin,
   getPool,
   resetPools,
-} = require("../src/services/roundRobin");
-const FetchManager = require("../src/services/fetchManager");
+  type ProviderPool,
+} from "../src/services/roundRobin";
+import FetchManager from "../src/services/fetchManager";
 
 describe("provider list parsing", () => {
   it("reads one URL as one primary (back-compat)", () => {
@@ -97,13 +100,17 @@ describe("round robin", () => {
 
 describe("FetchManager with a provider list", () => {
   // Each fake provider answers with a scripted status/body and records what it received.
-  const servers = [];
-  const hits = {};
-  const behaviours = {};
-  const url = (name) => `http://127.0.0.1:${servers.find((s) => s.name === name).port}`;
+  type Response = { hang: true } | { hang?: false; status: number; body?: unknown; headers?: Record<string, string> };
+  const servers: { server: http.Server; url: string; name: string }[] = [];
+  const hits: Record<string, { url?: string; ua?: string; body: string }[]> = {};
+  const behaviours: Partial<Record<string, Response>> = {};
+  const url = (name: string) => {
+    const provider = servers.find((server) => server.name === name);
+    assert.ok(provider);
+    return provider.url;
+  };
 
-  const startServer = (name) =>
-    new Promise((resolve) => {
+  const startServer = async (name: string) => {
       const server = http.createServer((req, res) => {
         let body = "";
         req.on("data", (chunk) => (body += chunk));
@@ -115,20 +122,14 @@ describe("FetchManager with a provider list", () => {
           res.end(typeof behaviour.body === "string" ? behaviour.body : JSON.stringify(behaviour.body));
         });
       });
-      server.listen(0, "127.0.0.1", () => {
-        servers.push({ name, server, port: server.address().port });
-        resolve();
-      });
-    });
+      servers.push({ server, name, url: await listen(server) });
+  };
 
-  before(async () => {
+  beforeAll(async () => {
     for (const name of ["a", "b", "c"]) await startServer(name);
   });
-  after(() => {
-    for (const { server } of servers) {
-      server.closeAllConnections();
-      server.close();
-    }
+  afterAll(async () => {
+    await Promise.all(servers.map(({ server }) => close(server)));
   });
   beforeEach(() => {
     for (const key of Object.keys(hits)) delete hits[key];
@@ -139,13 +140,13 @@ describe("FetchManager with a provider list", () => {
   const pool = (value = `${url("a")},${url("b")};${url("c")}`, now = () => 0) =>
     createRoundRobin(value, { random: () => 0, now });
 
-  const getInfo = (p, extra = {}) =>
+  const getInfo = (p: ProviderPool, extra: { timeout?: number } = {}) =>
     FetchManager.post(p, { path: "/v1/chain/get_info", data: {}, ...extra });
 
   it("returns the first provider's answer and sends a real User-Agent", async () => {
     const result = await getInfo(pool());
     assert.deepEqual(result, { from: "a" });
-    assert.match(hits.a[0].ua, /^waxblock-api\//);
+    assert.match(hits.a[0].ua ?? "", /^waxblock-api\//);
     assert.equal(hits.b, undefined);
   });
 
@@ -271,7 +272,7 @@ describe("FetchManager with a provider list", () => {
     const result = await FetchManager.post(p, {
       path: "/v1/chain/get_block",
       data: { block_num_or_id: 1 },
-      tryNextOn: (error) => error.data.body.error.code === 3100002,
+      tryNextOn: (error) => error instanceof FetchManager.CustomError && error.data?.body?.error?.code === 3100002,
     });
     assert.deepEqual(result, { from: "b" });
     assert.equal(p.isCoolingDown(url("a")), false);

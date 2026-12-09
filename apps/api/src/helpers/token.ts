@@ -1,5 +1,5 @@
-import FetchManager = require("../services/fetchManager");
-import BlockchainApiManager = require("../services/blockchainApiManager");
+import FetchManager from "../services/fetchManager";
+import BlockchainApiManager from "../services/blockchainApiManager";
 import fetch from "node-fetch";
 
 interface MarketData {
@@ -260,4 +260,4 @@ const generateTokensRank = async () => {
     }
 };
 
-export = {getTokenPrice, getTokenMarketPrice, getMarketData, generateTokensRank};
+export default {getTokenPrice, getTokenMarketPrice, getMarketData, generateTokensRank};

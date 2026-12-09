@@ -1,6 +1,6 @@
 # Test Suite Documentation
 
-This directory contains the test suite for the WAX blockchain explorer server, specifically focused on the guild-based producer ordering system.
+This directory contains the test suite for the WAX blockchain explorer server, run with Vitest.
 
 ## Setup
 
@@ -12,7 +12,7 @@ npm ci
 
 ## Running Tests
 
-Run all tests:
+Type-check and run the full API suite:
 ```bash
 npm run test:api
 ```
@@ -34,9 +34,9 @@ npm run test:api --workspace=apps/api
 
 ## Test Files
 
-### producer.test.js
+### producer.test.ts
 
-Unit tests for the producer helper module (`src/helpers/producer.js`). Tests include:
+Unit tests for the producer helper module (`src/helpers/producer.ts`). Tests include:
 
 **Guild-Based Weighted Voting**
 - ✓ Applies guild weight multipliers when weighted voting is enabled
@@ -59,7 +59,7 @@ Unit tests for the producer helper module (`src/helpers/producer.js`). Tests inc
 - ✓ Uses default values when global state is unavailable
 - ✓ Applies default guild score to producers not in guilds table
 
-### api.test.js
+### api.test.ts
 
 Integration tests for the `/producers` API endpoint. Tests include:
 
@@ -105,77 +105,16 @@ The test suite covers:
    - Vote ties
    - Disabled weighted voting
 
-## Example Test Output
-
-```
-  Producer Helper - Guild-Based Ordering
-    Guild-Based Weighted Voting
-      ✓ should apply guild weight multipliers when weighted voting is enabled (245ms)
-      ✓ should not apply guild weighting when weighted voting is disabled (156ms)
-    Producer Status Classification
-      ✓ should correctly classify producers as active, standby, and inactive (189ms)
-      ✓ should handle variable active producer count (201ms)
-    Metadata Response
-      ✓ should return correct metadata structure (134ms)
-    Tie-Breaking
-      ✓ should use producer name for deterministic tie-breaking (178ms)
-    Default Values Handling
-      ✓ should use default values when global state is unavailable (145ms)
-      ✓ should apply default guild score to producers not in guilds table (167ms)
-
-  Producer API Endpoint
-    GET /producers
-      ✓ should return producers with metadata (89ms)
-      ✓ should return default metadata when cache is empty (45ms)
-      ✓ should handle missing cacheData gracefully (41ms)
-    Producer Data Validation
-      ✓ should ensure all active producers have is_in_schedule=true (67ms)
-
-  12 passing (2s)
-```
-
 ## Adding New Tests
 
-To add new tests:
+Place new suites in `test/` with the `.test.ts` extension. Import the test
+functions from `vitest`, use `vi` for mocks, and use Supertest for HTTP assertions.
 
-1. Create a new test file in `/test/` with the `.test.js` extension
-2. Follow the existing test structure using Mocha's `describe` and `it` blocks
-3. Use Sinon for mocking blockchain API calls
-4. Use Supertest for API endpoint testing
-5. Use Node's built-in `assert` for assertions
+Run any test file by passing its path to the workspace script:
 
-Example test structure:
-
-```javascript
-const assert = require('assert');
-const sinon = require('sinon');
-
-describe('Feature Name', function() {
-  let mockDependency;
-
-  beforeEach(function() {
-    mockDependency = sinon.stub();
-  });
-
-  it('should do something specific', function() {
-    // Arrange
-    mockDependency.returns('expected value');
-
-    // Act
-    const result = functionUnderTest(mockDependency);
-
-    // Assert
-    assert.strictEqual(result, 'expected value');
-  });
-});
+```sh
+npm run test --workspace=apps/api -- test/health.test.ts
 ```
 
-## Mocking Strategy
-
-The tests use mocking to avoid hitting real blockchain endpoints:
-
-- **BlockchainApiManager**: Mocked to return predefined blockchain data
-- **FetchManager**: Mocked to simulate bp.json fetches
-- **node-global-storage**: Mocked for API tests to simulate cache data
-
-This allows tests to run quickly and reliably without network dependencies.
+Use fixtures or local HTTP servers for upstream responses so tests can run
+without live blockchain providers.

@@ -52,7 +52,7 @@ npm run build --workspace=apps/api
 npm run start:api
 ```
 
-Use `npm run dev:api` for watch mode and `npm run test:api` to run the API test suite.
+Use `npm run dev:api` for watch mode and `npm run test:api` to type-check and run the API's Vitest suite.
 These commands run in the API workspace so relative cache paths remain under
 `apps/api/cache`.
 

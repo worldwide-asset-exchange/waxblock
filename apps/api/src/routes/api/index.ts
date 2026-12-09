@@ -1,8 +1,8 @@
-import express = require('express');
-import v1 = require('./v1');
+import express from 'express';
+import v1 from './v1';
 
 const router = express.Router();
 
 router.use('/v1',v1);
 
-export = router;
+export default router;

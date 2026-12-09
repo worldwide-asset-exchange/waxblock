@@ -1,8 +1,8 @@
-import express = require('express');
+import express from 'express';
 
 const router = express.Router();
 
-import globals = require("node-global-storage");
+import globals from "node-global-storage";
 
 router.get('/producers', async function (req, res, next) {
     try {
@@ -23,4 +23,4 @@ router.get('/producers', async function (req, res, next) {
     }
 });
 
-export = router;
+export default router;

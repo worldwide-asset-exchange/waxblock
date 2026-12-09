@@ -1,15 +1,19 @@
-const assert = require("node:assert/strict");
-const http = require("node:http");
-const globals = require("node-global-storage");
-const request = require("supertest");
-const app = require("../src/app");
-const config = require("../src/config/config");
-const { resetPools } = require("../src/services/roundRobin");
+import { afterAll, beforeAll, beforeEach, describe, it, vi } from "vitest";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { close, listen } from "./http";
+import request from "supertest";
+import app from "../src/app";
+import config from "../src/config/config";
+import { resetPools } from "../src/services/roundRobin";
+
+const getCacheData = vi.hoisted(() => vi.fn());
+vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));
 
 describe("token holder routes", () => {
   const originalLightApi = config.endpoints.lightapi;
-  const hits = [];
-  let redirect;
+  const hits: [string | undefined, string | undefined][] = [];
+  let redirect: boolean;
   const upstream = http.createServer((req, res) => {
     hits.push([req.method, req.url]);
     if (redirect && req.url !== "/other-resource") {
@@ -18,25 +22,23 @@ describe("token holder routes", () => {
       return;
     }
     res.setHeader("Content-Type", "application/json");
-    res.end(req.url.startsWith("/api/holdercount/") ? "42" : "[]");
+    res.end(req.url?.startsWith("/api/holdercount/") ? "42" : "[]");
   });
 
-  before((done) => {
-    upstream.listen(0, "127.0.0.1", () => {
-      config.endpoints.lightapi = `http://127.0.0.1:${upstream.address().port}`;
-      done();
-    });
+  beforeAll(async () => {
+    config.endpoints.lightapi = await listen(upstream);
   });
 
-  after((done) => {
+  afterAll(async () => {
     config.endpoints.lightapi = originalLightApi;
     resetPools();
-    upstream.close(done);
+    await close(upstream);
   });
 
   beforeEach(() => {
     hits.length = 0;
     redirect = false;
+    getCacheData.mockReset();
   });
 
   const invalidKeys = [
@@ -57,16 +59,11 @@ describe("token holder routes", () => {
   ];
 
   it("serves ordinary token lookups from the cache", async () => {
-    const originalCache = globals.get("cacheData");
     const token = { key: "WAX-wax-eosio.token" };
-    globals.set("cacheData", { tokens: [token] });
-    try {
-      await request(app).get(`/api/v1/tokens/${token.key}`).expect(200, token);
-      await request(app).get("/api/v1/tokens/UNKNOWN-wax-eosio.token").expect(200, "");
-      assert.deepEqual(hits, []);
-    } finally {
-      globals.set("cacheData", originalCache);
-    }
+    getCacheData.mockReturnValue({ tokens: [token] });
+    await request(app).get(`/api/v1/tokens/${token.key}`).expect(200, token);
+    await request(app).get("/api/v1/tokens/UNKNOWN-wax-eosio.token").expect(200, "");
+    assert.deepEqual(hits, []);
   });
 
   for (const { route, path, success, failure } of [

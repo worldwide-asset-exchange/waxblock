@@ -1,7 +1,7 @@
-import globals = require("node-global-storage");
-import BlockchainApiManager = require("../services/blockchainApiManager");
+import globals from "node-global-storage";
+import BlockchainApiManager from "../services/blockchainApiManager";
 
-export = async function () {
+export default async function () {
   try {
     const io = globals.get("io");
     const cacheStorage = globals.get("cacheStorage");

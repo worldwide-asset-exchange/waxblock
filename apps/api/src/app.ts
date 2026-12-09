@@ -1,11 +1,11 @@
-import express = require("express");
-import cors = require("cors");
-import xss = require("xss-clean");
-import httpStatus = require('http-status');
-import morgan = require('./config/morgan');
-import routes = require('./routes');
-import errors = require('./middlewares/error');
-import ApiError = require('./utils/ApiError');
+import express from "express";
+import cors from "cors";
+import xss from "xss-clean";
+import httpStatus from 'http-status';
+import morgan from './config/morgan';
+import routes from './routes';
+import errors from './middlewares/error';
+import ApiError from './utils/ApiError';
 
 
 const app = express();
@@ -40,4 +40,4 @@ app.use(errors.errorConverter);
 // handle error
 app.use(errors.errorHandler);
 
-export = app;
+export default app;

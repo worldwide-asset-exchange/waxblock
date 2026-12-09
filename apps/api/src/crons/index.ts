@@ -1,17 +1,17 @@
-import cron = require("cron");
-import logger = require("../config/logger");
-import config = require("../config/config");
-import BlockchainApiManager = require("../services/blockchainApiManager");
-import globals = require("node-global-storage");
-import moment = require("moment");
-import producerHelper = require("../helpers/producer");
-import proxyHelper = require("../helpers/proxy");
-import tokenHelper = require("../helpers/token");
+import cron, { type CronJob } from "cron";
+import logger from "../config/logger";
+import config from "../config/config";
+import BlockchainApiManager from "../services/blockchainApiManager";
+import globals from "node-global-storage";
+import moment from "moment";
+import producerHelper from "../helpers/producer";
+import proxyHelper from "../helpers/proxy";
+import tokenHelper from "../helpers/token";
 
-import chainInfoJob = require("../jobs/chainInfo");
-import blocksJob = require("../jobs/blocks");
+import chainInfoJob from "../jobs/chainInfo";
+import blocksJob from "../jobs/blocks";
 
-let cronJobs: cron.CronJob[] = [];
+let cronJobs: CronJob[] = [];
 const createCronJobs = () => {
     const io = globals.get("io");
     const cacheStorage = globals.get("cacheStorage");
@@ -359,7 +359,7 @@ const stopRealtimeCronJobs = () => {
     cronJobs.forEach((job) => job.stop());
 };
 
-export = {
+export default {
     createCronJobs,
     startRealtimeCronJobs,
     stopRealtimeCronJobs,

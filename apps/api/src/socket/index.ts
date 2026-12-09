@@ -1,8 +1,8 @@
 import { Server, type Socket } from "socket.io";
 import type { Server as HttpServer } from "node:http";
-import logger = require("../config/logger");
-import globals = require("node-global-storage");
-import crons = require("../crons");
+import logger from "../config/logger";
+import globals from "node-global-storage";
+import crons from "../crons";
 
 let io: Server;
 const createServer = (server: HttpServer) => {
@@ -71,4 +71,4 @@ const onError = (socket: Socket) => (err: unknown) => {
   logger.info(`Client ${socket.id} error`, err);
 };
 
-export = { createServer };
+export default { createServer };

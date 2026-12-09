@@ -1,9 +1,9 @@
-import express = require("express");
+import express from "express";
 import fetch from "node-fetch";
-import globals = require("node-global-storage");
-import config = require("../../../config/config");
+import globals from "node-global-storage";
+import config from "../../../config/config";
 import { getPool } from "../../../services/roundRobin";
-import FetchManager = require("../../../services/fetchManager");
+import FetchManager from "../../../services/fetchManager";
 import type { ChainInfo } from "../../../types/chain";
 
 const router = express.Router();
@@ -92,4 +92,4 @@ router.get("/health", async function (req, res) {
   });
 });
 
-export = router;
+export default router;

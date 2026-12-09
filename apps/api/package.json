@@ -5,16 +5,16 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node --enable-source-maps build/index.js",
-    "test": "npm run test:config && npm run test:round-robin && npm run test:cron && npm run test:producer && npm run test:api && npm run test:backward-compat && npm run test:health && npm run test:tokens",
-    "test:config": "mocha test/config.test.js --timeout 10000",
-    "test:round-robin": "mocha test/round-robin.test.js --timeout 10000",
-    "test:cron": "mocha test/cron.test.js --timeout 10000",
-    "test:watch": "mocha test/producer.test.js --watch --timeout 10000 --watch-files src/**/*.ts --watch-files test/**/*.js",
-    "test:producer": "mocha test/producer.test.js --timeout 10000",
-    "test:api": "mocha test/api.test.js --timeout 10000",
-    "test:backward-compat": "mocha test/backward-compatibility.test.js --timeout 10000",
-    "test:health": "mocha test/health.test.js --timeout 10000",
-    "test:tokens": "mocha test/tokens.test.js --timeout 10000",
+    "test": "tsc -p tsconfig.test.json && vitest run",
+    "test:config": "vitest run test/config.test.ts",
+    "test:round-robin": "vitest run test/round-robin.test.ts",
+    "test:cron": "vitest run test/cron.test.ts",
+    "test:watch": "vitest",
+    "test:producer": "vitest run test/producer.test.ts",
+    "test:api": "vitest run test/api.test.ts",
+    "test:backward-compat": "vitest run test/backward-compatibility.test.ts",
+    "test:health": "vitest run test/health.test.ts",
+    "test:tokens": "vitest run test/tokens.test.ts",
     "dev": "tsx watch src/index.ts"
   },
   "dependencies": {
@@ -40,14 +40,10 @@
     "@types/node": "22.20.7",
     "@types/node-fetch": "2.6.13",
     "@types/node-persist": "3.1.8",
-    "chai": "6.3.0",
-    "mocha": "12.0.3",
-    "sinon": "22.1.0",
+    "@types/supertest": "7.2.1",
     "supertest": "7.3.2",
     "tsx": "4.23.15",
-    "typescript": "6.0.3"
-  },
-  "mocha": {
-    "require": "tsx/cjs"
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
   }
 }

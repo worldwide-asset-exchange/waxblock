@@ -1,9 +1,11 @@
-const assert = require("node:assert/strict");
-const { execFileSync } = require("node:child_process");
-const path = require("node:path");
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { describe, it } from "vitest";
+import type config from "../src/config/config";
 
 // A fresh process avoids the config mocks used by the other API test suites.
-const loadConfig = (env, args = []) =>
+const loadConfig = (env: NodeJS.ProcessEnv, args: string[] = []): typeof config =>
   JSON.parse(
     execFileSync(
       process.execPath,
@@ -11,12 +13,12 @@ const loadConfig = (env, args = []) =>
         "--require",
         "tsx/cjs",
         "-e",
-        "process.stdout.write(JSON.stringify(require('./src/config/config')))",
+        "process.stdout.write(JSON.stringify(require('./src/config/config').default))",
         "config-test",
         ...args,
       ],
       {
-        cwd: path.join(__dirname, ".."),
+        cwd: fileURLToPath(new URL("..", import.meta.url)),
         env: { ...process.env, ...env },
         encoding: "utf8",
       },
@@ -27,6 +29,7 @@ const sharedEnv = {
   NODE_ENV: "production",
   HOST: "0.0.0.0",
   PORT: "9080",
+  BLOCKCHAIN_DEFAULT: "",
   BLOCKCHAIN_DEAFULT: "https://rpc.example",
   BLOCKCHAIN_STATE: "https://state.example",
   BLOCKCHAIN_BLOCK: "https://block.example",

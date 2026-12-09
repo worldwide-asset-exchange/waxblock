@@ -1,56 +1,12 @@
-const assert = require('assert');
-const sinon = require('sinon');
-
-// Mock dependencies
-const mockBlockchainApiManager = {
-  getTableRows: sinon.stub(),
-};
-
-const mockFetchManager = {
-  get: sinon.stub(),
-};
-
-const mockConfig = {
-  token_precision: 8,
-};
-
-// Mock modules
-require.cache[require.resolve('../src/services/blockchainApiManager')] = {
-  exports: mockBlockchainApiManager,
-};
-require.cache[require.resolve('../src/services/fetchManager')] = {
-  exports: mockFetchManager,
-};
-require.cache[require.resolve('../src/config/config')] = {
-  exports: mockConfig,
-};
-
-const mockConverter = {
-  calculatedVoteWeight: () => 1000000000000,
-};
-require.cache[require.resolve('../src/utils/converter')] = {
-  exports: mockConverter,
-};
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { getTableRows, producerHelper } from "./producer-mocks";
 
 describe('Backward Compatibility - Old Contract Support', function() {
-  this.timeout(10000);
-
-  let producerHelper;
-
-  before(function() {
-    delete require.cache[require.resolve('../src/helpers/producer')];
-    producerHelper = require('../src/helpers/producer');
-  });
-
-  beforeEach(function() {
-    mockBlockchainApiManager.getTableRows.reset();
-    mockFetchManager.get.reset();
-  });
-
   describe('Complete Absence of New Contract Features', function() {
     it('should work correctly when global4 and global.a tables do not exist (old contract)', async function() {
       // Simulate old contract - new tables don't exist
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -69,7 +25,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -101,7 +56,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
 
   describe('New Tables Present but Weighted Voting Disabled', function() {
     it('should use old vote-based ordering when enable_weighted_voting is false', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -138,7 +93,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -159,7 +113,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
     it('should not fetch guilds table when weighted voting is disabled', async function() {
       let guildsTableCalled = false;
 
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({ rows: [], more: false });
         } else if (params.table === 'global4') {
@@ -181,7 +135,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       await producerHelper.generateProducersRank();
 
@@ -192,7 +145,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
 
   describe('Missing global.a Table (enable_weighted_voting field)', function() {
     it('should default to weighted voting disabled when global.a is missing', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -211,7 +164,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -226,7 +178,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
 
   describe('Edge Case: Scaling Factor Zero', function() {
     it('should default to 1.0 multiplier when scaling factor is 0 (prevent division by zero)', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -252,7 +204,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -273,7 +224,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
         { owner: 'eve', is_active: 1, total_votes: '45000000000000000000', url: 'https://eve.com', location: 0 },
       ];
 
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({ rows: testProducers, more: false });
         } else if (params.table === 'global4') {
@@ -283,7 +234,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -305,7 +255,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
         { owner: 'bob', is_active: 1, total_votes: '50000000000000000000', url: 'https://bob.com', location: 0 },
       ];
 
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({ rows: testProducers, more: false });
         } else if (params.table === 'global4') {
@@ -333,7 +283,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -349,7 +298,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
   describe('Gradual Migration Path', function() {
     it('should support phased rollout (global.a present but weighted voting disabled)', async function() {
       // This tests the scenario where the new contract is deployed but weighted voting isn't activated yet
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -375,7 +324,6 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
@@ -388,7 +336,7 @@ describe('Backward Compatibility - Old Contract Support', function() {
 
   describe('Metadata Fields Always Present', function() {
     it('should include guild-related fields even when weighted voting is disabled', async function() {
-      mockBlockchainApiManager.getTableRows.callsFake((params) => {
+      getTableRows.mockImplementation(async (params) => {
         if (params.table === 'producers') {
           return Promise.resolve({
             rows: [
@@ -403,14 +351,13 @@ describe('Backward Compatibility - Old Contract Support', function() {
         }
       });
 
-      mockFetchManager.get.resolves(null);
 
       const result = await producerHelper.generateProducersRank();
 
       // Even on old contract, these fields should exist (for API consistency)
-      assert.ok(result.producers[0].hasOwnProperty('guild_score'));
-      assert.ok(result.producers[0].hasOwnProperty('weight_multiplier'));
-      assert.ok(result.producers[0].hasOwnProperty('weighted_votes'));
+      assert.ok(Object.hasOwn(result.producers[0], 'guild_score'));
+      assert.ok(Object.hasOwn(result.producers[0], 'weight_multiplier'));
+      assert.ok(Object.hasOwn(result.producers[0], 'weighted_votes'));
 
       // Should have default values
       assert.strictEqual(result.producers[0].guild_score, 1000);

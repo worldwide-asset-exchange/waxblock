@@ -8,10 +8,5 @@
     "no-empty": {
       "count": 1
     }
-  },
-  "apps/api/test/backward-compatibility.test.js": {
-    "no-prototype-builtins": {
-      "count": 3
-    }
   }
 }

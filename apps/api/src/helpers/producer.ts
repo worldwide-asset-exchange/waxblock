@@ -1,9 +1,7 @@
-import BlockchainApiManager = require("../services/blockchainApiManager");
-import FetchManager = require("../services/fetchManager");
-import config = require("../config/config");
-import converter = require("../utils/converter");
-
-const { calculatedVoteWeight } = converter;
+import BlockchainApiManager from "../services/blockchainApiManager";
+import FetchManager from "../services/fetchManager";
+import config from "../config/config";
+import { calculatedVoteWeight } from "../utils/converter";
 
 interface ProducerRow {
   owner: string;
@@ -254,4 +252,4 @@ const generateProducersRank = async () => {
 
 };
 
-export = { generateProducersRank };
+export default { generateProducersRank };

@@ -1,9 +1,9 @@
-import express = require('express');
-import producers = require('./producers');
-import proxies = require('./proxies');
-import tokens = require('./tokens');
-import test = require('./test');
-import health = require('./health');
+import express from 'express';
+import producers from './producers';
+import proxies from './proxies';
+import tokens from './tokens';
+import test from './test';
+import health from './health';
 
 const router = express.Router();
 
@@ -14,4 +14,4 @@ router.use(test);
 router.use(health);
 
 
-export = router;
+export default router;

@@ -1,7 +1,7 @@
-import morgan = require('morgan');
+import morgan from 'morgan';
 import type { Request, Response } from 'express';
-import config = require('./config');
-import logger = require('./logger');
+import config from './config';
+import logger from './logger';
 
 morgan.token<Request, Response>('message', (req, res) => res.locals.errorMessage || '');
 
@@ -19,7 +19,7 @@ const errorHandler = morgan(errorResponseFormat, {
   stream: { write: (message) => logger.error(message.trim()) },
 });
 
-export = {
+export default {
   successHandler,
   errorHandler,
 };
