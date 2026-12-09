@@ -133,18 +133,6 @@ const createCronJobs = (
     true,
   );
 
-  // schedule.scheduleJob("*/1 * * * *", async function () {
-  //   const total_transactions = Math.random() * 10000000;
-  //   const { cacheData } = state;
-  //   cacheData.statistics = {
-  //     ...cacheData.statistics,
-  //     total_transactions: total_transactions,
-  //   };
-
-  //   cacheStorage.setItem("cacheData", cacheData);
-  //   io.emit("statistics", cacheData.statistics);
-  // });
-
   const producersCronJob = new cron.CronJob(
     "*/45 * * * *",
     async function () {
