@@ -10,18 +10,18 @@
     "url": "https://github.com/worldwide-asset-exchange/waxblock.git"
   },
   "engines": {
-    "node": ">=20.19.0"
+    "node": "^22.22.0 || ^24.0.0 || >=26.0.0"
   },
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=apps/web",
+    "dev": "concurrently --kill-others --names web,api \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "npm run dev --workspace=apps/web",
     "dev:api": "npm run dev --workspace=apps/api",
     "start": "npm run start --workspace=apps/web",
     "start:api": "npm run start --workspace=apps/api",
-    "build": "npm run build --workspace=apps/web",
+    "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "preview": "npm run preview --workspace=apps/web",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -31,6 +31,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "concurrently": "9.2.5",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-react": "7.37.5",
@@ -41,7 +43,8 @@
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "@wharfkit/antelope": "1.2.0",

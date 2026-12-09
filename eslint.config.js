@@ -11,17 +11,10 @@ import { defineConfig, globalIgnores } from "eslint/config";
 export default defineConfig([
   globalIgnores(["**/build/**", "**/node_modules/**", "**/cache/**"]),
   {
-    files: ["apps/api/**/*.js"],
-    extends: [js.configs.recommended],
+    files: ["apps/api/**/*.{ts,mts}"],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
-      sourceType: "commonjs",
       globals: globals.node,
-    },
-  },
-  {
-    files: ["apps/api/test/**/*.js"],
-    languageOptions: {
-      globals: globals.mocha,
     },
   },
   {

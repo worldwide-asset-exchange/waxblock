@@ -21,9 +21,9 @@ In addition, the integrated web wallet allows users to manage their WAX account.
 ## Tech and background
 
 WaxBlock is an npm monorepo containing the React/Vite frontend in
-`apps/web` and the Express/Socket.IO API in `apps/api`. Use Node.js 22.22 or newer
-and npm (bundled with Node.js). Install dependencies once from the repository
-root; both apps share the root `package-lock.json`.
+`apps/web` and the Express/Socket.IO API in `apps/api`. Use npm with Node.js
+22.x (22.22 or later), 24.x, or 26 and newer. Install dependencies from the
+repository root. Both apps share the root `package-lock.json`.
 
 ## Server & machine requirements
 
@@ -48,8 +48,8 @@ cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-Then navigate to the Vite URL to view the explorer. Start the API in a second
-terminal with `npm run dev:api` (port 8080 by default). Configure its blockchain
+Open the Vite URL printed by `npm run dev`. The command also starts the API
+(port 8080 by default). Press Ctrl+C to stop both. Configure the API's blockchain
 endpoints in `apps/api/.env`; the frontend's network, API, and socket settings
 belong in `apps/web/.env`. See [the API documentation](apps/api/README.md) for
 server configuration. Localnet uses the explorer's local network settings;
@@ -73,17 +73,17 @@ placeholder. Mainnet registries are excluded on testnet and localnet.
 
 Run these commands from the repository root:
 
-- `npm run dev` / `npm run dev:web`: start Vite.
-- `npm run dev:api`: start the API with Node's watch mode.
-- `npm run start:api`: start the API without watch mode.
+- `npm run dev`: start Vite and the API together.
+- `npm run dev:web`: start Vite by itself.
+- `npm run dev:api`: run the API from TypeScript with watch mode.
+- `npm run start:api`: run the compiled API after building it.
 - `npm run lint`: lint both apps with the shared ESLint configuration.
-- `npm run build`: build the frontend into `apps/web/build`. The API runs directly
-  from its JavaScript sources and requires no compilation.
+- `npm run build`: compile the API into `apps/api/build` and build the frontend into `apps/web/build`.
 - `npm test`: run both apps' tests; `npm run test:web` and `npm run test:api` run them
   separately.
 - `npm run format`: apply the shared Prettier configuration.
 
-The imported API's 140 existing ESLint violations are recorded by file and rule
+The remaining API ESLint suppressions are recorded by file and rule
 in `eslint-suppressions.json`. New violations fail lint. Remove resolved entries
 with `npm run lint -- --prune-suppressions`; do not regenerate the baseline to accept
 new violations. The existing frontend build uses Vite's TypeScript transpilation;

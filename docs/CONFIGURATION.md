@@ -55,7 +55,7 @@ primary[,primary...][;backup[,backup...]]
 - The API sends `User-Agent: waxblock-api/1.0 (+https://github.com/worldwide-asset-exchange/waxblock)`. Some
   providers return `403` to a bare or scripting user agent.
 
-The code is `apps/api/src/services/roundRobin.js` and `apps/api/src/services/fetchManager.js`. It mirrors the
+The code is `apps/api/src/services/roundRobin.ts` and `apps/api/src/services/fetchManager.ts`. It mirrors the
 web app's round robin (`apps/web/src/app/utilities/round-robin.ts`).
 
 ### Recommended public providers (mainnet)
