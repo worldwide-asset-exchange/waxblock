@@ -16,6 +16,8 @@ const Keys = () => {
   const [formData, setFormData] = useState(createKeyPair);
   const [copyStatus, setCopyStatus] = useState("");
   const copyRequest = useRef(0);
+  const publicKeyInput = useRef<HTMLInputElement>(null);
+  const privateKeyInput = useRef<HTMLInputElement>(null);
 
   const generateNewKeys = () => {
     copyRequest.current++;
@@ -23,19 +25,28 @@ const Keys = () => {
     setFormData(createKeyPair());
   };
 
-  const copyToClipboard = async (key: keyof typeof formData) => {
+  const copyToClipboard = async (
+    label: "Public key" | "Private key",
+    input: HTMLInputElement | null,
+  ) => {
+    if (!input) return;
     const request = ++copyRequest.current;
     setCopyStatus("");
 
-    const label = key === "public_key" ? "Public key" : "Private key";
-    let message: string;
     try {
-      await navigator.clipboard.writeText(formData[key]);
-      message = `${label} copied.`;
+      await navigator.clipboard.writeText(input.value);
     } catch {
-      message = `Could not copy the ${label.toLowerCase()}. Select and copy it manually.`;
+      if (request !== copyRequest.current || !input.isConnected) return;
+      input.focus();
+      input.select();
+      setCopyStatus(
+        `Could not copy the ${label.toLowerCase()}. Copy the selected key manually.`,
+      );
+      return;
     }
-    if (request === copyRequest.current) setCopyStatus(message);
+    if (request === copyRequest.current && input.isConnected) {
+      setCopyStatus(`${label} copied.`);
+    }
   };
 
   return (
@@ -54,35 +65,51 @@ const Keys = () => {
 
       <form id="keys" className="forms_type active">
         <div className="field_row1">
-          <label>Public Key:</label>
+          <label htmlFor="generated-public-key">Public Key:</label>
           <div className="clipboard">
-            <input type="text" value={formData.public_key} readOnly />
+            <input
+              id="generated-public-key"
+              ref={publicKeyInput}
+              type="text"
+              value={formData.public_key}
+              readOnly
+            />
             <button
               className="copy_btn"
               type="button"
               aria-label="Copy public key"
-              onClick={() => copyToClipboard("public_key")}
+              onClick={() =>
+                copyToClipboard("Public key", publicKeyInput.current)
+              }
             >
               <Icon name="clipboard" />
             </button>
           </div>
         </div>
         <div className="field_row1">
-          <label>Private Key:</label>
+          <label htmlFor="generated-private-key">Private Key:</label>
           <div className="clipboard">
-            <input type="text" value={formData.private_key} readOnly />
+            <input
+              id="generated-private-key"
+              ref={privateKeyInput}
+              type="text"
+              value={formData.private_key}
+              readOnly
+            />
             <button
               className="copy_btn"
               type="button"
               aria-label="Copy private key"
-              onClick={() => copyToClipboard("private_key")}
+              onClick={() =>
+                copyToClipboard("Private key", privateKeyInput.current)
+              }
             >
               <Icon name="clipboard" />
             </button>
           </div>
         </div>
         <div className="field_row1">
-          <div role="status">{copyStatus}</div>
+          <p role="status">{copyStatus}</p>
           <span className="alert">
             <Icon name="alert" />
             Please save and safely store your private keys.
