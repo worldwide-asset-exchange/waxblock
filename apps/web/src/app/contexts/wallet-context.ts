@@ -12,6 +12,7 @@ import type {
 export interface WalletContextType {
   sessionKit: SessionKit | null;
   restoringSession: boolean;
+  walletLoadFailed: boolean;
   session: Session | null;
   walletAccount: WalletAccount;
   transactionAlert: TransactionAlert;

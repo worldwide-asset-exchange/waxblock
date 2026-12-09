@@ -43,7 +43,10 @@ const appendSamples = (
       const dapp = dapps[index];
       names[index] = dapp?.name ?? names[index];
       counts[index] = dapp?.count ?? 0;
-      series.addPoint({ x: timestamp, y: counts[index] }, false, true);
+      const shift =
+        "data" in series.options &&
+        (series.options.data?.length ?? 0) >= sampleLimit;
+      series.addPoint({ x: timestamp, y: counts[index] }, false, shift);
     });
   }
 
@@ -58,20 +61,6 @@ const appendSamples = (
       series.update({ type: "areaspline", name, legendIndex }, false);
     });
   chart.redraw();
-};
-
-const generateData = () => {
-  // generate an array of random data
-  const data = [];
-  const timestamp = Math.floor((Date.now() - 12 * 1000) / 1000) * 1000;
-  for (let i = -sampleLimit; i < 0; i += 1) {
-    data.push({
-      x: timestamp + i * 1000,
-      y: 0,
-    });
-  }
-
-  return data;
 };
 
 const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
@@ -94,8 +83,6 @@ const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
     },
     [],
   );
-
-  const data = generateData();
 
   const [options] = useState<ChartOptions>({
     chart: {
@@ -192,11 +179,11 @@ const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
       },
     },
     series: [
-      { name: "Top 1", color: "#FF2CC4", lineWidth: 3, data: [...data] },
-      { name: "Top 2", color: "#7C00A8", lineWidth: 3, data: [...data] },
-      { name: "Top 3", color: "#0075FF", lineWidth: 3, data: [...data] },
-      { name: "Top 4", color: "#0BBD7D", lineWidth: 3, data: [...data] },
-      { name: "Top 5", color: "#7798BF", lineWidth: 3, data: [...data] },
+      { name: "Top 1", color: "#FF2CC4", lineWidth: 3, data: [] },
+      { name: "Top 2", color: "#7C00A8", lineWidth: 3, data: [] },
+      { name: "Top 3", color: "#0075FF", lineWidth: 3, data: [] },
+      { name: "Top 4", color: "#0BBD7D", lineWidth: 3, data: [] },
+      { name: "Top 5", color: "#7798BF", lineWidth: 3, data: [] },
     ],
   });
 

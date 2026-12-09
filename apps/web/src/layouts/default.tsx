@@ -5,6 +5,7 @@ import ErrorFallback from "../app/components/error-fallback";
 import Footer from "./components/footer";
 import Header from "./components/header";
 import Modals from "./components/modals";
+import WalletLoadAlert from "../app/components/wallet-load-alert";
 import WalletTransactionAlert from "../app/components/wallet-transaction-alert";
 import LocalnetSettings from "./components/localnet-settings";
 import config from "../app/config";
@@ -30,6 +31,7 @@ const DefaultLayout = () => {
         <Header />
         <div className="body_cont">
           <div className="wrapper">
+            <WalletLoadAlert />
             <ErrorBoundary FallbackComponent={ErrorFallback}>
               <Outlet />
             </ErrorBoundary>

@@ -54,6 +54,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
 
   const [sessionKit, setSessionKit] = useState<SessionKit | null>(null);
+  const [walletLoadFailed, setWalletLoadFailed] = useState(false);
   const sessionKitRef = useRef<SessionKit | null>(null);
   const [restoringSession, setRestoringSession] = useState(() => {
     try {
@@ -112,10 +113,12 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       );
 
       sessionKitRef.current = kit;
+      setWalletLoadFailed(false);
       setSessionKit(kit);
       return kit;
     })().catch((error) => {
       sessionKitPromise.current = null;
+      setWalletLoadFailed(true);
       throw error;
     });
     return sessionKitPromise.current;
@@ -593,6 +596,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const wallet = {
     sessionKit,
     restoringSession,
+    walletLoadFailed,
     refresh: refresh,
     session: session,
     walletAccount: walletAccount,

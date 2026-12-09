@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Wallet from "../../views/wallet/wallet";
+import WalletLoadAlert from "../components/wallet-load-alert";
 import config from "../config";
 import { WalletContext } from "./wallet-context";
 import { WalletContextProvider } from "./wallet-provider";
@@ -73,6 +74,7 @@ const mountWallet = (showWalletPage = false) =>
     root.render(
       <MemoryRouter>
         <WalletContextProvider>
+          <WalletLoadAlert />
           <WalletLogin />
           {showWalletPage ? <Wallet /> : null}
         </WalletContextProvider>
@@ -164,4 +166,27 @@ test("waits for a pending wallet restore before starting login", async () => {
   await act(async () => finishRestore());
   expect(kit.login).toHaveBeenCalledTimes(1);
   expect(container.querySelector('input[value="Login"]')).not.toBeNull();
+});
+
+test("offers a reload when wallet initialization fails before login", async () => {
+  const reportError = vi.spyOn(console, "error").mockImplementation(() => {});
+  kit.initialize.mockImplementationOnce(() => {
+    throw new Error("Wallet initialization failed");
+  });
+
+  try {
+    await mountWallet();
+    await act(async () => {
+      container.querySelector("button").click();
+      await vi.waitFor(() => expect(kit.initialize).toHaveBeenCalledOnce());
+    });
+    const alert = container.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain("Wallet tools could not load.");
+    expect(alert?.parentElement.querySelector("button")?.textContent).toBe(
+      "Reload page",
+    );
+    expect(kit.login).not.toHaveBeenCalled();
+  } finally {
+    reportError.mockRestore();
+  }
 });
