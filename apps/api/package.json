@@ -42,8 +42,6 @@
     "@types/node-persist": "3.1.8",
     "@types/supertest": "7.2.1",
     "supertest": "7.3.2",
-    "tsx": "4.23.15",
-    "typescript": "6.0.3",
-    "vitest": "4.1.12"
+    "tsx": "4.23.15"
   }
 }

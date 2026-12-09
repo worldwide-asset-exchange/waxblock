@@ -41,7 +41,8 @@
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "typescript-eslint": "8.75.0",
+    "vitest": "4.1.12"
   },
   "overrides": {
     "@wharfkit/antelope": "1.2.0",

@@ -8,7 +8,7 @@ COPY apps/web/package.json ./apps/web/package.json
 
 FROM base AS builder
 
-RUN npm ci --workspace=apps/api
+RUN npm ci --workspace=apps/api --include-workspace-root
 COPY apps/api/tsconfig.json ./apps/api/tsconfig.json
 COPY apps/api/src ./apps/api/src
 RUN npm run build --workspace=apps/api
