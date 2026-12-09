@@ -18,7 +18,9 @@ export default async function () {
     cacheData.chainInfo = chainInfo;
 
     globals.set("cacheData", cacheData);
-    cacheStorage.setItem("cacheData", cacheData).then(()=>console.log('chainInfo cacheData set success')).catch((err)=>console.log('chainInfo cacheData set error',err));
+    cacheStorage
+      .setItem("cacheData", cacheData)
+      .catch((err) => console.log("chainInfo cacheData set error", err));
     io.emit("chainInfo", chainInfo);
   } catch {}
 };

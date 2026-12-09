@@ -269,11 +269,6 @@ const createCronJobs = () => {
                         .subtract(15, "seconds")
                         .format("YYYY-MM-DDTHH:mm:ss");
 
-                if (!topPerSecondDapps[timestamp]) {
-                    console.log('Missing topPerSecondDapps - timestamp:', timestamp, 'processed:', Object.keys(topPerSecondDapps).pop())
-                }
-
-                console.log('topPerSecondDappsCronJob - All OK Send', (topPerSecondDapps[timestamp] || []), ' Total Length', Object.keys(topPerSecondDapps).length)
                 io.emit("topPerSecondDapps", {
                     timestamp: timestamp,
                     data: topPerSecondDapps[timestamp] || [],
