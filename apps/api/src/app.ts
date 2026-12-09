@@ -2,10 +2,10 @@ import express from "express";
 import cors from "cors";
 import xss from "xss-clean";
 import httpStatus from 'http-status';
-import morgan from './config/morgan';
-import routes from './routes';
-import errors from './middlewares/error';
-import ApiError from './utils/ApiError';
+import morgan from './config/morgan.js';
+import routes from './routes/index.js';
+import errors from './middlewares/error.js';
+import ApiError from './utils/ApiError.js';
 
 
 const app = express();

@@ -56,6 +56,9 @@ Use `npm run dev:api` for watch mode and `npm run test:api` to type-check and ru
 These commands run in the API workspace so relative cache paths remain under
 `apps/api/cache`.
 
+The API runs as native ES modules. Use `.js` extensions in relative TypeScript
+imports so Node can resolve the compiled files.
+
 Additional Information
 ----------------------
 

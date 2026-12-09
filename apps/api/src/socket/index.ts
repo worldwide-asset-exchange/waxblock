@@ -1,8 +1,8 @@
 import { Server, type Socket } from "socket.io";
 import type { Server as HttpServer } from "node:http";
-import logger from "../config/logger";
+import logger from "../config/logger.js";
 import globals from "node-global-storage";
-import crons from "../crons";
+import crons from "../crons/index.js";
 
 let io: Server;
 const createServer = (server: HttpServer) => {

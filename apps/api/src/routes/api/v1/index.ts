@@ -1,9 +1,9 @@
 import express from 'express';
-import producers from './producers';
-import proxies from './proxies';
-import tokens from './tokens';
-import test from './test';
-import health from './health';
+import producers from './producers.js';
+import proxies from './proxies.js';
+import tokens from './tokens.js';
+import test from './test.js';
+import health from './health.js';
 
 const router = express.Router();
 

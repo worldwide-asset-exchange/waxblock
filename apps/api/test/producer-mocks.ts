@@ -5,20 +5,20 @@ const { getTableRows, fetchMetadata } = vi.hoisted(() => ({
   fetchMetadata: vi.fn(),
 }));
 
-let producerHelper: typeof import("../src/helpers/producer").default;
+let producerHelper: typeof import("../src/helpers/producer.js").default;
 
-vi.mock("../src/services/blockchainApiManager", () => ({
+vi.mock("../src/services/blockchainApiManager.js", () => ({
   default: { getTableRows },
 }));
-vi.mock("../src/services/fetchManager", () => ({
+vi.mock("../src/services/fetchManager.js", () => ({
   default: { get: fetchMetadata },
 }));
-vi.mock("../src/utils/converter", () => ({
+vi.mock("../src/utils/converter.js", () => ({
   calculatedVoteWeight: () => 1_000_000_000_000,
 }));
 
 beforeAll(async () => {
-  ({ default: producerHelper } = await import("../src/helpers/producer"));
+  ({ default: producerHelper } = await import("../src/helpers/producer.js"));
 });
 
 beforeEach(() => {

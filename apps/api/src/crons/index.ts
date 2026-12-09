@@ -1,15 +1,15 @@
 import cron, { type CronJob } from "cron";
-import logger from "../config/logger";
-import config from "../config/config";
-import BlockchainApiManager from "../services/blockchainApiManager";
+import logger from "../config/logger.js";
+import config from "../config/config.js";
+import BlockchainApiManager from "../services/blockchainApiManager.js";
 import globals from "node-global-storage";
 import moment from "moment";
-import producerHelper from "../helpers/producer";
-import proxyHelper from "../helpers/proxy";
-import tokenHelper from "../helpers/token";
+import producerHelper from "../helpers/producer.js";
+import proxyHelper from "../helpers/proxy.js";
+import tokenHelper from "../helpers/token.js";
 
-import chainInfoJob from "../jobs/chainInfo";
-import blocksJob from "../jobs/blocks";
+import chainInfoJob from "../jobs/chainInfo.js";
+import blocksJob from "../jobs/blocks.js";
 
 let cronJobs: CronJob[] = [];
 const createCronJobs = () => {

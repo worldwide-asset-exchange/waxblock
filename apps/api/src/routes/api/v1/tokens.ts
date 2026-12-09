@@ -1,7 +1,7 @@
 import express from 'express';
 import type { RequestHandler } from 'express';
 const router = express.Router();
-import BlockchainApiManager from "../../../services/blockchainApiManager";
+import BlockchainApiManager from "../../../services/blockchainApiManager.js";
 import globals from "node-global-storage";
 
 // Antelope names use four bits for the optional 13th character.

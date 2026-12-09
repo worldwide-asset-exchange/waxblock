@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import config from "../src/config/config";
-import crons from "../src/crons";
+import config from "../src/config/config.js";
+import crons from "../src/crons/index.js";
 
 const { generateTokensRank, getState, setState } = vi.hoisted(() => ({
   generateTokensRank: vi.fn(),
@@ -9,7 +9,7 @@ const { generateTokensRank, getState, setState } = vi.hoisted(() => ({
   setState: vi.fn(),
 }));
 
-vi.mock("../src/helpers/token", () => ({ default: { generateTokensRank } }));
+vi.mock("../src/helpers/token.js", () => ({ default: { generateTokensRank } }));
 vi.mock("node-global-storage", () => ({ default: { get: getState, set: setState } }));
 
 interface TokenFixture {

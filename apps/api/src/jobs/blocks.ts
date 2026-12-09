@@ -1,8 +1,8 @@
 import globals from "node-global-storage";
-import BlockchainApiManager from "../services/blockchainApiManager";
+import BlockchainApiManager from "../services/blockchainApiManager.js";
 import moment from "moment";
-import type { ChainBlock, ChainTransaction } from "../types/chain";
-import type { DappActivity } from "../types/state";
+import type { ChainBlock, ChainTransaction } from "../types/chain.js";
+import type { DappActivity } from "../types/state.js";
 
 let lastBlockId: number | null | undefined = null; //last processed block id,set to null
 const maxBlocks = 5; //max blocks to be processed in a loop

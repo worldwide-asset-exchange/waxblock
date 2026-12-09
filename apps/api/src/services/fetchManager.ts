@@ -1,5 +1,5 @@
 import fetch, { type RequestInit, type Response } from "node-fetch";
-import type { ProviderPool } from "./roundRobin";
+import type { ProviderPool } from "./roundRobin.js";
 
 interface FetchParams extends Pick<RequestInit, "method" | "body" | "redirect"> {
     path?: string;

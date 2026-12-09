@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { getTableRows, producerHelper } from "./producer-mocks";
+import { getTableRows, producerHelper } from "./producer-mocks.js";
 
 describe('Backward Compatibility - Old Contract Support', function() {
   describe('Complete Absence of New Contract Features', function() {

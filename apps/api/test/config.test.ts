@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "vitest";
-import type config from "../src/config/config";
+import type config from "../src/config/config.js";
 
 // A fresh process avoids the config mocks used by the other API test suites.
 const loadConfig = (env: NodeJS.ProcessEnv, args: string[] = []): typeof config =>
@@ -10,10 +10,11 @@ const loadConfig = (env: NodeJS.ProcessEnv, args: string[] = []): typeof config 
     execFileSync(
       process.execPath,
       [
-        "--require",
-        "tsx/cjs",
+        "--import",
+        "tsx",
+        "--input-type=module",
         "-e",
-        "process.stdout.write(JSON.stringify(require('./src/config/config').default))",
+        "import config from './src/config/config.ts'; process.stdout.write(JSON.stringify(config));",
         "config-test",
         ...args,
       ],

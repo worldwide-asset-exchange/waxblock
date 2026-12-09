@@ -1,10 +1,10 @@
 import express from "express";
 import fetch from "node-fetch";
 import globals from "node-global-storage";
-import config from "../../../config/config";
-import { getPool } from "../../../services/roundRobin";
-import FetchManager from "../../../services/fetchManager";
-import type { ChainInfo } from "../../../types/chain";
+import config from "../../../config/config.js";
+import { getPool } from "../../../services/roundRobin.js";
+import FetchManager from "../../../services/fetchManager.js";
+import type { ChainInfo } from "../../../types/chain.js";
 
 const router = express.Router();
 

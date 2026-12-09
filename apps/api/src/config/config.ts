@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
-import path from "path";
+import { fileURLToPath } from "node:url";
 
-dotenv.config({path: path.join(__dirname, "../../.env")});
+dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
 
 const isTestnet = process.env.NETWORK_TYPE === "testnet" || process.argv[2] === "testnet";
 

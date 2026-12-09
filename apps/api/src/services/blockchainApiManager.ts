@@ -1,7 +1,7 @@
-import config from "../config/config";
-import FetchManager from "./fetchManager";
-import { getPool as providers } from "./roundRobin";
-import type { ChainBlock, ChainInfo } from "../types/chain";
+import config from "../config/config.js";
+import FetchManager from "./fetchManager.js";
+import { getPool as providers } from "./roundRobin.js";
+import type { ChainBlock, ChainInfo } from "../types/chain.js";
 
 // Every chain and NFT endpoint variable may hold a provider list (see services/roundRobin.ts).
 // getPool() returns one shared round robin per configured value.

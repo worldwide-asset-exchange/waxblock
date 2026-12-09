@@ -1,7 +1,7 @@
-import BlockchainApiManager from "../services/blockchainApiManager";
-import FetchManager from "../services/fetchManager";
-import config from "../config/config";
-import { calculatedVoteWeight } from "../utils/converter";
+import BlockchainApiManager from "../services/blockchainApiManager.js";
+import FetchManager from "../services/fetchManager.js";
+import config from "../config/config.js";
+import { calculatedVoteWeight } from "../utils/converter.js";
 
 interface ProducerRow {
   owner: string;

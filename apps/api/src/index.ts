@@ -1,12 +1,12 @@
-import app from "./app";
-import config from "./config/config";
-import logger from "./config/logger";
+import app from "./app.js";
+import config from "./config/config.js";
+import logger from "./config/logger.js";
 import http from "node:http";
-import socket from "./socket";
-import crons from "./crons";
+import socket from "./socket/index.js";
+import crons from "./crons/index.js";
 import globals from "node-global-storage";
 import storage from "node-persist";
-import type { CacheData } from "./types/state";
+import type { CacheData } from "./types/state.js";
 
 let server: http.Server | undefined;
 const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network_type}`, ttl: false, forgiveParseErrors: true });

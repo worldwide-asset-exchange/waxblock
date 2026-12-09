@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import request from "supertest";
 import { describe, it, vi } from "vitest";
-import app from "../src/app";
-import type { CacheData } from "../src/types/state";
+import app from "../src/app.js";
+import type { CacheData } from "../src/types/state.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
 vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));

@@ -1,9 +1,9 @@
 import type { Server as HttpServer } from "node:http";
 import type { LocalStorage } from "node-persist";
 import type { Server as SocketServer } from "socket.io";
-import type producerHelper from "../helpers/producer";
-import type tokenHelper from "../helpers/token";
-import type { ChainInfo } from "./chain";
+import type producerHelper from "../helpers/producer.js";
+import type tokenHelper from "../helpers/token.js";
+import type { ChainInfo } from "./chain.js";
 
 type ProducerData = Awaited<ReturnType<typeof producerHelper.generateProducersRank>>;
 

@@ -1,5 +1,5 @@
-import FetchManager from "../services/fetchManager";
-import BlockchainApiManager from "../services/blockchainApiManager";
+import FetchManager from "../services/fetchManager.js";
+import BlockchainApiManager from "../services/blockchainApiManager.js";
 import fetch from "node-fetch";
 
 interface MarketData {

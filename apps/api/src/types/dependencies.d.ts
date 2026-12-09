@@ -6,7 +6,7 @@ declare module "xss-clean" {
 }
 
 declare module "node-global-storage" {
-  type State = import("./state").ApiState;
+  type State = import("./state.js").ApiState;
 
   // The server initializes the required keys before its handlers and jobs run.
   export function get<Key extends keyof State>(key: Key): State[Key];

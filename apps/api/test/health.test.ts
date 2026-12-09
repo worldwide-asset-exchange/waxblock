@@ -1,9 +1,9 @@
 import http from "node:http";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { close, listen } from "./http";
-import type ApiConfig from "../src/config/config";
-import type ApiApp from "../src/app";
+import { close, listen } from "./http.js";
+import type ApiConfig from "../src/config/config.js";
+import type ApiApp from "../src/app.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
 vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));
@@ -27,8 +27,8 @@ describe("GET /api/v1/health", function () {
   beforeEach(async () => {
     // The health route caches the upstream probe, so start each case with a fresh app.
     vi.resetModules();
-    ({ default: config } = await import("../src/config/config"));
-    ({ default: app } = await import("../src/app"));
+    ({ default: config } = await import("../src/config/config.js"));
+    ({ default: app } = await import("../src/app.js"));
   });
 
   const populated = () => getCacheData.mockReturnValue({ producers: [{ owner: "a" }], tokens: [{ key: "t" }] });

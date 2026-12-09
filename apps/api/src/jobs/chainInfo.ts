@@ -1,5 +1,5 @@
 import globals from "node-global-storage";
-import BlockchainApiManager from "../services/blockchainApiManager";
+import BlockchainApiManager from "../services/blockchainApiManager.js";
 
 export default async function () {
   try {

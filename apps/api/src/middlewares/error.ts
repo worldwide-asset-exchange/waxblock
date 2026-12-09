@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
-import config from "../config/config";
-import logger from "../config/logger";
-import ApiError from "../utils/ApiError";
+import config from "../config/config.js";
+import logger from "../config/logger.js";
+import ApiError from "../utils/ApiError.js";
 import type { NextFunction, Request, Response } from "express";
 
 const errorConverter = (err: Error & { statusCode?: number }, req: Request, res: Response, next: NextFunction) => {
