@@ -48,8 +48,8 @@ cp apps/api/.env.example apps/api/.env
 npm run dev
 ```
 
-Then navigate to the Vite URL to view the explorer. Start the API in a second
-terminal with `npm run dev:api` (port 8080 by default). Configure its blockchain
+Open the Vite URL printed by `npm run dev`. The command also starts the API
+(port 8080 by default). Press Ctrl+C to stop both. Configure the API's blockchain
 endpoints in `apps/api/.env`; the frontend's network, API, and socket settings
 belong in `apps/web/.env`. See [the API documentation](apps/api/README.md) for
 server configuration. Localnet uses the explorer's local network settings;
@@ -73,7 +73,8 @@ placeholder. Mainnet registries are excluded on testnet and localnet.
 
 Run these commands from the repository root:
 
-- `npm run dev` / `npm run dev:web`: start Vite.
+- `npm run dev`: start Vite and the API together.
+- `npm run dev:web`: start Vite by itself.
 - `npm run dev:api`: run the API from TypeScript with watch mode.
 - `npm run start:api`: run the compiled API after building it.
 - `npm run lint`: lint both apps with the shared ESLint configuration.
