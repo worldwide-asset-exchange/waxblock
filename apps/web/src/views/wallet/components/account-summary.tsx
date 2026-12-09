@@ -1,4 +1,5 @@
-import { lazy, Suspense, useContext } from "react";
+import { lazy, useContext } from "react";
+import ChartBoundary from "../../../app/components/chart-boundary";
 import Skeleton from "react-loading-skeleton";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { calculateBreakDown } from "../../../app/utilities/account";
@@ -91,13 +92,13 @@ const AccountSummary = () => {
                   </ul>
                 </div>
               </div>
-              <Suspense
-                fallback={
+              <ChartBoundary
+                loading={
                   <Skeleton containerClassName="util_chart" height={150} />
                 }
               >
                 <ResourceUtilization account={account} />
-              </Suspense>
+              </ChartBoundary>
             </div>
           </div>
         </div>

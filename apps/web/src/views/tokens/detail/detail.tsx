@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from "react";
+import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -9,9 +9,8 @@ import useTokenLogos from "../../../app/hooks/useTokenLogos";
 import ApiManager from "../../../app/services/apiManager";
 import { numberFormat, tokenFormat } from "../../../app/utilities/format";
 import PriceChart from "./components/price-chart";
+import TopHolders from "./components/top-holders";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-
-const TopHolders = lazy(() => import("./components/top-holders"));
 
 function parseTokenStringStrict(tokenString) {
   const pattern = /^([A-Za-z0-9]+)-([a-z]+)-([a-z0-9.]+)$/;
@@ -372,9 +371,7 @@ const TokensDetail = () => {
           }`}
           //id="topHolders"
         >
-          <Suspense fallback={<Skeleton height={350} />}>
-            <TopHolders token={token} supply={supply} />
-          </Suspense>
+          <TopHolders token={token} supply={supply} />
         </div>
 
         <div

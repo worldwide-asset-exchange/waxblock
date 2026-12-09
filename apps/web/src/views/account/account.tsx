@@ -1,4 +1,5 @@
-import { lazy, Suspense, useContext, useEffect } from "react";
+import { lazy, useContext, useEffect } from "react";
+import ChartBoundary from "../../app/components/chart-boundary";
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -124,7 +125,11 @@ const Account = () => {
     return (
       <>
         <div className="cont_sec acc_sec">
-          <p>Please login to view account.</p>
+          {restoringSession ? (
+            <p role="status">Restoring wallet session…</p>
+          ) : (
+            <p>Please login to view account.</p>
+          )}
         </div>
       </>
     );
@@ -276,8 +281,8 @@ const Account = () => {
                   </li>
                 </ul>
               </div>
-              <Suspense
-                fallback={
+              <ChartBoundary
+                loading={
                   <Skeleton containerClassName="util_chart" height={150} />
                 }
               >
@@ -286,7 +291,7 @@ const Account = () => {
                 ) : (
                   <Skeleton />
                 )}
-              </Suspense>
+              </ChartBoundary>
             </div>
           </div>
         </div>

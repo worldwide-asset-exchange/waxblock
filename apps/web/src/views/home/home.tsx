@@ -1,14 +1,12 @@
 import { Helmet } from "react-helmet-async";
-import { lazy, Suspense, useContext, useEffect, useRef, useState } from "react";
-import Skeleton from "react-loading-skeleton";
+import { useContext, useEffect, useRef, useState } from "react";
+import Explorer from "./components/explorer";
 import LatestActivity from "./components/latest-activity";
 import RecentActivity from "./components/recent-activity";
 import { SocketContext } from "../../app/contexts/socket-context";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import config from "../../app/config";
-
-const Explorer = lazy(() => import("./components/explorer"));
 
 const Home = () => {
   const socket = useContext(SocketContext);
@@ -85,8 +83,6 @@ const Home = () => {
     });
   }, [socket, socket?.connected]);
 
-  const explorerFallback = <Skeleton height={450} />;
-
   return (
     <>
       <Helmet>
@@ -97,13 +93,7 @@ const Home = () => {
       {config.network_type === "mainnet" ||
       config.network_type === "testnet" ? (
         <div ref={explorerRef}>
-          {showExplorer || !supportsIntersectionObserver ? (
-            <Suspense fallback={explorerFallback}>
-              <Explorer />
-            </Suspense>
-          ) : (
-            explorerFallback
-          )}
+          <Explorer showChart={showExplorer || !supportsIntersectionObserver} />
         </div>
       ) : null}
       <RecentActivity chainInfo={chainInfo} />

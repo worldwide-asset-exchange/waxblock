@@ -14,25 +14,46 @@ test("updates the mounted chart from the socket and toggles series visibility", 
   const socket = io({ autoConnect: false });
   socket.connected = true;
 
+  const renderExplorer = (showChart: boolean) =>
+    root.render(
+      <SocketContext.Provider value={socket}>
+        <Explorer showChart={showChart} />
+      </SocketContext.Provider>,
+    );
+
   try {
+    await act(async () => renderExplorer(false));
+    const [updateChart] = socket.listeners("topPerSecondDapps");
+    const timestamp = new Date().toISOString();
     await act(async () => {
-      root.render(
-        <SocketContext.Provider value={socket}>
-          <Explorer />
-        </SocketContext.Provider>,
+      updateChart({
+        timestamp: timestamp.slice(0, -1),
+        data: [{ name: "Example Dapp", count: 7 }],
+      });
+    });
+    expect(Highcharts.charts.filter(Boolean)).toHaveLength(0);
+
+    await act(async () => renderExplorer(true));
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(Highcharts.charts.filter(Boolean)).toHaveLength(1),
       );
     });
     const [chart] = Highcharts.charts.filter(Boolean);
     expect(chart.series).toHaveLength(5);
+    expect(chart.series[0].data.slice(-1)[0]).toMatchObject({
+      x: Date.parse(timestamp),
+      y: 7,
+    });
 
-    const [updateChart] = socket.listeners("topPerSecondDapps");
     await act(async () => {
       updateChart({
         timestamp: new Date().toISOString().slice(0, -1),
-        data: [{ name: "Example Dapp", count: 7 }],
+        data: [{ name: "Example Dapp", count: 8 }],
       });
     });
     expect(chart.series[0].name).toBe("Example Dapp");
+    expect(chart.series[0].data.slice(-1)[0].y).toBe(8);
     const filter = container.querySelector<HTMLAnchorElement>(".filters a");
     expect(filter.textContent).toContain("Example Dapp");
 

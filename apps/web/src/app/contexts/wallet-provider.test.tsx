@@ -3,6 +3,7 @@ import { act, useContext } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import Wallet from "../../views/wallet/wallet";
 import config from "../config";
 import { WalletContext } from "./wallet-context";
 import { WalletContextProvider } from "./wallet-provider";
@@ -67,12 +68,13 @@ function WalletLogin() {
   );
 }
 
-const mountWallet = () =>
+const mountWallet = (showWalletPage = false) =>
   act(async () => {
     root.render(
       <MemoryRouter>
         <WalletContextProvider>
           <WalletLogin />
+          {showWalletPage ? <Wallet /> : null}
         </WalletContextProvider>
       </MemoryRouter>,
     );
@@ -93,6 +95,26 @@ test("initializes WharfKit on login and reuses the kit", async () => {
   expect(kit.initialize).toHaveBeenCalledTimes(1);
 });
 
+test("shares one login while wallet modules load or a login is pending", async () => {
+  let finishLogin: () => void;
+  kit.login.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finishLogin = () => resolve({ session: null });
+      }),
+  );
+  await mountWallet();
+  const button = container.querySelector("button");
+  await act(async () => {
+    button.click();
+    button.click();
+    await vi.waitFor(() => expect(kit.login).toHaveBeenCalled());
+  });
+  await act(async () => button.click());
+  expect(kit.login).toHaveBeenCalledTimes(1);
+  await act(async () => finishLogin());
+});
+
 test("initializes WharfKit to restore a wallet saved by its storage adapter", async () => {
   const { BrowserLocalStorage } =
     await vi.importActual<typeof import("@wharfkit/session")>(
@@ -110,4 +132,36 @@ test("initializes WharfKit to restore a wallet saved by its storage adapter", as
 
   expect(kit.initialize).toHaveBeenCalledTimes(1);
   expect(kit.login).not.toHaveBeenCalled();
+});
+
+test("waits for a pending wallet restore before starting login", async () => {
+  const { BrowserLocalStorage } =
+    await vi.importActual<typeof import("@wharfkit/session")>(
+      "@wharfkit/session",
+    );
+  const saved = { default: true, chain: config.chain_id };
+  await new BrowserLocalStorage().write("sessions", JSON.stringify([saved]));
+  kit.getSessions.mockResolvedValue([saved]);
+  kit.login.mockResolvedValue({ session: null });
+  let finishRestore: () => void;
+  kit.restore.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finishRestore = () => resolve(undefined);
+      }),
+  );
+  await mountWallet(true);
+  await act(async () => {
+    await vi.waitFor(() => expect(kit.restore).toHaveBeenCalledWith(saved));
+  });
+  expect(container.querySelector('[role="status"]')?.textContent).toContain(
+    "Restoring wallet session",
+  );
+  expect(container.querySelector('input[value="Login"]')).toBeNull();
+  await act(async () => container.querySelector("button").click());
+  expect(kit.login).not.toHaveBeenCalled();
+
+  await act(async () => finishRestore());
+  expect(kit.login).toHaveBeenCalledTimes(1);
+  expect(container.querySelector('input[value="Login"]')).not.toBeNull();
 });

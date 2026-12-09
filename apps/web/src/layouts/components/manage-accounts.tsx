@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { Link } from "react-router";
 import JdenticonModule from "react-jdenticon";
@@ -14,21 +14,29 @@ const Jdenticon =
 
 const ManageAccounts = () => {
   const wallet = useContext(WalletContext);
-  const { session, sessionKit, multisig, setMultisig, removeUser } = wallet;
+  const {
+    session,
+    sessionKit,
+    restoringSession,
+    multisig,
+    setMultisig,
+    removeUser,
+  } = wallet;
 
   const [sessions, setSessions] = useState<SerializedSession[]>([]);
 
-  const loadSessions = () => {
-    if (sessionKit) {
-      sessionKit.getSessions().then(setSessions);
-    }
-  };
+  const loadSessions = useCallback(() => {
+    void sessionKit
+      ?.getSessions()
+      .then(setSessions)
+      .catch((error) =>
+        console.error("Could not load saved wallet accounts:", error),
+      );
+  }, [sessionKit]);
 
   useEffect(() => {
-    if (sessionKit) {
-      sessionKit.getSessions().then(setSessions);
-    }
-  }, [session, sessionKit]);
+    loadSessions();
+  }, [session, loadSessions]);
 
   const [searchUser, setSearchUser] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -82,8 +90,10 @@ const ManageAccounts = () => {
           <a
             href="#"
             className="explore login"
+            aria-disabled={restoringSession || undefined}
             onClick={(e) => {
               e.preventDefault();
+              if (restoringSession) return;
               if (sessions.length) {
                 setMenuOpen((open) => !open);
               } else {
@@ -91,7 +101,7 @@ const ManageAccounts = () => {
               }
             }}
           >
-            Login
+            {restoringSession ? "Restoring wallet…" : "Login"}
           </a>
         )}
         {/* <a href="#" className="logout">Logout</a>   */}

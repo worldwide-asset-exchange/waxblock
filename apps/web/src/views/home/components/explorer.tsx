@@ -1,17 +1,70 @@
-import {
-  Chart,
-  type ChartOptions,
-  type HighchartsReactRefObject,
+import type {
+  ChartOptions,
+  HighchartsReactRefObject,
 } from "../../../app/utilities/highcharts";
-import { useContext, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import Skeleton from "react-loading-skeleton";
+import ChartBoundary from "../../../app/components/chart-boundary";
 import { SocketContext } from "../../../app/contexts/socket-context";
 import { numberFormat } from "../../../app/utilities/format";
+
+const Chart = lazy(() =>
+  import("../../../app/utilities/highcharts").then(({ Chart }) => ({
+    default: Chart,
+  })),
+);
+
+type DappActivitySample = {
+  timestamp: string;
+  data: { name: string; count: number }[];
+};
+
+const sampleLimit = 10;
+
+const appendSamples = (
+  chart: HighchartsReactRefObject["chart"],
+  samples: DappActivitySample[],
+) => {
+  const names = chart.series.map(({ name }) => name);
+  const counts: number[] = [];
+  for (const sample of samples) {
+    const timestamp = new Date(`${sample.timestamp}Z`).getTime();
+    const dapps = [...sample.data].sort((a, b) =>
+      a.name.toLowerCase() > b.name.toLowerCase() ? 1 : -1,
+    );
+    chart.series.forEach((series, index) => {
+      const dapp = dapps[index];
+      names[index] = dapp?.name ?? names[index];
+      counts[index] = dapp?.count ?? 0;
+      series.addPoint({ x: timestamp, y: counts[index] }, false, true);
+    });
+  }
+
+  chart.series
+    .map((series, index) => ({
+      series,
+      name: names[index],
+      count: counts[index],
+    }))
+    .sort((a, b) => b.count - a.count)
+    .forEach(({ series, name }, legendIndex) => {
+      series.update({ type: "areaspline", name, legendIndex }, false);
+    });
+  chart.redraw();
+};
 
 const generateData = () => {
   // generate an array of random data
   const data = [];
   const timestamp = Math.floor((Date.now() - 12 * 1000) / 1000) * 1000;
-  for (let i = -10; i < 0; i += 1) {
+  for (let i = -sampleLimit; i < 0; i += 1) {
     data.push({
       x: timestamp + i * 1000,
       y: 0,
@@ -21,22 +74,26 @@ const generateData = () => {
   return data;
 };
 
-const Explorer = () => {
+const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
   const socket = useContext(SocketContext);
   const chartRef = useRef<HighchartsReactRefObject>(null);
+  const pendingSamples = useRef<DappActivitySample[]>([]);
   const [seriesFilters, setSeriesFilters] = useState<
     { name: string; color: string; visible: boolean }[]
   >([]);
 
-  const syncSeriesFilters = (chart: HighchartsReactRefObject["chart"]) => {
-    setSeriesFilters(
-      chart.series.map((series) => ({
-        name: series.name,
-        color: typeof series.color === "string" ? series.color : "#26264E",
-        visible: series.visible,
-      })),
-    );
-  };
+  const syncSeriesFilters = useCallback(
+    (chart: HighchartsReactRefObject["chart"]) => {
+      setSeriesFilters(
+        chart.series.map((series) => ({
+          name: series.name,
+          color: typeof series.color === "string" ? series.color : "#26264E",
+          visible: series.visible,
+        })),
+      );
+    },
+    [],
+  );
 
   const data = generateData();
 
@@ -146,107 +203,34 @@ const Explorer = () => {
   useEffect(() => {
     if (!socket?.connected) return;
 
-    socket
-      .off("topPerSecondDapps")
-      .on("topPerSecondDapps", (topPerSecondDapps) => {
-        const chart = chartRef.current?.chart;
-        if (!chart) return;
-
-        const timestamp = new Date(`${topPerSecondDapps.timestamp}Z`).getTime();
-
-        const topPerSecondDappsSorted = topPerSecondDapps.data.sort(
-          function (a, b) {
-            return a.name.toLowerCase() > b.name.toLowerCase() ? 1 : -1;
-          },
-        );
-
-        chart.series.forEach(function (series, index) {
-          const topPerSecondDapp = topPerSecondDappsSorted[index] || null;
-
-          series.update(
-            {
-              type: "areaspline",
-              name: topPerSecondDapp ? topPerSecondDapp.name : series.name,
-            },
-            false,
-          );
-          series.addPoint(
-            {
-              x: timestamp,
-              y: topPerSecondDapp ? topPerSecondDapp.count : 0,
-            },
-            false,
-            true,
-          );
-
-          // series.update(
-          //   {
-          //     name: topPerSecondDapp ? topPerSecondDapp.name : series.name,
-          //     data: [
-          //       ...series.data,
-          //       {
-          //         x: timestamp,
-          //         y: topPerSecondDapp ? topPerSecondDapp.count : 0,
-          //       },
-          //     ].slice(-10),
-          //   },
-          //   false
-          // );
-        });
-
-        // Sort only legend items by transaction count
-        const legendItems = chart.series.map((series) => {
-          const record = series.data[series.data.length - 1];
-          return {
-            series: series,
-            name: series.name,
-            y: record ? record.y : 0,
-          };
-        });
-
-        // Sort by transaction count in descending order
-        const sortedLegendItems = [...legendItems].sort((a, b) => b.y - a.y);
-
-        // Update only legendIndex to control legend order without affecting chart
-        sortedLegendItems.forEach((item, index) => {
-          item.series.update(
-            {
-              type: "areaspline",
-              legendIndex: index,
-            },
-            false,
-          );
-        });
-
-        chart.redraw();
+    const onActivity = (sample: DappActivitySample) => {
+      const chart = chartRef.current?.chart;
+      if (chart) {
+        appendSamples(chart, [sample]);
         syncSeriesFilters(chart);
+        return;
+      }
 
-        // topPerSecondDappsSorted.forEach(function (topPerSecondDapp, index) {
-        //   //if (chartRef.current.chart.series[index].data.length >= 10) {
-        //   //chartRef.current.chart.series[index].data[0].remove();
-        //   //}
+      const samples = pendingSamples.current;
+      samples.push(sample);
+      if (samples.length > sampleLimit) samples.shift();
+    };
+    socket.on("topPerSecondDapps", onActivity);
+    return () => {
+      socket.off("topPerSecondDapps", onActivity);
+    };
+  }, [socket, socket?.connected, syncSeriesFilters]);
 
-        //   chartRef.current.chart.series[index].update(
-        //     {
-        //       name: topPerSecondDapp.name,
-        //       data: [
-        //         ...chartRef.current.chart.series[index].data,
-        //         {
-        //           x: timestamp,
-        //           y: topPerSecondDapp.count,
-        //         },
-        //       ].slice(-10),
-        //     },
-        //     false
-        //   );
-        //   // chartRef.current.chart.series[index].addPoint({
-        //   //   x: timestamp,
-        //   //   y: topDapp.count,
-        //   // });
-        // });
-        // chartRef.current.chart.redraw();
-      });
-  }, [socket, socket?.connected]);
+  const onChartReady = (chart: HighchartsReactRefObject["chart"]) => {
+    const samples = pendingSamples.current;
+    if (samples.length) {
+      appendSamples(chart, samples);
+      pendingSamples.current = [];
+    }
+    syncSeriesFilters(chart);
+  };
+
+  const loadingChart = <Skeleton height={400} />;
 
   return (
     <>
@@ -291,11 +275,17 @@ const Explorer = () => {
         </div> */}
         <div className="chart_block transactions" id="transactions">
           <div className="box_inner">
-            <Chart
-              options={options}
-              ref={chartRef}
-              callback={syncSeriesFilters}
-            />
+            {showChart ? (
+              <ChartBoundary loading={loadingChart}>
+                <Chart
+                  options={options}
+                  ref={chartRef}
+                  callback={onChartReady}
+                />
+              </ChartBoundary>
+            ) : (
+              loadingChart
+            )}
           </div>
           <div className="filters" style={{ justifyContent: "center" }}>
             {seriesFilters.map((series, index) => (

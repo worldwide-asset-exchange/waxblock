@@ -6,9 +6,11 @@ import Home from "./home";
 
 const loadExplorer = vi.hoisted(() => vi.fn());
 
-vi.mock("./components/explorer", () => {
+vi.mock("../../app/utilities/highcharts", () => {
   loadExplorer();
-  return { default: () => <h2>Live transactions</h2> };
+  return {
+    Chart: () => <div role="img" aria-label="Live transactions" />,
+  };
 });
 vi.mock("./components/latest-activity", () => ({ default: () => null }));
 vi.mock("./components/recent-activity", () => ({ default: () => null }));
@@ -50,9 +52,9 @@ test("loads the live chart when its section approaches the viewport", async () =
     await act(async () => {
       await vi.waitFor(() => expect(loadExplorer).toHaveBeenCalledOnce());
     });
-    expect(container.querySelector("h2")?.textContent).toBe(
-      "Live transactions",
-    );
+    expect(
+      container.querySelector('[aria-label="Live transactions"]'),
+    ).not.toBeNull();
     expect(disconnect).toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());

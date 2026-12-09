@@ -54,6 +54,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
 
   const [sessionKit, setSessionKit] = useState<SessionKit | null>(null);
+  const sessionKitRef = useRef<SessionKit | null>(null);
   const [restoringSession, setRestoringSession] = useState(() => {
     try {
       // The default WharfKit BrowserLocalStorage adapter stores the account list here.
@@ -64,6 +65,8 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     }
   });
   const sessionKitPromise = useRef<Promise<SessionKit> | null>(null);
+  const restorePromise = useRef<Promise<Session | void> | null>(null);
+  const loginPromise = useRef<Promise<void> | null>(null);
   const sessionVersion = useRef(0);
   const initSessionKit = useCallback(() => {
     sessionKitPromise.current ??= (async () => {
@@ -108,6 +111,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         { fetch: fetchWalletRpc },
       );
 
+      sessionKitRef.current = kit;
       setSessionKit(kit);
       return kit;
     })().catch((error) => {
@@ -211,7 +215,11 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
       if (!activeSession) return;
 
-      applyRpcEndpoint(config.endpoints.default, activeSession);
+      applyRpcEndpoint(
+        config.endpoints.default,
+        activeSession,
+        sessionKitRef.current,
+      );
       loadWalletAccount(activeSession);
     },
     [loadWalletAccount],
@@ -221,9 +229,9 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     (endpoints: NetworkEndpoints) => {
       applyEndpointsToConfig(endpoints);
       _setNetworkEndpoints(endpoints);
-      applyRpcEndpoint(endpoints.rpcEndpoint, session, sessionKit);
+      applyRpcEndpoint(endpoints.rpcEndpoint, session, sessionKitRef.current);
     },
-    [session, sessionKit],
+    [session],
   );
 
   const navigate = useNavigate();
@@ -257,33 +265,55 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const restoreSessionOnMount = useRef(restoringSession);
 
-  useEffect(() => {
-    if (!restoreSessionOnMount.current) return;
+  const restoreSavedSession = useCallback(() => {
+    if (!restoreSessionOnMount.current) return restorePromise.current;
     restoreSessionOnMount.current = false;
 
     const version = sessionVersion.current;
-    void initSessionKit()
+    restorePromise.current = initSessionKit()
       .then(async (kit) => {
         const sessions = await kit.getSessions();
         const saved = sessions.find(
           (entry) => entry.default && String(entry.chain) === getChainId(),
         );
-        return saved ? kit.restore(saved) : undefined;
+        if (saved && version === sessionVersion.current) {
+          return kit.restore(saved);
+        }
       })
       .then((restored) => {
         if (restored && version === sessionVersion.current) {
           activateSession(restored);
+          return restored;
         }
       })
       .catch((error) => console.error("WharfKit restore error:", error))
-      .finally(() => setRestoringSession(false));
+      .finally(() => {
+        restorePromise.current = null;
+        setRestoringSession(false);
+      });
+    return restorePromise.current;
   }, [initSessionKit, activateSession]);
 
-  const login = async () => {
-    const sessionKit = await initSessionKit();
-    const { session } = await sessionKit.login();
-    activateSession(session);
-  };
+  useEffect(() => {
+    void restoreSavedSession();
+  }, [restoreSavedSession]);
+
+  const login = useCallback(
+    (autoConnect = false) => {
+      loginPromise.current ??= (async () => {
+        if (await restoreSavedSession()) return;
+
+        const kit = await initSessionKit();
+        const restored = autoConnect ? await kit.restore() : undefined;
+        const activeSession = restored ?? (await kit.login()).session;
+        if (activeSession) activateSession(activeSession);
+      })().finally(() => {
+        loginPromise.current = null;
+      });
+      return loginPromise.current;
+    },
+    [activateSession, initSessionKit, restoreSavedSession],
+  );
 
   const resetWalletAccount = () => {
     setWalletAccount({
@@ -318,12 +348,14 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const switchUser = async (selected: SerializedSession) => {
+    await restoreSavedSession();
     const sessionKit = await initSessionKit();
     const response = await sessionKit.restore(selected);
     activateSession(response);
   };
 
   const removeUser = async (selected: SerializedSession) => {
+    await restoreSavedSession();
     const sessionKit = await initSessionKit();
     const current = session;
     const restored = await sessionKit.restore(selected);
@@ -343,44 +375,22 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const showWalletConnectModal = useCallback(async () => {
     try {
-      const sessionKit = await initSessionKit();
-
-      const { session } = await sessionKit.login();
-      if (!session) return;
-
-      activateSession(session);
+      await login();
     } catch (error) {
       // User cancelled or error occurred - WharfKit handles its own UI
       console.error("Login cancelled or failed:", error);
     }
-  }, [activateSession, initSessionKit]);
+  }, [login]);
 
   const connectWallet = useCallback(
     async (provider: string, autoConnect = false) => {
       try {
-        const sessionKit = await initSessionKit();
-
-        let session: Session | null = null;
-
-        if (autoConnect) {
-          session = await sessionKit.restore();
-        }
-
-        if (!session) {
-          const { session: newSession } = await sessionKit.login();
-          session = newSession;
-        }
-
-        if (!session) {
-          return;
-        }
-
-        activateSession(session);
+        await login(autoConnect);
       } catch (error) {
         console.error("Connect wallet error:", error);
       }
     },
-    [initSessionKit, activateSession],
+    [login],
   );
 
   const transactionSuccess = useCallback(
