@@ -50,7 +50,7 @@ const createCronJobs = () => {
 
                 cacheStorage
                     .setItem("cacheData", cacheData)
-                    .catch((err) => logger.error("token_price statistics cacheData set error %O", err));
+                    .catch((err) => logger.error({ err }, "token_price statistics cacheData set error"));
                 io.emit("statistics", cacheData.statistics);
             } catch {}
         },
@@ -72,7 +72,7 @@ const createCronJobs = () => {
 
                 cacheStorage
                     .setItem("cacheData", cacheData)
-                    .catch((err) => logger.error("total_accounts statistics cacheData set error %O", err));
+                    .catch((err) => logger.error({ err }, "total_accounts statistics cacheData set error"));
                 globals.set("cacheData", cacheData);
                 io.emit("statistics", cacheData.statistics);
             } catch {}
@@ -90,7 +90,7 @@ const createCronJobs = () => {
                     scope: "eosio",
                     table: "global",
                 }).catch((err) => {
-                    logger.warn("global getTableRows error %O", err);
+                    logger.warn({ err }, "global getTableRows error");
                 });
                 const total_ram =
                         global && global.rows ? global.rows[0].total_ram_bytes_reserved : 0;
@@ -106,7 +106,7 @@ const createCronJobs = () => {
 
                 cacheStorage
                     .setItem("cacheData", cacheData)
-                    .catch((err) => logger.error("global statistics cacheData set error %O", err));
+                    .catch((err) => logger.error({ err }, "global statistics cacheData set error"));
                 globals.set("cacheData", cacheData);
                 io.emit("statistics", cacheData.statistics);
             } catch {}
@@ -146,10 +146,10 @@ const createCronJobs = () => {
 
                 cacheStorage
                     .setItem("cacheData", cacheData)
-                    .catch((err) => logger.error("producers cacheData set error %O", err));
+                    .catch((err) => logger.error({ err }, "producers cacheData set error"));
                 globals.set("cacheData", cacheData);
             } catch (error) {
-                logger.error("producers cron error %O", error);
+                logger.error({ err: error }, "producers cron error");
             }
         },
         null,
@@ -166,7 +166,7 @@ const createCronJobs = () => {
 
                 cacheStorage
                     .setItem("cacheData", cacheData)
-                    .catch((err) => logger.error("proxies cacheData set error %O", err));
+                    .catch((err) => logger.error({ err }, "proxies cacheData set error"));
                 globals.set("cacheData", cacheData);
             } catch {}
         },
@@ -187,7 +187,7 @@ const createCronJobs = () => {
 
                         cacheStorage
                             .setItem("cacheData", cacheData)
-                            .catch((err) => logger.error("tokens cacheData set error %O", err));
+                            .catch((err) => logger.error({ err }, "tokens cacheData set error"));
                         globals.set("cacheData", cacheData);
                     } catch {}
                 },
@@ -203,7 +203,7 @@ const createCronJobs = () => {
                     const atomicassetsTransfersCount = await BlockchainApiManager.getAtomicAssetsTransfersCount({
                         after: moment().subtract(24, 'h').utc().unix() * 1000
                     }).catch((err) => {
-                        logger.warn("getAtomicAssetsTransfersCount error %O", err);
+                        logger.warn({ err }, "getAtomicAssetsTransfersCount error");
                     });
 
                     const cacheData = globals.get("cacheData");
@@ -218,7 +218,7 @@ const createCronJobs = () => {
 
                     cacheStorage
                         .setItem("cacheData", cacheData)
-                        .catch((err) => logger.error("atomicassets transfers statistics cacheData set error %O", err));
+                        .catch((err) => logger.error({ err }, "atomicassets transfers statistics cacheData set error"));
                     globals.set("cacheData", cacheData);
                     io.emit("statistics", cacheData.statistics);
                 } catch {}
@@ -235,7 +235,7 @@ const createCronJobs = () => {
                 const atomicassetsCount = await BlockchainApiManager.getAtomicAssetsCount({
                     after: cacheDataTmp.statistics && cacheDataTmp.statistics.atomicassets.assets_count_timestamp ? cacheDataTmp.statistics.atomicassets.assets_count_timestamp : config.data.atomicassets.assets_count_timestamp
                 }).catch((err) => {
-                    logger.warn("getAtomicAssetsCount error %O", err);
+                    logger.warn({ err }, "getAtomicAssetsCount error");
                 });
 
 
@@ -252,11 +252,11 @@ const createCronJobs = () => {
 
                 cacheStorage
                     .setItem("cacheData", cacheData)
-                    .catch((err) => logger.error("atomicassets statistics cacheData set error %O", err));
+                    .catch((err) => logger.error({ err }, "atomicassets statistics cacheData set error"));
                 globals.set("cacheData", cacheData);
                 io.emit("statistics", cacheData.statistics);
             } catch (error) {
-                logger.error("AtomicAssets count refresh failed %O", error);
+                logger.error({ err: error }, "AtomicAssets count refresh failed");
             }
         },
         null,

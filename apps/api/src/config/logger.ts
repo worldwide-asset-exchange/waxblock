@@ -1,27 +1,13 @@
-import winston from 'winston';
-import config from './config.js';
+import { pino } from "pino";
+import config from "./config.js";
 
-const enumerateErrorFormat = winston.format((info) => {
-  if (info instanceof Error) {
-    Object.assign(info, { message: info.stack });
-  }
-  return info;
-});
+const prettyLogs =
+  config.env === "development" ||
+  (!process.env.NODE_ENV && process.env.npm_lifecycle_event === "dev");
 
-const logger = winston.createLogger({
-  level: 'warn',
-  format: winston.format.combine(
-    enumerateErrorFormat(),
-    config.env === 'development' ? winston.format.colorize() : winston.format.uncolorize(),
-    winston.format.splat(),
-    winston.format.printf(({ level, message }) => `${level}: ${message}`)
-  ),
-  transports: [
-    new winston.transports.Console({
-      stderrLevels: ['error'],
-    }),
-  ],
-});
+const destination = prettyLogs
+  ? (await import("pino-pretty")).default({ sync: true })
+  : pino.destination({ sync: true });
 
-export default logger;
+export default pino({ level: "warn" }, destination);
 

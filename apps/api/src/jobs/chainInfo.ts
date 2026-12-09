@@ -9,7 +9,7 @@ export default async function () {
     const cacheData = globals.get("cacheData");
 
     let chainInfo = await BlockchainApiManager.getInfo().catch((err) => {
-      logger.warn("getInfo error %O", err);
+      logger.warn({ err }, "getInfo error");
       return undefined;
     });
     // get_info goes to a different provider each second (services/roundRobin.ts), and providers
@@ -24,7 +24,7 @@ export default async function () {
     globals.set("cacheData", cacheData);
     cacheStorage
       .setItem("cacheData", cacheData)
-      .catch((err) => logger.error("chainInfo cacheData set error %O", err));
+      .catch((err) => logger.error({ err }, "chainInfo cacheData set error"));
     io.emit("chainInfo", chainInfo);
   } catch {}
 };

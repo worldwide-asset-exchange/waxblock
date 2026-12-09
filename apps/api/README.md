@@ -68,7 +68,9 @@ Additional Information
 Error Handling
 --------------
 
-The server logs unexpected errors and cleans up before exit. See `src/index.ts` for the shutdown handlers.
+The API logs warnings and errors with Pino. The dev command formats them with
+`pino-pretty`, and production emits newline-delimited JSON. See `src/index.ts`
+for how the server handles unexpected errors and shutdown.
 
 Network Configuration
 ---------------------

@@ -15,7 +15,7 @@ const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network
   const cacheData: Partial<CacheData> | undefined = await cacheStorage
     .getItem("cacheData")
     .catch((err) => {
-      logger.warn("cacheData get error %O", err);
+      logger.warn({ err }, "cacheData get error");
       return undefined;
     });
 
@@ -73,7 +73,7 @@ const exitHandler = () => {
 };
 
 const unexpectedErrorHandler = (error: unknown) => {
-  logger.error("Unexpected API error %O", error);
+  logger.error({ err: error }, "Unexpected API error");
   exitHandler();
 };
 

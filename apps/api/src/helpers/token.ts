@@ -188,7 +188,7 @@ const generateTokensRank = async () => {
                 token.pairs.push(pair);
                 tokens.push(token);
             } catch (err) {
-                logger.warn("Skipping Alcor market after refresh error %O", err);
+                logger.warn({ err }, "Skipping Alcor market after refresh error");
             }
         }
 
@@ -232,7 +232,7 @@ const generateTokensRank = async () => {
                 }
                 tokens.push(token);
             } catch (err) {
-                logger.warn("Skipping EOS Cafe token after refresh error %O", err);
+                logger.warn({ err }, "Skipping EOS Cafe token after refresh error");
             }
         }
 
@@ -253,7 +253,7 @@ const generateTokensRank = async () => {
 
         return tokens;
     } catch (err) {
-        logger.error("Token ranking refresh failed %O", err);
+        logger.error({ err }, "Token ranking refresh failed");
         throw err;
     }
 };

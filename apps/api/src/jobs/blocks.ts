@@ -152,14 +152,14 @@ export default async function () {
         for (let i = 0; i < limitBlocks; i++) {
             lastBlockId++;
             const promise = BlockchainApiManager.getBlock(lastBlockId).catch((err) => {
-                logger.warn("last getBlock promise error %O", err);
+                logger.warn({ err }, "last getBlock promise error");
             });
             promises.push(promise);
         }
     } else {
         lastBlockId = currentBlockId;
         const promise = BlockchainApiManager.getBlock(currentBlockId).catch((err) => {
-            logger.warn("current getBlock promise error %O", err);
+            logger.warn({ err }, "current getBlock promise error");
         });
         promises.push(promise);
     }
@@ -168,5 +168,5 @@ export default async function () {
         const blocks = datas.filter((data): data is ChainBlock => data !== undefined);
         processBlocks(blocks);
         processBlocksPerSecond(blocks);
-    }).catch((err) => logger.error("getBlocks promises error %O", err));
+    }).catch((err) => logger.error({ err }, "getBlocks promises error"));
 };

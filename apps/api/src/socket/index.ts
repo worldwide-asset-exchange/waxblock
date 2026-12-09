@@ -30,7 +30,7 @@ const onConnection = async (socket: Socket) => {
   socket.on("join", (room: string) => socket.join(room));
   socket.on("leave", (room: string) => socket.leave(room));
   socket.on("disconnect", onDisconnect);
-  socket.on("error", (err: unknown) => logger.warn("Socket client %s error %O", socket.id, err));
+  socket.on("error", (err: unknown) => logger.warn({ err, socketId: socket.id }, "Socket client error"));
 };
 
 const onDisconnect = async () => {

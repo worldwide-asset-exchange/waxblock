@@ -59,7 +59,7 @@ router.get('/tokens/topHolders/:key?', validateHolderTokenKey, async function (r
         const topHolders = await BlockchainApiManager.getTokenTopHolders(account, symbol);
         res.json(topHolders);
     } catch (err) {
-        logger.warn("Failed to load top holders %O", err);
+        logger.warn({ err }, "Failed to load top holders");
         res.status(500).json([]);
     }
 });

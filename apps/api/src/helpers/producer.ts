@@ -55,7 +55,7 @@ const getProducers = async () => {
   let more;
   do {
     const result = await BlockchainApiManager.getTableRows<ProducerRow>(params).catch((err) => {
-      logger.warn("producers getTableRows error %O", err);
+      logger.warn({ err }, "producers getTableRows error");
     });
     if (result && result.rows) {
       producers = [...producers, ...result.rows];
@@ -75,7 +75,7 @@ const getGlobalState4 = async () => {
     table: "global4",
     limit: 1,
   }).catch((err) => {
-    logger.warn("global4 getTableRows error %O", err);
+    logger.warn({ err }, "global4 getTableRows error");
     throw err;
   });
   return result?.rows?.[0] ?? { active_producer_count: 21, num_standby_slots: 0 };
@@ -88,7 +88,7 @@ const getGlobalState6 = async () => {
     table: "global.a",
     limit: 1,
   }).catch((err) => {
-    logger.warn("global.a getTableRows error %O", err);
+    logger.warn({ err }, "global.a getTableRows error");
     throw err;
   });
   return result?.rows?.[0] ?? {
@@ -113,7 +113,7 @@ const getGuilds = async (guildsContract: string) => {
   let more;
   do {
     const result = await BlockchainApiManager.getTableRows<GuildRow>(params).catch((err) => {
-      logger.warn("guilds getTableRows error %O", err);
+      logger.warn({ err }, "guilds getTableRows error");
     });
     if (result && result.rows) {
       guilds = [...guilds, ...result.rows];
