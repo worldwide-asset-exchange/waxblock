@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { close, listen } from "./http.js";
-import request from "supertest";
 import app from "../src/app.js";
 import config from "../src/config/config.js";
 import { resetPools } from "../src/services/roundRobin.js";
@@ -32,7 +31,7 @@ describe("token holder routes", () => {
   afterAll(async () => {
     config.endpoints.lightapi = originalLightApi;
     resetPools();
-    await close(upstream);
+    await Promise.all([app.close(), close(upstream)]);
   });
 
   beforeEach(() => {
@@ -61,10 +60,13 @@ describe("token holder routes", () => {
   it("serves ordinary token lookups from the cache", async () => {
     const token = { key: "WAX-wax-eosio.token" };
     getCacheData.mockReturnValue({ tokens: [token] });
-    await request(app).get(`/api/v1/tokens/${token.key}`).expect(200, token);
-    await request(app)
-      .get("/api/v1/tokens/UNKNOWN-wax-eosio.token")
-      .expect(200, "");
+    const found = await app.inject(`/API/V1/TOKENS/${token.key}/`);
+    assert.equal(found.statusCode, 200);
+    assert.deepEqual(found.json(), token);
+
+    const missing = await app.inject("/api/v1/tokens/UNKNOWN-wax-eosio.token");
+    assert.equal(missing.statusCode, 200);
+    assert.equal(missing.body, "");
     assert.deepEqual(hits, []);
   });
 
@@ -88,20 +90,23 @@ describe("token holder routes", () => {
     it(`${route} rejects malformed keys before contacting the upstream`, async () => {
       for (const key of invalidKeys) {
         const url = key ? `${base}/${key}` : base;
-        await request(app)
-          .get(url)
-          .expect(400, { message: "Invalid token key" });
+        const res = await app.inject(url);
+        assert.equal(res.statusCode, 400);
+        assert.deepEqual(res.json(), { message: "Invalid token key" });
       }
       assert.deepEqual(hits, []);
     });
 
     it(`${route} only requests the configured Light API path for valid keys`, async () => {
-      await request(app)
-        .get(`${base}/WAX-wax-eosio.token`)
-        .expect(200, success);
-      await request(app)
-        .get(`${base}/ABCDEFG-waxtest-abcdefghijklj`)
-        .expect(200, success);
+      for (const key of [
+        "WAX-wax-eosio.token",
+        "ABCDEFG-waxtest-abcdefghijklj",
+      ]) {
+        const res = await app.inject(`${base}/${key}`);
+        assert.equal(res.statusCode, 200);
+        assert.match(String(res.headers["content-type"]), /^application\/json/);
+        assert.equal(res.body, success);
+      }
       assert.deepEqual(hits, [
         ["GET", `${path}/${config.network}/eosio.token/WAX${suffix}`],
         ["GET", `${path}/${config.network}/abcdefghijklj/ABCDEFG${suffix}`],
@@ -110,9 +115,10 @@ describe("token holder routes", () => {
 
     it(`${route} does not follow upstream redirects`, async () => {
       redirect = true;
-      await request(app)
-        .get(`${base}/WAX-wax-eosio.token`)
-        .expect(500, failure);
+      const res = await app.inject(`${base}/WAX-wax-eosio.token`);
+      assert.equal(res.statusCode, 500);
+      assert.match(String(res.headers["content-type"]), /^application\/json/);
+      assert.equal(res.body, failure);
       assert.deepEqual(hits, [
         ["GET", `${path}/${config.network}/eosio.token/WAX${suffix}`],
       ]);

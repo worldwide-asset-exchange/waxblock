@@ -108,7 +108,7 @@ The test suite covers:
 ## Adding New Tests
 
 Place new suites in `test/` with the `.test.ts` extension. Import the test
-functions from `vitest`, use `vi` for mocks, and use Supertest for HTTP assertions.
+functions from `vitest`, use `vi` for mocks, and use Fastify's `app.inject()` for HTTP assertions.
 
 Run any test file by passing its path to the workspace script:
 

@@ -1,10 +1,3 @@
-declare module "xss-clean" {
-  import type { RequestHandler } from "express";
-
-  function xssClean(): RequestHandler;
-  export = xssClean;
-}
-
 declare module "node-global-storage" {
   type State = import("./state.js").ApiState;
 

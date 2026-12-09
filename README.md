@@ -21,7 +21,7 @@ In addition, the integrated web wallet allows users to manage their WAX account.
 ## Tech and background
 
 WaxBlock is an npm monorepo containing the React/Vite frontend in
-`apps/web` and the Express/Socket.IO API in `apps/api`. Use npm with Node.js
+`apps/web` and the Fastify/Socket.IO API in `apps/api`. Use npm with Node.js
 22.x (22.22 or later), 24.x, or 26 and newer. Install dependencies from the
 repository root. Both apps share the root `package-lock.json`.
 

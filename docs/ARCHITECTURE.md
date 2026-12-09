@@ -27,7 +27,7 @@ flowchart LR
 
 ## API internals
 
-- **Express** serves the REST routes under `/api/v1` (see [API.md](API.md)).
+- **Fastify** serves the REST routes under `/api/v1` (see [API.md](API.md)).
 - **socket.io** serves the live feed on path `/socket/`. The frontend connects with the WebSocket transport only.
 - **Cron jobs** in `apps/api/src/crons` poll the chain and third-party sources, and keep an in-memory cache:
 

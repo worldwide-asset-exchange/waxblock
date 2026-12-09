@@ -1,20 +1,20 @@
 import app from "./app.js";
 import config from "./config/config.js";
 import logger from "./config/logger.js";
-import http from "node:http";
 import socket from "./socket/index.js";
 import crons from "./crons/index.js";
 import globals from "node-global-storage";
 import storage from "node-persist";
 import type { CacheData } from "./types/state.js";
 
-let server: http.Server | undefined;
 const cacheStorage = storage.create({
   dir: `${config.cache_dir}/${config.network_type}`,
   ttl: false,
   forgiveParseErrors: true,
 });
-(async () => {
+let closing = false;
+
+async function start() {
   await cacheStorage.init().catch(() => undefined);
   const cacheData: Partial<CacheData> | undefined = await cacheStorage
     .getItem("cacheData")
@@ -22,6 +22,7 @@ const cacheStorage = storage.create({
       logger.warn({ err }, "cacheData get error");
       return undefined;
     });
+  if (closing) return;
 
   globals.set("cacheData", {
     ...{
@@ -54,37 +55,53 @@ const cacheStorage = storage.create({
     ...cacheData,
   });
 
-  server = http.createServer(app);
-  server.listen(config.port, crons.createCronJobs);
-
-  const io = socket.createServer(server);
+  const io = socket.createServer(app.server);
+  app.addHook("preClose", (done) => {
+    io.engine.close();
+    done();
+  });
 
   //Set Globals
-  globals.set("server", server, { protected: true });
+  globals.set("server", app.server, { protected: true });
   globals.set("io", io, { protected: true });
   globals.set("cacheStorage", cacheStorage);
-})();
 
-const exitHandler = () => {
-  if (server) {
-    server.close(() => {
-      process.exit(1);
-    });
-  } else {
-    process.exit(1);
+  const port = Number(config.port);
+  try {
+    await app.listen({ port, host: "::" });
+  } catch (error) {
+    if (
+      !["EAFNOSUPPORT", "EADDRNOTAVAIL"].includes(
+        (error as NodeJS.ErrnoException).code ?? "",
+      )
+    ) {
+      throw error;
+    }
+    await app.listen({ port, host: "0.0.0.0" });
   }
+  if (!closing) crons.createCronJobs();
+}
+
+const exitHandler = async (exitCode: number) => {
+  if (closing) return;
+  closing = true;
+  try {
+    await app.close();
+  } catch (err) {
+    logger.error({ err }, "Failed to close the API server");
+    exitCode = 1;
+  }
+  process.exit(exitCode);
 };
 
 const unexpectedErrorHandler = (error: unknown) => {
   logger.error({ err: error }, "Unexpected API error");
-  exitHandler();
+  void exitHandler(1);
 };
 
 process.on("uncaughtException", unexpectedErrorHandler);
 process.on("unhandledRejection", unexpectedErrorHandler);
 
-process.on("SIGTERM", () => {
-  if (server) {
-    server.close();
-  }
-});
+process.once("SIGTERM", () => void exitHandler(0));
+
+void start().catch(unexpectedErrorHandler);

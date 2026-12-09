@@ -1,7 +1,7 @@
 import http from "node:http";
-import request from "supertest";
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -39,6 +39,8 @@ describe("GET /api/v1/health", function () {
     ({ default: app } = await import("../src/app.js"));
   });
 
+  afterEach(() => app.close());
+
   const populated = () =>
     getCacheData.mockReturnValue({
       producers: [{ owner: "a" }],
@@ -49,56 +51,62 @@ describe("GET /api/v1/health", function () {
     config.endpoints.default = rpcUrl;
     headTime = new Date().toISOString().slice(0, -1);
     populated();
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(200);
-    expect(res.body.status).to.equal("ok");
-    expect(res.body.chain.head_block_num).to.equal(123);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(200);
+    expect(body.status).to.equal("ok");
+    expect(body.chain.head_block_num).to.equal(123);
   });
 
   it("returns 503 when the head block is stale", async function () {
     config.endpoints.default = rpcUrl;
     headTime = new Date(Date.now() - 10 * 60 * 1000).toISOString().slice(0, -1);
     populated();
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(503);
-    expect(res.body.chain.ok).to.equal(false);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(503);
+    expect(body.chain.ok).to.equal(false);
   });
 
   it("returns 200 when one provider in a list is down and the next one answers", async function () {
     config.endpoints.default = `http://127.0.0.1:1,${rpcUrl}`;
     headTime = new Date().toISOString().slice(0, -1);
     populated();
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(200);
-    expect(res.body.chain.ok).to.equal(true);
-    expect(res.body.chain.provider).to.equal(new URL(rpcUrl).host);
-    expect(res.body.chain.providers).to.equal(2);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(200);
+    expect(body.chain.ok).to.equal(true);
+    expect(body.chain.provider).to.equal(new URL(rpcUrl).host);
+    expect(body.chain.providers).to.equal(2);
   });
 
   it("returns 503 when the chain RPC is unreachable", async function () {
     config.endpoints.default = "http://127.0.0.1:1";
     populated();
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(503);
-    expect(res.body.chain.error).to.match(/unreachable|timeout/);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(503);
+    expect(body.chain.error).to.match(/unreachable|timeout/);
   });
 
   it("returns 503 when the caches are still empty", async function () {
     config.endpoints.default = rpcUrl;
     headTime = new Date().toISOString().slice(0, -1);
     getCacheData.mockReturnValue({ producers: [], tokens: [] });
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(503);
-    expect(res.body.caches).to.deep.equal({ producers: false, tokens: false });
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(503);
+    expect(body.caches).to.deep.equal({ producers: false, tokens: false });
   });
   it("returns 503 on mainnet when the tokens cache is empty", async function () {
     config.network_type = "mainnet";
     config.endpoints.default = rpcUrl;
     headTime = new Date().toISOString().slice(0, -1);
     getCacheData.mockReturnValue({ producers: [{ owner: "a" }], tokens: [] });
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(503);
-    expect(res.body.caches.tokens).to.equal(false);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(503);
+    expect(body.caches.tokens).to.equal(false);
   });
 
   // The tokens cron runs on mainnet only, so the tokens cache is always empty on testnet.
@@ -107,10 +115,11 @@ describe("GET /api/v1/health", function () {
     config.endpoints.default = rpcUrl;
     headTime = new Date().toISOString().slice(0, -1);
     getCacheData.mockReturnValue({ producers: [{ owner: "a" }], tokens: [] });
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(200);
-    expect(res.body.network).to.equal("testnet");
-    expect(res.body.caches.tokens).to.equal(true);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(200);
+    expect(body.network).to.equal("testnet");
+    expect(body.caches.tokens).to.equal(true);
   });
 
   it("returns 503 on testnet when the producers cache is empty", async function () {
@@ -118,8 +127,9 @@ describe("GET /api/v1/health", function () {
     config.endpoints.default = rpcUrl;
     headTime = new Date().toISOString().slice(0, -1);
     getCacheData.mockReturnValue({ producers: [], tokens: [] });
-    const res = await request(app).get("/api/v1/health");
-    expect(res.status).to.equal(503);
-    expect(res.body.caches.producers).to.equal(false);
+    const res = await app.inject("/api/v1/health");
+    const body = res.json();
+    expect(res.statusCode).to.equal(503);
+    expect(body.caches.producers).to.equal(false);
   });
 });

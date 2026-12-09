@@ -1,15 +1,7 @@
-import express from "express";
+import type { FastifyInstance } from "fastify";
 import globals from "node-global-storage";
 
-const router = express.Router();
-
-router.get("/test", async function (req, res) {
-  res.send({ status: "ok" });
-});
-
-router.get("/cache", async function (req, res) {
-  const cacheData = globals.get("cacheData");
-  res.send(cacheData);
-});
-
-export default router;
+export default function test(app: FastifyInstance) {
+  app.get("/test", (_request, reply) => reply.send({ status: "ok" }));
+  app.get("/cache", (_request, reply) => reply.send(globals.get("cacheData")));
+}

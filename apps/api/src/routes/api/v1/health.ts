@@ -1,12 +1,10 @@
-import express from "express";
+import type { FastifyInstance } from "fastify";
 import fetch from "node-fetch";
 import globals from "node-global-storage";
 import config from "../../../config/config.js";
 import { getPool } from "../../../services/roundRobin.js";
 import FetchManager from "../../../services/fetchManager.js";
 import type { ChainInfo } from "../../../types/chain.js";
-
-const router = express.Router();
 
 // Health for load balancers and orchestrators.
 // 200 only when (1) the configured chain RPC answers get_info within the timeout and its head block is
@@ -83,28 +81,28 @@ async function probeChain() {
   return { ...result, providers: order.length };
 }
 
-router.get("/health", async function (req, res) {
-  if (!last.result || Date.now() - last.at > CHECK_TTL_MS) {
-    last = { at: Date.now(), result: await probeChain() };
-  }
-  const cacheData = globals.get("cacheData");
-  const caches = {
-    producers:
-      Array.isArray(cacheData?.producers) && cacheData.producers.length > 0,
-    // The tokens cache is filled by a mainnet-only cron (crons/index.ts), so it is always empty on
-    // other networks. Require it only on mainnet, or every testnet origin reports 503 forever.
-    tokens:
-      config.network_type !== "mainnet" ||
-      (Array.isArray(cacheData?.tokens) && cacheData.tokens.length > 0),
-  };
-  const ok = last.result?.ok && caches.producers && caches.tokens;
-  res.status(ok ? 200 : 503).json({
-    status: ok ? "ok" : "unavailable",
-    network: config.network_type,
-    version: process.env.APP_VERSION || "dev",
-    chain: last.result,
-    caches,
+export default function health(app: FastifyInstance) {
+  app.get("/health", async (_request, reply) => {
+    if (!last.result || Date.now() - last.at > CHECK_TTL_MS) {
+      last = { at: Date.now(), result: await probeChain() };
+    }
+    const cacheData = globals.get("cacheData");
+    const caches = {
+      producers:
+        Array.isArray(cacheData?.producers) && cacheData.producers.length > 0,
+      // The tokens cache is filled by a mainnet-only cron (crons/index.ts), so it is always empty on
+      // other networks. Require it only on mainnet, or every testnet origin reports 503 forever.
+      tokens:
+        config.network_type !== "mainnet" ||
+        (Array.isArray(cacheData?.tokens) && cacheData.tokens.length > 0),
+    };
+    const ok = last.result?.ok && caches.producers && caches.tokens;
+    return reply.code(ok ? 200 : 503).send({
+      status: ok ? "ok" : "unavailable",
+      network: config.network_type,
+      version: process.env.APP_VERSION || "dev",
+      chain: last.result,
+      caches,
+    });
   });
-});
-
-export default router;
+}

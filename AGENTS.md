@@ -5,7 +5,7 @@
 Block explorer for the WAX blockchain.
 
 npm monorepo: the React/Vite frontend is in `apps/web` and the
-Express/Socket.IO API is in `apps/api`. Dependencies use one root `package-lock.json`.
+Fastify/Socket.IO API is in `apps/api`. Dependencies use one root `package-lock.json`.
 
 ## Core Priorities
 

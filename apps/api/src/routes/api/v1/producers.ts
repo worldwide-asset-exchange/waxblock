@@ -1,13 +1,10 @@
-import express from "express";
-
-const router = express.Router();
-
+import type { FastifyInstance } from "fastify";
 import globals from "node-global-storage";
 
-router.get("/producers", async function (req, res, next) {
-  try {
+export default function producers(app: FastifyInstance) {
+  app.get("/producers", (_request, reply) => {
     const cacheData = globals.get("cacheData");
-    const response = {
+    return reply.send({
       producers: cacheData?.producers || [],
       metadata: cacheData?.producer_metadata || {
         active_producer_count: 21,
@@ -16,11 +13,6 @@ router.get("/producers", async function (req, res, next) {
         guilds_contract: "guilds.oig",
         bp_score_scaling_factor: 1000,
       },
-    };
-    res.send(response);
-  } catch (err) {
-    next(err);
-  }
-});
-
-export default router;
+    });
+  });
+}
