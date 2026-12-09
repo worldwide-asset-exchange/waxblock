@@ -4,9 +4,12 @@ import { Link, useParams } from "react-router";
 import Icon from "../../../../app/components/ui/Icon";
 import ApiManager from "../../../../app/services/apiManager";
 
-import Highcharts from "../../../../app/utilities/highcharts";
-import { HighchartsReact } from "highcharts-react-official";
-import "highcharts/highcharts-3d";
+import {
+  Chart,
+  Highcharts,
+  type ChartOptions,
+} from "../../../../app/utilities/highcharts";
+import "highcharts/es-modules/masters/highcharts-3d.src.js";
 import Skeleton from "react-loading-skeleton";
 
 const TopHolders = ({ token, supply }) => {
@@ -48,7 +51,7 @@ const TopHolders = ({ token, supply }) => {
     return data;
   }, [token, topHolders, supply]);
 
-  const options = {
+  const options: ChartOptions = {
     chart: {
       type: "pie",
       options3d: {
@@ -56,7 +59,6 @@ const TopHolders = ({ token, supply }) => {
         alpha: 45,
       },
       styledMode: false,
-      allowPointSelect: true,
       height: 350,
       backgroundColor: "transparent",
     },
@@ -70,7 +72,7 @@ const TopHolders = ({ token, supply }) => {
     subtitle: {
       text: "",
     },
-    exporting: false,
+    exporting: { enabled: false },
     credits: {
       enabled: false,
     },
@@ -79,23 +81,23 @@ const TopHolders = ({ token, supply }) => {
       useHTML: true,
       followPointer: false,
       style: {
-        padding: 0,
+        padding: "0",
         pointerEvents: "auto",
       },
       formatter: function () {
         let ret =
           '<a href="/account/' +
-          this.point.name +
+          this.name +
           '" style="color:inherit"><b>' +
-          this.point.name +
+          this.name +
           "</b></a><br>";
         ret +=
           '<span style="color:' +
-          this.point.color +
+          this.color +
           '">\u25CF</span> ' +
           this.series.name +
           ": ";
-        ret += "<b>" + Highcharts.numberFormat(this.point.y, 2) + "</b>";
+        ret += "<b>" + Highcharts.numberFormat(this.y, 2) + "</b>";
         return ret;
       },
     },
@@ -130,7 +132,7 @@ const TopHolders = ({ token, supply }) => {
     <>
       <div className="top_holders">
         {token && topHolders && supply ? (
-          <HighchartsReact highcharts={Highcharts} options={options} />
+          <Chart options={options} />
         ) : token ? (
           <Skeleton height={350} />
         ) : (

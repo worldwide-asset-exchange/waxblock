@@ -1,50 +1,27 @@
 import { Link, useLocation } from "react-router";
 import config from "../../../app/config";
-import { createBrowserHistory } from "history";
 import { tokenFormat } from "../../../app/utilities/format";
-import { useState } from "react";
-import { useEffect } from "react";
 
 const Staked = ({ account, accInfo }) => {
-  const location = useLocation();
-  const history = createBrowserHistory();
-  const [activeTab, setActiveTab] = useState(null);
-
-  useEffect(() => {
-    setTimeout(() => {
-      const hash = location.hash.replace("#", "") || "staked-from";
-      setActiveTab(hash);
-    });
-  }, [location]);
+  const { hash, search } = useLocation();
+  const activeTab = hash === "#staked-to" ? "staked-to" : "staked-from";
 
   if (!account) return;
 
   return (
     <>
       <ul className="tabbbing">
-        <li
-          className={`${activeTab === "staked-from" ? "active" : ""}`}
-          onClick={() => {
-            history.push({ hash: "staked-from" });
-            setActiveTab("staked-from");
-          }}
-        >
-          <a href="#staked-from">
+        <li className={`${activeTab === "staked-from" ? "active" : ""}`}>
+          <Link to={{ search, hash: "#staked-from" }}>
             Staked from {account.account_name} (
             {(accInfo && accInfo.delegated_to.length) || 0})
-          </a>
+          </Link>
         </li>
-        <li
-          className={`${activeTab === "staked-to" ? "active" : ""}`}
-          onClick={() => {
-            history.push({ hash: "staked-to" });
-            setActiveTab("staked-to");
-          }}
-        >
-          <a href="#staked-to">
+        <li className={`${activeTab === "staked-to" ? "active" : ""}`}>
+          <Link to={{ search, hash: "#staked-to" }}>
             Staked to {account.account_name} (
             {(accInfo && accInfo.delegated_from.length) || 0})
-          </a>
+          </Link>
         </li>
       </ul>
       <div

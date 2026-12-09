@@ -1,7 +1,10 @@
-import Highcharts from "../../../app/utilities/highcharts";
-import { HighchartsReact } from "highcharts-react-official";
-import "highcharts/highcharts-more";
-import "highcharts/modules/solid-gauge";
+import {
+  Chart,
+  Highcharts,
+  type ChartOptions,
+} from "../../../app/utilities/highcharts";
+import "highcharts/es-modules/masters/highcharts-more.src.js";
+import "highcharts/es-modules/masters/modules/solid-gauge.src.js";
 import { useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { bytesFormat, microsecondsFormat } from "../../../app/utilities/format";
@@ -45,7 +48,7 @@ const ResourceUtilization = ({ account }) => {
   ).toFixed(0);
   total_percentage = total_percentage > 100 ? 100 : total_percentage;
 
-  const [options] = useState({
+  const [options] = useState<ChartOptions>({
     chart: {
       type: "solidgauge",
       height: "100%",
@@ -179,7 +182,7 @@ const ResourceUtilization = ({ account }) => {
       <div className="util_chart">
         <div className="util_chart_box">
           <div className="util_container">
-            <HighchartsReact highcharts={Highcharts} options={options} />
+            <Chart options={options} />
             <h4>
               {total_percentage}%<span>utilization</span>
             </h4>

@@ -1,5 +1,8 @@
-import Highcharts from "../../../app/utilities/highcharts";
-import { HighchartsReact } from "highcharts-react-official";
+import {
+  Chart,
+  type ChartOptions,
+  type HighchartsReactRefObject,
+} from "../../../app/utilities/highcharts";
 import { useContext, useEffect, useRef, useState } from "react";
 import { SocketContext } from "../../../app/contexts/socket-context";
 import { numberFormat } from "../../../app/utilities/format";
@@ -20,16 +23,16 @@ const generateData = () => {
 
 const Explorer = () => {
   const socket = useContext(SocketContext);
-  const chartRef = useRef(null);
+  const chartRef = useRef<HighchartsReactRefObject>(null);
   const [seriesFilters, setSeriesFilters] = useState<
     { name: string; color: string; visible: boolean }[]
   >([]);
 
-  const syncSeriesFilters = (chart) => {
+  const syncSeriesFilters = (chart: HighchartsReactRefObject["chart"]) => {
     setSeriesFilters(
       chart.series.map((series) => ({
         name: series.name,
-        color: series.color,
+        color: typeof series.color === "string" ? series.color : "#26264E",
         visible: series.visible,
       })),
     );
@@ -37,7 +40,7 @@ const Explorer = () => {
 
   const data = generateData();
 
-  const [options] = useState({
+  const [options] = useState<ChartOptions>({
     chart: {
       type: "areaspline",
       backgroundColor: "#1B1B41",
@@ -59,7 +62,7 @@ const Explorer = () => {
       floating: true,
       shadow: true,
       borderWidth: 0,
-      borderRadius: "3px",
+      borderRadius: 3,
       backgroundColor: "#0A0A27",
       //labelFormat: "{name}&nbsp;&nbsp;180,034",
       title: {
@@ -69,7 +72,7 @@ const Explorer = () => {
         },
       },
       labelFormatter: function () {
-        const record = this.data[this.data.length - 1];
+        const record = "data" in this ? this.data[this.data.length - 1] : this;
         return this.name + " " + numberFormat(record ? record.y : 0) + " TXNS";
       },
       padding: 12,
@@ -100,7 +103,7 @@ const Explorer = () => {
       // ],
       gridLineWidth: 1,
       minorGridLineWidth: 0,
-      gridLineDashStyle: "longdash",
+      gridLineDashStyle: "LongDash",
       gridLineColor: "#37376C",
       lineColor: "transparent",
       type: "datetime",
@@ -146,6 +149,9 @@ const Explorer = () => {
     socket
       .off("topPerSecondDapps")
       .on("topPerSecondDapps", (topPerSecondDapps) => {
+        const chart = chartRef.current?.chart;
+        if (!chart) return;
+
         const timestamp = new Date(`${topPerSecondDapps.timestamp}Z`).getTime();
 
         const topPerSecondDappsSorted = topPerSecondDapps.data.sort(
@@ -154,11 +160,14 @@ const Explorer = () => {
           },
         );
 
-        chartRef.current.chart.series.forEach(function (series, index) {
+        chart.series.forEach(function (series, index) {
           const topPerSecondDapp = topPerSecondDappsSorted[index] || null;
 
           series.update(
-            { name: topPerSecondDapp ? topPerSecondDapp.name : series.name },
+            {
+              type: "areaspline",
+              name: topPerSecondDapp ? topPerSecondDapp.name : series.name,
+            },
             false,
           );
           series.addPoint(
@@ -186,7 +195,7 @@ const Explorer = () => {
         });
 
         // Sort only legend items by transaction count
-        const legendItems = chartRef.current.chart.series.map((series) => {
+        const legendItems = chart.series.map((series) => {
           const record = series.data[series.data.length - 1];
           return {
             series: series,
@@ -202,14 +211,15 @@ const Explorer = () => {
         sortedLegendItems.forEach((item, index) => {
           item.series.update(
             {
+              type: "areaspline",
               legendIndex: index,
             },
             false,
           );
         });
 
-        chartRef.current.chart.redraw();
-        syncSeriesFilters(chartRef.current.chart);
+        chart.redraw();
+        syncSeriesFilters(chart);
 
         // topPerSecondDappsSorted.forEach(function (topPerSecondDapp, index) {
         //   //if (chartRef.current.chart.series[index].data.length >= 10) {
@@ -281,11 +291,10 @@ const Explorer = () => {
         </div> */}
         <div className="chart_block transactions" id="transactions">
           <div className="box_inner">
-            <HighchartsReact
-              highcharts={Highcharts}
+            <Chart
               options={options}
               ref={chartRef}
-              callback={(chart) => syncSeriesFilters(chart)}
+              callback={syncSeriesFilters}
             />
           </div>
           <div className="filters" style={{ justifyContent: "center" }}>

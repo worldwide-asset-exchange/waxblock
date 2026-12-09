@@ -12,7 +12,7 @@ export default defineConfig({
     react(),
   ],
   optimizeDeps: {
-    needsInterop: ["highcharts-react-official", "react-jdenticon"],
+    needsInterop: ["react-jdenticon"],
   },
   build: {
     outDir: "build",

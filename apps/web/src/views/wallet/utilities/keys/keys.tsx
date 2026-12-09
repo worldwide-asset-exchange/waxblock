@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import Icon from "../../../../app/components/ui/Icon";
 import { PrivateKey } from "@wharfkit/antelope";
-import copy from "copy-to-clipboard";
 
 const createKeyPair = () => {
   const privateKey = PrivateKey.generate("K1");
@@ -15,22 +14,28 @@ const createKeyPair = () => {
 
 const Keys = () => {
   const [formData, setFormData] = useState(createKeyPair);
+  const [copyStatus, setCopyStatus] = useState("");
+  const copyRequest = useRef(0);
 
   const generateNewKeys = () => {
+    copyRequest.current++;
+    setCopyStatus("");
     setFormData(createKeyPair());
   };
 
-  const copyToClipboard = async (type) => {
-    switch (type) {
-      case "public":
-        await copy(formData.public_key);
-        break;
-      case "private":
-        await copy(formData.private_key);
-        break;
-      default:
-        break;
+  const copyToClipboard = async (key: keyof typeof formData) => {
+    const request = ++copyRequest.current;
+    setCopyStatus("");
+
+    const label = key === "public_key" ? "Public key" : "Private key";
+    let message: string;
+    try {
+      await navigator.clipboard.writeText(formData[key]);
+      message = `${label} copied.`;
+    } catch {
+      message = `Could not copy the ${label.toLowerCase()}. Select and copy it manually.`;
     }
+    if (request === copyRequest.current) setCopyStatus(message);
   };
 
   return (
@@ -55,7 +60,8 @@ const Keys = () => {
             <button
               className="copy_btn"
               type="button"
-              onClick={() => copyToClipboard("public")}
+              aria-label="Copy public key"
+              onClick={() => copyToClipboard("public_key")}
             >
               <Icon name="clipboard" />
             </button>
@@ -68,13 +74,15 @@ const Keys = () => {
             <button
               className="copy_btn"
               type="button"
-              onClick={() => copyToClipboard("private")}
+              aria-label="Copy private key"
+              onClick={() => copyToClipboard("private_key")}
             >
               <Icon name="clipboard" />
             </button>
           </div>
         </div>
         <div className="field_row1">
+          <div role="status">{copyStatus}</div>
           <span className="alert">
             <Icon name="alert" />
             Please save and safely store your private keys.

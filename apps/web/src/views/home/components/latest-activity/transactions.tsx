@@ -1,12 +1,15 @@
-import Highcharts from "../../../../app/utilities/highcharts";
-import { HighchartsReact } from "highcharts-react-official";
+import {
+  Chart,
+  Highcharts,
+  type ChartOptions,
+} from "../../../../app/utilities/highcharts";
 
 import { useState } from "react";
 
 import data from "../../../../dummy-data/usdeur.json";
 
 const Transactions = () => {
-  const [options] = useState({
+  const [options] = useState<ChartOptions>({
     chart: {
       backgroundColor: null,
       marginTop: 0,
@@ -22,10 +25,9 @@ const Transactions = () => {
     xAxis: {
       gridLineWidth: 1,
       minorGridLineWidth: 0,
-      gridLineDashStyle: "longdash",
+      gridLineDashStyle: "LongDash",
       gridLineColor: "#37376C",
       lineColor: "transparent",
-      type: "",
       labels: {
         style: {
           color: "#ffffff",
@@ -54,12 +56,14 @@ const Transactions = () => {
             y2: 1,
           },
           stops: [
-            [0, Highcharts.getOptions().colors[2]],
+            [0, String(Highcharts.getOptions().colors[2])],
             [
               1,
-              Highcharts.color(Highcharts.getOptions().colors[2])
-                .setOpacity(0)
-                .get("rgba"),
+              String(
+                Highcharts.color(Highcharts.getOptions().colors[2])
+                  .setOpacity(0)
+                  .get("rgba"),
+              ),
             ],
           ],
         },
@@ -92,7 +96,7 @@ const Transactions = () => {
           </span>
         </div>
         <div id="transact_container">
-          <HighchartsReact highcharts={Highcharts} options={options} />
+          <Chart options={options} />
         </div>
       </div>
     </>

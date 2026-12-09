@@ -363,15 +363,6 @@ const TokensDetail = () => {
           >
             <a href="#topHolders">Top Holders</a>
           </li>
-          {/* <li
-              className={`${activeTab === "charts" ? "active" : ""}`}
-              onClick={() => {
-                history.push({ hash: "charts" });
-                setActiveTab("charts");
-              }}
-            >
-              <a href="#charts">Charts</a>
-            </li> */}
         </ul>
 
         <div
