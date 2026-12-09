@@ -1,19 +1,22 @@
 import assert from "node:assert/strict";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
 import blockchain from "../src/services/blockchainApiManager.js";
 import type { CacheData } from "../src/types/state.js";
 
-const { generateTokensRank, getState, setState } = vi.hoisted(() => ({
+const { generateTokensRank, getCacheData } = vi.hoisted(() => ({
   generateTokensRank: vi.fn(),
-  getState: vi.fn(),
-  setState: vi.fn(),
+  getCacheData: vi.fn(),
 }));
 
 vi.mock("../src/helpers/token.js", () => ({ default: { generateTokensRank } }));
-vi.mock("node-global-storage", () => ({
-  default: { get: getState, set: setState },
+vi.mock("../src/state.js", () => ({
+  state: {
+    get cacheData() {
+      return getCacheData();
+    },
+  },
 }));
 
 interface TokenFixture {
@@ -25,6 +28,7 @@ interface CronFixture {
   schedule: string;
   onTick: () => unknown;
   start: boolean;
+  stop: ReturnType<typeof vi.fn>;
   fireOnTick: ReturnType<typeof vi.fn<() => unknown>>;
 }
 
@@ -43,6 +47,7 @@ vi.mock("cron", () => ({
         schedule,
         onTick,
         start,
+        stop: vi.fn(),
         fireOnTick: vi.fn(() => onTick()),
       };
       jobs.push(job);
@@ -55,8 +60,7 @@ describe("API cron startup", () => {
   const generatedTokens = [
     { symbol: "WAX", metadata: { logo: "https://example.com/wax.png" } },
   ];
-  const cacheStorage = { setItem: vi.fn().mockResolvedValue(undefined) };
-  const io = { emit: vi.fn() };
+  const io = { emit: vi.fn(), to: vi.fn() };
   const getTransfersCount = vi.spyOn(
     blockchain,
     "getAtomicAssetsTransfersCount",
@@ -90,18 +94,15 @@ describe("API cron startup", () => {
       .mockReset()
       .mockResolvedValue({ data: "44033", query_time: 0 });
     generateTokensRank.mockResolvedValue(generatedTokens);
-    getState.mockImplementation((key: string) => {
-      if (key === "cacheData") return cacheData;
-      if (key === "cacheStorage") return cacheStorage;
-      if (key === "io") return io;
-      return {};
-    });
+    getCacheData.mockReturnValue(cacheData);
   });
+
+  afterEach(() => crons.stopCronJobs());
 
   for (const tokens of [undefined, []]) {
     it(`populates ${tokens === undefined ? "a missing" : "an empty"} mainnet token cache immediately`, async () => {
       cacheData.tokens = tokens;
-      crons.createCronJobs();
+      crons.createCronJobs(io);
 
       const job = jobs.find((job) => job.schedule === "0 */6 * * *");
       assert.ok(job, "the six-hour token refresh must be scheduled");
@@ -111,15 +112,13 @@ describe("API cron startup", () => {
 
       expect(generateTokensRank).toHaveBeenCalledOnce();
       assert.deepEqual(cacheData.tokens, generatedTokens);
-      expect(cacheStorage.setItem).toHaveBeenCalledWith("cacheData", cacheData);
-      expect(setState).toHaveBeenCalledWith("cacheData", cacheData);
     });
   }
 
   it("preserves a populated cache on startup and still refreshes on schedule", async () => {
     const existingTokens = [{ symbol: "EXISTING" }];
     cacheData.tokens = existingTokens;
-    crons.createCronJobs();
+    crons.createCronJobs(io);
 
     const job = jobs.find((job) => job.schedule === "0 */6 * * *");
     assert.ok(job);
@@ -135,20 +134,63 @@ describe("API cron startup", () => {
 
   it("does not create or run the mainnet token job on testnet", () => {
     config.network_type = "testnet";
-    crons.createCronJobs();
+    crons.createCronJobs(io);
 
     assert.equal(
       jobs.some((job) => job.schedule === "0 */6 * * *"),
       false,
     );
     expect(generateTokensRank).not.toHaveBeenCalled();
-    expect(cacheStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it("stops scheduling and waits for an in-flight refresh to update the cache", async () => {
+    let finishRefresh!: (tokens: TokenFixture[]) => void;
+    generateTokensRank.mockReturnValueOnce(
+      new Promise<TokenFixture[]>((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    crons.createCronJobs(io);
+
+    const drained = vi.fn();
+    const stopping = crons.stopCronJobs().then(drained);
+    await Promise.resolve();
+    expect(drained).not.toHaveBeenCalled();
+    for (const job of jobs) expect(job.stop).toHaveBeenCalledOnce();
+
+    finishRefresh(generatedTokens);
+    await stopping;
+    assert.deepEqual(cacheData.tokens, generatedTokens);
+  });
+
+  it("bounds the wait when a refresh stalls during shutdown", async () => {
+    vi.useFakeTimers();
+    let finishRefresh!: (tokens: TokenFixture[]) => void;
+    generateTokensRank.mockReturnValueOnce(
+      new Promise<TokenFixture[]>((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    crons.createCronJobs(io);
+    const tokenJob = jobs.find(({ schedule }) => schedule === "0 */6 * * *");
+    assert.ok(tokenJob);
+
+    try {
+      const stopping = crons.stopCronJobs();
+      await vi.advanceTimersByTimeAsync(5_000);
+      await stopping;
+      assert.deepEqual(cacheData.tokens, []);
+    } finally {
+      finishRefresh(generatedTokens);
+      await tokenJob.fireOnTick.mock.results[0].value;
+      vi.useRealTimers();
+    }
   });
 
   it("refreshes legacy transfer counts at startup without overlapping an hourly tick", async () => {
     cacheData.tokens = generatedTokens;
     delete cacheData.statistics.atomicassets.transfers_24h_updated_at;
-    crons.createCronJobs();
+    crons.createCronJobs(io);
 
     const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");
     assert.ok(job);
@@ -160,13 +202,12 @@ describe("API cron startup", () => {
     expect(getTransfersCount).toHaveBeenCalledOnce();
     assert.equal(cacheData.statistics.atomicassets.transfers_24h, "44033");
     assert.ok(cacheData.statistics.atomicassets.transfers_24h_updated_at);
-    expect(cacheStorage.setItem).toHaveBeenCalledWith("cacheData", cacheData);
     expect(io.emit).toHaveBeenCalledWith("statistics", cacheData.statistics);
   });
 
   it("keeps a recently refreshed zero until the next hourly tick", async () => {
     cacheData.tokens = generatedTokens;
-    crons.createCronJobs();
+    crons.createCronJobs(io);
 
     const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");
     assert.ok(job);
@@ -190,14 +231,13 @@ describe("API cron startup", () => {
     getTransfersCount.mockRejectedValueOnce(
       new Error("AtomicAssets unavailable"),
     );
-    crons.createCronJobs();
+    crons.createCronJobs(io);
 
     const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");
     assert.ok(job);
     expect(job.fireOnTick).toHaveBeenCalledOnce();
     await job.fireOnTick.mock.results[0].value;
     assert.deepEqual(cacheData.statistics.atomicassets, staleStats);
-    expect(cacheStorage.setItem).not.toHaveBeenCalled();
 
     await job.onTick();
     expect(getTransfersCount).toHaveBeenCalledTimes(2);

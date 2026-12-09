@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { close, listen } from "./http.js";
+import { close, closedServerUrl, listen } from "./http.js";
 import {
   parseEndpoints,
   createRoundRobin,
@@ -233,9 +233,10 @@ describe("FetchManager with a provider list", () => {
   });
 
   it("fails over on a network error", async () => {
-    const p = pool(`http://127.0.0.1:1,${url("b")}`);
+    const unavailableUrl = await closedServerUrl();
+    const p = pool(`${unavailableUrl},${url("b")}`);
     assert.deepEqual(await getInfo(p), { from: "b" });
-    assert.equal(p.isCoolingDown("http://127.0.0.1:1"), true);
+    assert.equal(p.isCoolingDown(unavailableUrl), true);
   });
 
   it("fails over when an attempt times out", async () => {
@@ -294,13 +295,11 @@ describe("FetchManager with a provider list", () => {
   });
 
   it("resends a transaction after a connection error (request never delivered)", async () => {
-    const result = await FetchManager.post(
-      pool(`http://127.0.0.1:1,${url("b")}`),
-      {
-        path: "/v1/chain/send_transaction",
-        data: {},
-      },
-    );
+    const address = await closedServerUrl();
+    const result = await FetchManager.post(pool(`${address},${url("b")}`), {
+      path: "/v1/chain/send_transaction",
+      data: {},
+    });
     assert.deepEqual(result, { from: "b" });
   });
 

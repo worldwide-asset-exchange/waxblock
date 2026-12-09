@@ -1,16 +1,17 @@
-import express from "express";
+import type { FastifyPluginCallback } from "fastify";
 import producers from "./producers.js";
 import proxies from "./proxies.js";
 import tokens from "./tokens.js";
 import test from "./test.js";
 import health from "./health.js";
 
-const router = express.Router();
+const routes: FastifyPluginCallback = (app, _options, done) => {
+  producers(app);
+  proxies(app);
+  tokens(app);
+  test(app);
+  health(app);
+  done();
+};
 
-router.use(producers);
-router.use(proxies);
-router.use(tokens);
-router.use(test);
-router.use(health);
-
-export default router;
+export default routes;

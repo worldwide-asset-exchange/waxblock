@@ -24,7 +24,7 @@
 # Block producers running their own copy: fork, set the Cloudflare variables/secret, and override any
 # value in apps/web/.env.mainnet.example with a repository variable of the same name (VITE_API_URL,
 # VITE_RPC_ENDPOINTS, ...). Testnet overrides use the TESTNET_ prefix (TESTNET_VITE_API_URL, ...) over
-# apps/web/.env.testnet.example, localnet the LOCALNET_ prefix over apps/web/.env.local.example.
+# apps/web/.env.testnet.example, localnet the LOCALNET_ prefix over apps/web/.env.localnet.example.
 name: deploy
 
 on:
@@ -61,7 +61,7 @@ jobs:
             }
           - {
               network: localnet,
-              env_file: .env.local.example,
+              env_file: .env.localnet.example,
               prefix: LOCALNET_,
             }
     steps:

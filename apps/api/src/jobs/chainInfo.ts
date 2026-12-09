@@ -1,12 +1,11 @@
-import globals from "node-global-storage";
-import logger from "../config/logger.js";
+import type { Server } from "socket.io";
+import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
+import { state } from "../state.js";
 
-export default async function () {
+export default async function (io: Pick<Server, "emit">) {
   try {
-    const io = globals.get("io");
-    const cacheStorage = globals.get("cacheStorage");
-    const cacheData = globals.get("cacheData");
+    const { cacheData } = state;
 
     let chainInfo = await BlockchainApiManager.getInfo().catch((err) => {
       logger.warn({ err }, "getInfo error");
@@ -25,10 +24,6 @@ export default async function () {
     }
     cacheData.chainInfo = chainInfo;
 
-    globals.set("cacheData", cacheData);
-    cacheStorage
-      .setItem("cacheData", cacheData)
-      .catch((err) => logger.error({ err }, "chainInfo cacheData set error"));
     io.emit("chainInfo", chainInfo);
   } catch {}
 }

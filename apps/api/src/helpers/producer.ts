@@ -1,7 +1,7 @@
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import FetchManager from "../services/fetchManager.js";
 import config from "../config/config.js";
-import logger from "../config/logger.js";
+import { logger } from "../server.js";
 import { calculatedVoteWeight } from "../utils/converter.js";
 
 interface ProducerRow {

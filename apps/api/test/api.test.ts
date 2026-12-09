@@ -1,11 +1,78 @@
 import assert from "node:assert/strict";
-import request from "supertest";
-import { describe, it, vi } from "vitest";
+import { afterAll, describe, it, vi } from "vitest";
 import app from "../src/app.js";
 import type { CacheData } from "../src/types/state.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
-vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));
+vi.mock("../src/state.js", () => ({
+  state: {
+    get cacheData() {
+      return getCacheData();
+    },
+  },
+}));
+
+afterAll(() => app.close());
+
+describe("HTTP compatibility", () => {
+  it("serves cross-origin requests and preflights", async () => {
+    const res = await app.inject({
+      url: "/api/v1/test",
+      headers: { origin: "https://waxblock.io" },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.headers["access-control-allow-origin"], "*");
+    assert.deepEqual(res.json(), { status: "ok" });
+
+    const preflight = await app.inject({
+      method: "OPTIONS",
+      url: "/api/v1/test",
+      headers: {
+        origin: "https://waxblock.io",
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "content-type",
+      },
+    });
+    assert.equal(preflight.statusCode, 204);
+    assert.equal(preflight.headers["access-control-allow-origin"], "*");
+    assert.equal(
+      preflight.headers["access-control-allow-headers"],
+      "content-type",
+    );
+  });
+
+  it("honors existing weak ETags on GET and HEAD", async () => {
+    const url = "/api/v1/test";
+    const get = await app.inject(url);
+    assert.equal(get.headers.etag, 'W/"f-VaSQ4oDUiZblZNAEkkN+sX+q3Sg"');
+
+    const head = await app.inject({ method: "HEAD", url });
+    assert.equal(head.statusCode, 200);
+    assert.equal(head.headers.etag, get.headers.etag);
+    assert.equal(head.body, "");
+
+    const headers = { "if-none-match": String(get.headers.etag) };
+    for (const method of ["GET", "HEAD"] as const) {
+      const cached = await app.inject({ method, url, headers });
+      assert.equal(cached.statusCode, 304);
+      assert.equal(cached.headers.etag, get.headers.etag);
+      assert.equal(cached.body, "");
+    }
+
+    const reloaded = await app.inject({
+      url,
+      headers: { ...headers, "cache-control": "no-cache" },
+    });
+    assert.equal(reloaded.statusCode, 200);
+  });
+
+  it("preserves the JSON error for unknown routes", async () => {
+    const res = await app.inject("/api/v1/missing");
+    assert.equal(res.statusCode, 404);
+    assert.equal(res.headers["access-control-allow-origin"], "*");
+    assert.deepEqual(res.json(), { code: 404, message: "Not found" });
+  });
+});
 
 describe("Producer API Endpoint", function () {
   describe("GET /producers", function () {
@@ -95,20 +162,20 @@ describe("Producer API Endpoint", function () {
 
       getCacheData.mockReturnValue(mockCacheData);
 
-      const res = await request(app)
-        .get("/api/v1/producers")
-        .expect("Content-Type", /json/)
-        .expect(200);
+      const res = await app.inject("/api/v1/producers");
+      assert.match(String(res.headers["content-type"]), /json/);
+      assert.equal(res.statusCode, 200);
+      const body = res.json();
 
       // Check response structure
-      assert.ok(res.body.producers);
-      assert.ok(res.body.metadata);
+      assert.ok(body.producers);
+      assert.ok(body.metadata);
 
       // Check producers array
-      assert.strictEqual(res.body.producers.length, 4);
+      assert.strictEqual(body.producers.length, 4);
 
       // Check first producer (active)
-      const producer1 = res.body.producers[0];
+      const producer1 = body.producers[0];
       assert.strictEqual(producer1.owner, "producer1");
       assert.strictEqual(producer1.rank, 1);
       assert.strictEqual(producer1.status, "active");
@@ -118,17 +185,17 @@ describe("Producer API Endpoint", function () {
       assert.ok(producer1.guild_data);
 
       // Check third producer (standby)
-      const producer3 = res.body.producers[2];
+      const producer3 = body.producers[2];
       assert.strictEqual(producer3.status, "standby");
       assert.strictEqual(producer3.is_in_schedule, false);
 
       // Check fourth producer (inactive)
-      const producer4 = res.body.producers[3];
+      const producer4 = body.producers[3];
       assert.strictEqual(producer4.status, "inactive");
       assert.strictEqual(producer4.is_in_schedule, false);
 
       // Check metadata
-      const metadata = res.body.metadata;
+      const metadata = body.metadata;
       assert.strictEqual(metadata.active_producer_count, 2);
       assert.strictEqual(metadata.num_standby_slots, 1);
       assert.strictEqual(metadata.weighted_voting_enabled, true);
@@ -141,28 +208,32 @@ describe("Producer API Endpoint", function () {
         producers: [],
       });
 
-      const res = await request(app).get("/api/v1/producers").expect(200);
+      const res = await app.inject("/api/v1/producers");
+      assert.equal(res.statusCode, 200);
+      const body = res.json();
 
-      assert.ok(res.body.producers);
-      assert.ok(res.body.metadata);
-      assert.strictEqual(res.body.producers.length, 0);
+      assert.ok(body.producers);
+      assert.ok(body.metadata);
+      assert.strictEqual(body.producers.length, 0);
 
       // Check default metadata
-      assert.strictEqual(res.body.metadata.active_producer_count, 21);
-      assert.strictEqual(res.body.metadata.num_standby_slots, 0);
-      assert.strictEqual(res.body.metadata.weighted_voting_enabled, false);
-      assert.strictEqual(res.body.metadata.guilds_contract, "guilds.oig");
-      assert.strictEqual(res.body.metadata.bp_score_scaling_factor, 1000);
+      assert.strictEqual(body.metadata.active_producer_count, 21);
+      assert.strictEqual(body.metadata.num_standby_slots, 0);
+      assert.strictEqual(body.metadata.weighted_voting_enabled, false);
+      assert.strictEqual(body.metadata.guilds_contract, "guilds.oig");
+      assert.strictEqual(body.metadata.bp_score_scaling_factor, 1000);
     });
 
     it("should handle missing cacheData gracefully", async function () {
       getCacheData.mockReturnValue(undefined);
 
-      const res = await request(app).get("/api/v1/producers").expect(200);
+      const res = await app.inject("/api/v1/producers");
+      assert.equal(res.statusCode, 200);
+      const body = res.json();
 
-      assert.ok(res.body.producers);
-      assert.ok(res.body.metadata);
-      assert.strictEqual(res.body.producers.length, 0);
+      assert.ok(body.producers);
+      assert.ok(body.metadata);
+      assert.strictEqual(body.producers.length, 0);
     });
   });
 
@@ -191,9 +262,11 @@ describe("Producer API Endpoint", function () {
 
       getCacheData.mockReturnValue(mockCacheData);
 
-      const res = await request(app).get("/api/v1/producers").expect(200);
+      const res = await app.inject("/api/v1/producers");
+      assert.equal(res.statusCode, 200);
+      const body = res.json();
 
-      const producers: CacheData["producers"] = res.body.producers;
+      const producers: CacheData["producers"] = body.producers;
 
       // All active producers should have is_in_schedule=true
       const activeProducers = producers.filter((p) => p.status === "active");

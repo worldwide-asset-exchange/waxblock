@@ -112,7 +112,9 @@ built-in `HEALTHCHECK` allows 5 minutes for this. Keep the persisted cache volum
 3. Wait for `/api/v1/health` to return `200` before you consider the upgrade done.
 4. Providers upgrade one at a time when we ask for it, so at least two providers stay healthy.
 
+The first upgrade from node-persist 3 to 4 rebuilds the cache from upstream. Expect the cold-start readiness delay above even with an existing cache volume. Subsequent restarts can load snapshots written by version 4.
+
 ## Logs and monitoring
 
-- Logs go to stdout in plain text (one line per request, plus job messages).
+- The production API writes JSON logs. Warnings go to stdout and errors go to stderr.
 - Minimum monitoring: alert when `/api/v1/health` is not `200` for 5 minutes.

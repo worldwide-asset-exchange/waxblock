@@ -1,7 +1,12 @@
-import dotenv from "dotenv";
-import { fileURLToPath } from "node:url";
+import { loadEnvFile } from "node:process";
 
-dotenv.config({ path: fileURLToPath(new URL("../../.env", import.meta.url)) });
+try {
+  loadEnvFile(new URL("../../.env", import.meta.url));
+} catch (error) {
+  if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) {
+    throw error;
+  }
+}
 
 const isTestnet =
   process.env.NETWORK_TYPE === "testnet" || process.argv[2] === "testnet";

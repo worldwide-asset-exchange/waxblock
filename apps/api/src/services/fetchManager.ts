@@ -1,4 +1,3 @@
-import fetch, { type RequestInit, type Response } from "node-fetch";
 import type { ProviderPool } from "./roundRobin.js";
 
 interface FetchParams extends Pick<
@@ -28,7 +27,6 @@ interface ErrorData {
   timeout?: boolean;
   code?: string;
   redirect?: boolean;
-  type?: string;
   invalidJson?: boolean;
   file?: unknown;
   line?: unknown;
@@ -57,6 +55,7 @@ const USER_AGENT =
 const ATTEMPT_TIMEOUT_MS = 8 * 1000;
 // Single-URL requests to third parties (CoinGecko, bp.json hosts, ...) keep their old timeout.
 const SINGLE_TIMEOUT_MS = 10 * 1000;
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 // Paths that broadcast a transaction. The API does not call any of them today; the rule is here
 // so that a future caller cannot broadcast the same transaction twice.
@@ -120,30 +119,28 @@ const fetchOnce = async <Result>(
         body: params.body,
         headers: { "User-Agent": USER_AGENT, ...params.headers },
         signal: controller.signal,
-        redirect: params.redirect,
+        redirect: params.redirect === "error" ? "manual" : params.redirect,
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         throw new CustomError({ network: true, timeout: true }, "Timeout");
       }
-      const fetchError = error as { type?: string; code?: string } | null;
-      if (
-        params.redirect === "error" &&
-        (fetchError?.type === "no-redirect" ||
-          fetchError?.type === "invalid-redirect")
-      ) {
-        throw new CustomError(
-          { redirect: true, type: fetchError.type },
-          "RedirectNotAllowed",
-        );
-      }
-      throw new CustomError(
-        { network: true, code: fetchError?.code },
-        "NetworkRequestFailed",
-      );
+      const cause = error instanceof Error ? error.cause : undefined;
+      const code =
+        cause instanceof Error &&
+        "code" in cause &&
+        typeof cause.code === "string"
+          ? cause.code
+          : undefined;
+      throw new CustomError({ network: true, code }, "NetworkRequestFailed");
     }
 
     const { status } = res;
+    // Inspect blocked redirects separately so failover won't cool down a healthy provider.
+    if (params.redirect === "error" && REDIRECT_STATUSES.has(status)) {
+      await res.body?.cancel().catch(() => undefined);
+      throw new CustomError({ redirect: true }, "RedirectNotAllowed");
+    }
     if (status === 200) {
       try {
         return (await res.json()) as Result;
@@ -157,7 +154,7 @@ const fetchOnce = async <Result>(
     }
     let body: ErrorBody | null;
     try {
-      body = await res.json();
+      body = (await res.json()) as ErrorBody | null;
     } catch {
       body = null;
     }

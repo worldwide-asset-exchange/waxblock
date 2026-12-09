@@ -1,16 +1,6 @@
-import express from "express";
+import type { FastifyInstance } from "fastify";
+import { state } from "../../../state.js";
 
-const router = express.Router();
-
-import globals from "node-global-storage";
-
-router.get("/proxies", async function (req, res, next) {
-  try {
-    const cacheData = globals.get("cacheData");
-    res.send(cacheData.proxies);
-  } catch (err) {
-    next(err);
-  }
-});
-
-export default router;
+export default function proxies(app: FastifyInstance) {
+  app.get("/proxies", (_request, reply) => reply.send(state.cacheData.proxies));
+}
