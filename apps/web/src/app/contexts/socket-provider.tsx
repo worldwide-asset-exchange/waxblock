@@ -1,11 +1,10 @@
-import React, { createContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import io, { type Socket } from "socket.io-client";
 import config from "../config";
 import type { SocketContextValue } from "../types/socket";
+import { SocketContext } from "./socket-context";
 import { createRoundRobin } from "../utilities/round-robin";
-
-const SocketContext = createContext<SocketContextValue>(null);
 
 // Attempts on one provider before the socket moves to the next provider in the list.
 const RECONNECT_ATTEMPTS_PER_PROVIDER = 3;
@@ -62,4 +61,4 @@ const SocketContextProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export { SocketContext, SocketContextProvider };
+export { SocketContextProvider };
