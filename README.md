@@ -82,6 +82,7 @@ Run these commands from the repository root:
 - `npm test`: run both apps' tests; `npm run test:web` and `npm run test:api` run them
   separately.
 - `npm run format`: apply the shared Prettier configuration.
+- `npm run format:check`: check formatting with the shared Prettier configuration.
 
 The remaining API ESLint suppressions are recorded by file and rule
 in `eslint-suppressions.json`. New violations fail lint. Remove resolved entries
