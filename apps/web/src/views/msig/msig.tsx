@@ -2,26 +2,28 @@ import { useContext, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
-import { Api, JsonRpc } from "eosjs";
-import { JsSignatureProvider } from "eosjs/dist/eosjs-jssig";
-import { hexToUint8Array } from "eosjs/dist/eosjs-serialize";
-import config from "../../app/config";
 import Skeleton from "react-loading-skeleton";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { Helmet } from "react-helmet-async";
 import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
-import { momentformat } from "../../app/utilities/date";
+import { formatTimestamp } from "../../app/utilities/date";
+import { decodeProposal } from "../../app/utilities/multisig";
+import config from "../../app/config";
 import JsonViewer from "../../app/components/ui/JsonViewer";
 
 const Msig = () => {
   const wallet = useContext(WalletContext);
-  const { session, setMultisig } = wallet;
+  const { session, setMultisig, networkEndpoints } = wallet;
   const params = useParams();
   const navigate = useNavigate();
   const [approval, setApproval] = useState(null);
-  const [transaction, setTransaction] = useState({});
 
-  const { data: approvals2 } = useQuery({
+  const {
+    data: approvals2,
+    isError: approvalsLoadFailed,
+    isLoading: isLoadingApprovals,
+    refetch: retryApprovalsLoad,
+  } = useQuery({
     queryKey: [`approvals2`, params.scope, params.name],
 
     queryFn: () =>
@@ -33,7 +35,12 @@ const Msig = () => {
       }),
   });
 
-  const { data: proposal } = useQuery({
+  const {
+    data: proposal,
+    isError: proposalLoadFailed,
+    isLoading: isLoadingProposal,
+    refetch: retryProposalLoad,
+  } = useQuery({
     queryKey: [`proposal`, params.scope, params.name],
 
     queryFn: () =>
@@ -47,6 +54,22 @@ const Msig = () => {
       }),
   });
 
+  const packedTransaction = proposal?.rows[0]?.packed_transaction;
+  const rpcEndpoint =
+    config.network_type === "localnet"
+      ? config.endpoints.default
+      : networkEndpoints.rpcEndpoint;
+  const {
+    data: transaction,
+    isError: proposalDecodeFailed,
+    isLoading: isDecodingProposal,
+    refetch: retryProposalDecode,
+  } = useQuery({
+    queryKey: ["decodeProposal", rpcEndpoint, packedTransaction],
+    enabled: !!packedTransaction,
+    queryFn: () => decodeProposal(packedTransaction, rpcEndpoint),
+  });
+
   useEffect(() => {
     if (approvals2 && approvals2.rows) {
       approvals2.rows.forEach((row) => {
@@ -56,26 +79,6 @@ const Msig = () => {
       });
     }
   }, [approvals2, params.name]);
-
-  useEffect(() => {
-    if (proposal && proposal.rows[0]) {
-      (async () => {
-        const signatureProvider = new JsSignatureProvider([]);
-        const rpc = new JsonRpc(config.endpoints.default); //required to read blockchain state
-        const api = new Api({ rpc, signatureProvider }); //required to submit transactions
-
-        const packed_trx = proposal.rows[0].packed_transaction;
-
-        const transaction = await api.deserializeTransaction(
-          hexToUint8Array(packed_trx),
-        );
-
-        transaction.actions = await api.deserializeActions(transaction.actions);
-
-        setTransaction(transaction);
-      })();
-    }
-  }, [proposal]);
 
   const approve = (e) => {
     e.preventDefault();
@@ -142,6 +145,7 @@ const Msig = () => {
 
   const copyAsMsig = (e) => {
     e.preventDefault();
+    if (!transaction) return;
 
     const walletTransaction = {};
     walletTransaction.type = "msig";
@@ -151,13 +155,9 @@ const Msig = () => {
       ...approval.requested_approvals,
     ];
 
-    walletTransaction.actions = [];
-
-    if (transaction && transaction.actions) {
-      transaction.actions.forEach(function (action) {
-        walletTransaction.actions.push(action);
-      });
-    }
+    walletTransaction.actions = transaction.actions.map((action) => ({
+      ...action,
+    }));
 
     //wallet.multisig.mode = true;
     //wallet.multisig.walletTransaction = Object.assign({}, walletTransaction);
@@ -180,6 +180,26 @@ const Msig = () => {
       <Helmet>
         <title>MSIG | Block - WAX Explorer</title>
       </Helmet>
+
+      {approvalsLoadFailed || proposalLoadFailed || proposalDecodeFailed ? (
+        <p className="cont_sec" role="alert">
+          {proposalLoadFailed
+            ? "Unable to load this proposal."
+            : proposalDecodeFailed
+              ? "Unable to decode this proposal."
+              : "Unable to load the proposal approvals."}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              if (approvalsLoadFailed) void retryApprovalsLoad();
+              if (proposalLoadFailed) void retryProposalLoad();
+              if (proposalDecodeFailed) void retryProposalDecode();
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      ) : null}
 
       {approvals2 && !approval ? (
         <div className="block_detail_sec">
@@ -257,14 +277,16 @@ const Msig = () => {
                       Cancel
                     </a>
                   ) : null}
-                  <a
-                    href="#"
-                    className="more_btn"
-                    style={{ display: "inline-block", marginLeft: "10px" }}
-                    onClick={copyAsMsig}
-                  >
-                    Copy
-                  </a>
+                  {transaction ? (
+                    <a
+                      href="#"
+                      className="more_btn"
+                      style={{ display: "inline-block", marginLeft: "10px" }}
+                      onClick={copyAsMsig}
+                    >
+                      Copy
+                    </a>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -275,7 +297,10 @@ const Msig = () => {
             <h4>
               Expiration:{" "}
               {transaction
-                ? momentformat(transaction.expiration, "MMM DD YYYY, HH:mm:ss")
+                ? formatTimestamp(
+                    transaction.expiration,
+                    "MMM dd yyyy, HH:mm:ss",
+                  )
                 : null}
             </h4>
             <br />
@@ -289,8 +314,7 @@ const Msig = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {!transaction &&
-                    !transaction.actions &&
+                  {(isLoadingProposal || isDecodingProposal) &&
                     Array(5)
                       .fill(0)
                       .map((item, index) => (
@@ -306,42 +330,40 @@ const Msig = () => {
                           </td>
                         </tr>
                       ))}
-                  {transaction &&
-                    transaction.actions &&
-                    transaction.actions.map((action, index) => (
-                      <tr key={index}>
-                        <td style={{ width: "20%", whiteSpace: "nowrap" }}>
-                          {action.authorization.map((authorization, index) => (
-                            <div key={index} style={{ marginBottom: "5px" }}>
-                              <Link to={`/account/${authorization.actor}`}>
-                                <span className="type">
-                                  {authorization.actor}
-                                </span>
-                              </Link>
-                              &nbsp;
+                  {transaction?.actions.map((action, index) => (
+                    <tr key={index}>
+                      <td style={{ width: "20%", whiteSpace: "nowrap" }}>
+                        {action.authorization.map((authorization, index) => (
+                          <div key={index} style={{ marginBottom: "5px" }}>
+                            <Link to={`/account/${authorization.actor}`}>
                               <span className="type">
-                                {authorization.permission}
+                                {authorization.actor}
                               </span>
-                            </div>
-                          ))}
-                        </td>
-                        <td style={{ width: "20%", whiteSpace: "nowrap" }}>
-                          <Link to={`/account/${action.account}`}>
-                            <span className="type">{action.account}</span>
-                          </Link>
-                          &nbsp;
-                          <span className="type">{action.name}</span>
-                        </td>
-                        <td style={{ width: "60%" /*,wordBreak:'break-all'*/ }}>
-                          <DisplayActionData
-                            action={action}
-                            //account_name={params.account}
-                          />
-                          {/* <br/>
+                            </Link>
+                            &nbsp;
+                            <span className="type">
+                              {authorization.permission}
+                            </span>
+                          </div>
+                        ))}
+                      </td>
+                      <td style={{ width: "20%", whiteSpace: "nowrap" }}>
+                        <Link to={`/account/${action.account}`}>
+                          <span className="type">{action.account}</span>
+                        </Link>
+                        &nbsp;
+                        <span className="type">{action.name}</span>
+                      </td>
+                      <td style={{ width: "60%" /*,wordBreak:'break-all'*/ }}>
+                        <DisplayActionData
+                          action={action}
+                          //account_name={params.account}
+                        />
+                        {/* <br/>
                     {JSON.stringify(action.action_trace.act.data)} */}
-                        </td>
-                      </tr>
-                    ))}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -391,13 +413,13 @@ const Msig = () => {
               </table>
             </div>
             <div className="tab raw" id="raw">
-              <JsonViewer value={transaction} />
+              <JsonViewer value={transaction ?? {}} />
             </div>
           </div>
         </>
       ) : null}
 
-      {!approvals2 && !approval ? (
+      {isLoadingApprovals ? (
         <>
           <Skeleton style={{ marginBottom: "30px" }} />
         </>

@@ -1,10 +1,11 @@
 import cron, { type CronJob } from "cron";
+import { subSeconds } from "date-fns";
 import type { Server } from "socket.io";
 import { logger } from "../server.js";
 import config from "../config/config.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import { state } from "../state.js";
-import moment from "moment";
+import { formatUtcSecond } from "../utils/date.js";
 import producerHelper from "../helpers/producer.js";
 import proxyHelper from "../helpers/proxy.js";
 import tokenHelper from "../helpers/token.js";
@@ -251,10 +252,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
     function () {
       const { topPerSecondDapps } = state;
 
-      const timestamp = moment()
-        .utc()
-        .subtract(15, "seconds")
-        .format("YYYY-MM-DDTHH:mm:ss");
+      const timestamp = formatUtcSecond(subSeconds(Date.now(), 15));
 
       io.emit("topPerSecondDapps", {
         timestamp: timestamp,
@@ -270,10 +268,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
     function () {
       const { txsPerSecond } = state;
 
-      const timestamp = moment()
-        .utc()
-        .subtract(5, "seconds")
-        .format("YYYY-MM-DDTHH:mm:ss");
+      const timestamp = formatUtcSecond(subSeconds(Date.now(), 5));
 
       if (txsPerSecond[timestamp]) {
         io.emit("txsPerSecond", {

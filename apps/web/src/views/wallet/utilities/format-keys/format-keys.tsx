@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Numeric } from "eosjs";
+import { PrivateKey } from "@wharfkit/antelope";
+import { formatPublicKey } from "../../../../app/utilities/keys";
 
 const FormatKeys = () => {
   const [formData, setFormData] = useState({
@@ -11,14 +12,7 @@ const FormatKeys = () => {
   const formatkeys = async (type) => {
     switch (type) {
       case "public": {
-        const public_key = formData.public_key;
-        const key = Numeric.stringToPublicKey(public_key);
-        let format_key;
-        if (public_key.startsWith("PUB_K1")) {
-          format_key = Numeric.publicKeyToLegacyString(key);
-        } else if (public_key.startsWith("EOS")) {
-          format_key = Numeric.publicKeyToString(key);
-        }
+        const format_key = formatPublicKey(formData.public_key);
 
         if (format_key)
           setFormData((formData) => ({
@@ -29,13 +23,10 @@ const FormatKeys = () => {
       }
       case "private": {
         const private_key = formData.private_key;
-        const privateKey = Numeric.stringToPrivateKey(private_key);
-        let privateFormatKey;
-        if (private_key.startsWith("PVT_K1")) {
-          privateFormatKey = Numeric.privateKeyToLegacyString(privateKey);
-        } else {
-          privateFormatKey = Numeric.privateKeyToString(privateKey);
-        }
+        const privateKey = PrivateKey.from(private_key);
+        const privateFormatKey = private_key.startsWith("PVT_K1_")
+          ? privateKey.toWif()
+          : privateKey.toString();
 
         if (privateFormatKey)
           setFormData((formData) => ({

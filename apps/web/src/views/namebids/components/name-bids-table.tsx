@@ -4,7 +4,7 @@ import config from "../../../app/config";
 import Pagination from "../../../app/components/ui/Pagination";
 import { tokenFormat } from "../../../app/utilities/format";
 import Skeleton from "react-loading-skeleton";
-import { momentformat } from "../../../app/utilities/date";
+import { formatTimestamp } from "../../../app/utilities/date";
 
 const PAGE_SIZE = 100;
 
@@ -84,7 +84,9 @@ const NameBidsTableBody = ({
                   Math.pow(10, config.token_precision),
               )}
             </td>
-            <td>{momentformat(bid.last_bid_time, "MMM DD YYYY, HH:mm:ss")}</td>
+            <td>
+              {formatTimestamp(bid.last_bid_time, "MMM dd yyyy, HH:mm:ss")}
+            </td>
           </tr>
         ))}
       </tbody>

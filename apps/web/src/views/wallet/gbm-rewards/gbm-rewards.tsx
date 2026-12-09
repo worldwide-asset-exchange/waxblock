@@ -6,7 +6,7 @@ import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import Countdown from "react-countdown";
-import { dateToISO, momentformat } from "../../../app/utilities/date";
+import { dateToISO, formatTimestamp } from "../../../app/utilities/date";
 import { tokenFormat } from "../../../app/utilities/format";
 import { useQuery } from "@tanstack/react-query";
 import { APIClient } from "@wharfkit/antelope";
@@ -258,9 +258,9 @@ const GbmRewards = () => {
                   <>
                     <p>
                       <strong>Last Genesis Claim:</strong>&nbsp;
-                      {momentformat(
+                      {formatTimestamp(
                         genesis.rows[0].last_claim_time,
-                        "MMM DD YYYY, HH:mm:ss",
+                        "MMM dd yyyy, HH:mm:ss",
                       )}
                     </p>
                     <p>
@@ -310,11 +310,11 @@ const GbmRewards = () => {
                 <>
                   <p>
                     <strong>Last Voter Claim:</strong>&nbsp;
-                    {momentformat(
+                    {formatTimestamp(
                       voters &&
                         voters.rows[0] &&
                         voters.rows[0].last_claim_time,
-                      "MMM DD YYYY, HH:mm:ss",
+                      "MMM dd yyyy, HH:mm:ss",
                     )}
                   </p>
                   <p>

@@ -4,6 +4,7 @@ import {
   isValid,
   parseISO,
 } from "date-fns";
+import { utc } from "@date-fns/utc";
 
 const TIMEZONE_SUFFIX = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
@@ -30,29 +31,16 @@ const localDateTimeToISO = (dateValue: string, timeValue: string) => {
   return isValid(date) ? date.toISOString() : null;
 };
 
-const normalizeFormat = (format) =>
-  format
-    .replace(/YYYY/g, "yyyy")
-    .replace(/DD/g, "dd")
-    .replace(/ddd/g, "EEE")
-    .replace(/MMM/g, "MMM")
-    .replace(/HH/g, "HH")
-    .replace(/hh/g, "hh")
-    .replace(/mm/g, "mm")
-    .replace(/ss/g, "ss")
-    .replace(/SSS/g, "SSS")
-    .replace(/A/g, "a");
-
-const momentformat = (dateString, format, utc = false) => {
+const formatTimestamp = (
+  dateString: string | number | Date | null | undefined,
+  pattern: string,
+  datesInUtc = false,
+) => {
   if (!dateString) return "";
   const date = parseDate(dateString);
   if (!isValid(date)) return "";
 
-  const targetDate = utc
-    ? new Date(date.getTime() + date.getTimezoneOffset() * 60 * 1000)
-    : date;
-
-  return formatDate(targetDate, normalizeFormat(format));
+  return formatDate(date, pattern, { in: datesInUtc ? utc : undefined });
 };
 
 const fromNow = (dateString) => {
@@ -76,6 +64,6 @@ export {
   diffSeconds,
   fromNow,
   localDateTimeToISO,
-  momentformat,
+  formatTimestamp,
   unixSeconds,
 };

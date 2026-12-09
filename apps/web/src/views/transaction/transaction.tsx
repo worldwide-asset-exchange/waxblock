@@ -7,7 +7,7 @@ import Skeleton from "react-loading-skeleton";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { useContext, useEffect, useState } from "react";
 import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
-import { diffSeconds, momentformat } from "../../app/utilities/date";
+import { diffSeconds, formatTimestamp } from "../../app/utilities/date";
 import TransactionTraces from "./components/transaction-traces";
 import JsonViewer from "../../app/components/ui/JsonViewer";
 
@@ -122,9 +122,9 @@ const Transaction = () => {
                   )}
                   <span>
                     {(transaction &&
-                      momentformat(
+                      formatTimestamp(
                         transaction.block_time,
-                        "MMM DD YYYY, HH:mm:ss.SSS",
+                        "MMM dd yyyy, HH:mm:ss.SSS",
                       )) || <Skeleton />}
                   </span>
                 </h3>

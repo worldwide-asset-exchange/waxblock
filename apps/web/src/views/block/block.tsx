@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Skeleton from "react-loading-skeleton";
 import { useEffect, useState } from "react";
 import { getShortTrxId } from "../../app/utilities/transaction";
-import { diffSeconds, momentformat } from "../../app/utilities/date";
+import { diffSeconds, formatTimestamp } from "../../app/utilities/date";
 import JsonViewer from "../../app/components/ui/JsonViewer";
 
 const Block = () => {
@@ -116,9 +116,9 @@ const Block = () => {
                   <span>{(block && block.id) || <Skeleton />}</span>
                   <span>
                     {(block &&
-                      momentformat(
+                      formatTimestamp(
                         block.timestamp,
-                        "MMM DD YYYY, HH:mm:ss.SSS",
+                        "MMM dd yyyy, HH:mm:ss.SSS",
                       )) || <Skeleton />}
                   </span>
                 </h3>
@@ -262,9 +262,9 @@ const Block = () => {
                     </td>
                     <td>
                       {transaction.trx.transaction
-                        ? momentformat(
+                        ? formatTimestamp(
                             transaction.trx.transaction.expiration,
-                            "MMM DD YYYY, HH:mm:ss",
+                            "MMM dd yyyy, HH:mm:ss",
                           )
                         : "N/A"}
                     </td>

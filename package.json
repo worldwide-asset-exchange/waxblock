@@ -48,7 +48,6 @@
     "vitest": "5.1.2"
   },
   "overrides": {
-    "@wharfkit/antelope": "1.2.0",
     "eslint-plugin-react": {
       "eslint": "$eslint"
     }

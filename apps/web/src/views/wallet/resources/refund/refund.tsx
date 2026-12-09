@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { addHours, formatDistanceToNow } from "date-fns";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
-import { momentformat, unixSeconds } from "../../../../app/utilities/date";
+import { formatTimestamp, unixSeconds } from "../../../../app/utilities/date";
 
 const Refund = () => {
   const wallet = useContext(WalletContext);
@@ -59,9 +59,9 @@ const Refund = () => {
                   <tr>
                     <td>Refund Request:</td>
                     <td>
-                      {momentformat(
+                      {formatTimestamp(
                         account.refund_request.request_time,
-                        "MMM DD YYYY, HH:mm:ss",
+                        "MMM dd yyyy, HH:mm:ss",
                       )}
                     </td>
                   </tr>
@@ -76,12 +76,12 @@ const Refund = () => {
                   <tr>
                     <td>Expected Refund:</td>
                     <td>
-                      {momentformat(
+                      {formatTimestamp(
                         addHours(
                           new Date(`${account.refund_request.request_time}Z`),
                           72,
                         ).toISOString(),
-                        "MMM DD YYYY, HH:mm:ss",
+                        "MMM dd yyyy, HH:mm:ss",
                       )}
                     </td>
                   </tr>

@@ -3,7 +3,7 @@ import { WalletContext } from "../../../app/contexts/wallet-context";
 import { calculateBreakDown } from "../../../app/utilities/account";
 import { currencyFormat, tokenFormat } from "../../../app/utilities/format";
 import ResourceUtilization from "./resource-utilization";
-import { momentformat } from "../../../app/utilities/date";
+import { formatTimestamp } from "../../../app/utilities/date";
 import config from "../../../app/config";
 
 const AccountSummary = () => {
@@ -41,7 +41,10 @@ const AccountSummary = () => {
                       {account.account_name}
                       <span>
                         Created:{" "}
-                        {momentformat(account.created, "MMM DD YYYY, HH:mm:ss")}
+                        {formatTimestamp(
+                          account.created,
+                          "MMM dd yyyy, HH:mm:ss",
+                        )}
                       </span>
                     </h3>
                   </div>

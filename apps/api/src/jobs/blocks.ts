@@ -1,7 +1,7 @@
 import type { Server } from "socket.io";
 import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
-import moment from "moment";
+import { formatUtcSecond } from "../utils/date.js";
 import type { ChainBlock, ChainTransaction } from "../types/chain.js";
 import type { DappActivity } from "../types/state.js";
 import { state } from "../state.js";
@@ -81,7 +81,7 @@ const processTopDapps = (transactions: ChainTransaction[]) => {
 const processBlocksPerSecond = (blocks: ChainBlock[]) => {
   const { topPerSecondDapps, txsPerSecond } = state;
   blocks.forEach(function (block) {
-    const timestamp = moment(block.timestamp).format("YYYY-MM-DDTHH:mm:ss");
+    const timestamp = formatUtcSecond(block.timestamp);
     if (!topPerSecondDapps[timestamp]) {
       topPerSecondDapps[timestamp] = [];
     }

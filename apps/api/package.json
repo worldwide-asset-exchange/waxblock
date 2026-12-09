@@ -18,10 +18,11 @@
     "test:tokens": "vitest run test/tokens.test.ts"
   },
   "dependencies": {
+    "@date-fns/utc": "2.1.1",
     "@fastify/cors": "11.4.3",
     "cron": "4.4.2",
+    "date-fns": "4.4.0",
     "fastify": "5.12.8",
-    "moment": "2.31.0",
     "node-persist": "4.0.4",
     "socket.io": "4.8.4"
   },

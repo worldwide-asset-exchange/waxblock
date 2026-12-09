@@ -5,7 +5,7 @@ const config_localnet = {
   chain_id: null,
   token_symbol: "WAX",
   token_precision: 8,
-  wallets: ["anchor", "wombat", "cleos"],
+  wallets: ["anchor", "cleos"],
   endpoints: {
     default: "",
     historyV2: {},
