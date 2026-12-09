@@ -1,4 +1,5 @@
 import { ABI, Serializer } from "@wharfkit/antelope";
+import { abiEncodingTypes } from "../../../../app/utilities/abi-encoding";
 
 type ContractAbi = Partial<ABI.Def> & {
   kv_tables?: Record<
@@ -91,6 +92,7 @@ export const packContractAbi = (text: string) => {
       abi: abiDefinition,
       type: "abi_def",
       object,
+      customTypes: abiEncodingTypes,
     }).hexString.toUpperCase();
   } catch {
     return text;

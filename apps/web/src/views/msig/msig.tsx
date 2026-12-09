@@ -18,7 +18,12 @@ const Msig = () => {
   const navigate = useNavigate();
   const [approval, setApproval] = useState(null);
 
-  const { data: approvals2 } = useQuery({
+  const {
+    data: approvals2,
+    isError: approvalsLoadFailed,
+    isLoading: isLoadingApprovals,
+    refetch: retryApprovalsLoad,
+  } = useQuery({
     queryKey: [`approvals2`, params.scope, params.name],
 
     queryFn: () =>
@@ -176,6 +181,26 @@ const Msig = () => {
         <title>MSIG | Block - WAX Explorer</title>
       </Helmet>
 
+      {approvalsLoadFailed || proposalLoadFailed || proposalDecodeFailed ? (
+        <p className="cont_sec" role="alert">
+          {proposalLoadFailed
+            ? "Unable to load this proposal."
+            : proposalDecodeFailed
+              ? "Unable to decode this proposal."
+              : "Unable to load the proposal approvals."}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              if (approvalsLoadFailed) void retryApprovalsLoad();
+              if (proposalLoadFailed) void retryProposalLoad();
+              if (proposalDecodeFailed) void retryProposalDecode();
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      ) : null}
+
       {approvals2 && !approval ? (
         <div className="block_detail_sec">
           <div className="cont_sec acc_sec">
@@ -279,22 +304,6 @@ const Msig = () => {
                 : null}
             </h4>
             <br />
-            {proposalLoadFailed || proposalDecodeFailed ? (
-              <p role="alert">
-                {proposalLoadFailed
-                  ? "Unable to load this proposal."
-                  : "Unable to decode this proposal."}{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (proposalLoadFailed) void retryProposalLoad();
-                    else void retryProposalDecode();
-                  }}
-                >
-                  Retry
-                </button>
-              </p>
-            ) : null}
             <div className="tab active">
               <table>
                 <thead>
@@ -410,7 +419,7 @@ const Msig = () => {
         </>
       ) : null}
 
-      {!approvals2 && !approval ? (
+      {isLoadingApprovals ? (
         <>
           <Skeleton style={{ marginBottom: "30px" }} />
         </>

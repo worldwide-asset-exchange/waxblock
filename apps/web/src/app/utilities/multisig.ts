@@ -11,23 +11,15 @@ import {
   Float32,
   Float64,
   Float128,
-  Int8,
-  Int16,
-  Int32,
   Int64,
   Int128,
-  Name,
   Serializer,
   TimePoint,
   TimePointSec,
   Transaction,
   UInt8,
-  UInt16,
-  UInt32,
   UInt64,
   UInt128,
-  VarInt,
-  VarUInt,
   type ABIDecoder,
   type ABIEncoder,
   type ABISerializableConstructor,
@@ -35,23 +27,11 @@ import {
   type TimePointType,
 } from "@wharfkit/antelope";
 import type { ChainAction } from "../types/blockchain";
+import { AbiName, abiEncodingTypes, validateName } from "./abi-encoding";
 
 type ProposalAction = Omit<ChainAction, "data"> & {
   data?: ChainAction["data"] | string;
 };
-
-const validateName = (value: unknown): string => {
-  if (typeof value !== "string" || !/^[.1-5a-z]{0,12}[.1-5a-j]?$/.test(value)) {
-    throw new Error(`Invalid Antelope name: ${value}`);
-  }
-  return value;
-};
-
-class ProposalName extends Name {
-  static toABI(value: unknown, encoder: ABIEncoder) {
-    Name.from(validateName(value)).toABI(encoder);
-  }
-}
 
 class ProposalAsset extends Asset {
   static toABI(value: string, encoder: ABIEncoder) {
@@ -72,7 +52,7 @@ class ProposalExtendedAsset extends ExtendedAsset {
     encoder: ABIEncoder,
   ) {
     ProposalAsset.toABI(value.quantity, encoder);
-    ProposalName.toABI(value.contract, encoder);
+    AbiName.toABI(value.contract, encoder);
   }
 }
 
@@ -110,53 +90,6 @@ class ProposalTimePoint extends TimePoint {
     }
   }
 }
-
-const proposalIntegerTypes = [
-  Int8,
-  Int16,
-  Int32,
-  Int64,
-  Int128,
-  UInt8,
-  UInt16,
-  UInt32,
-  UInt64,
-  UInt128,
-  VarInt,
-  VarUInt,
-].map(
-  (type) =>
-    ({
-      abiName: type.abiName,
-      toABI(value: unknown, encoder: ABIEncoder) {
-        if (
-          (typeof value !== "number" && typeof value !== "string") ||
-          (typeof value === "number" && !Number.isSafeInteger(value))
-        ) {
-          throw new Error(`Expected an integer for ${type.abiName}`);
-        }
-        const isVarInt = type === VarInt || type === VarUInt;
-        const isWide = type.byteWidth >= 8 && !isVarInt;
-        const integer = isWide
-          ? String(value === "" ? 0 : value)
-          : Number(value);
-        if (
-          typeof integer === "string"
-            ? !/^-?\d+$/.test(integer)
-            : !Number.isSafeInteger(integer)
-        ) {
-          throw new Error(`Expected an integer for ${type.abiName}`);
-        }
-        const checked =
-          type === VarInt
-            ? Int32.from(integer)
-            : type === VarUInt
-              ? UInt32.from(integer)
-              : integer;
-        type.from(checked).toABI(encoder);
-      },
-    }) as ABISerializableConstructor,
-);
 
 // Keep the existing raw proposal JSON while decoding fields with WharfKit.
 const decodeAs = <T>(
@@ -247,6 +180,7 @@ const isOptionalType = (type: ABI.ResolvedType) => {
     resolved = resolved.ref
   ) {
     if (resolved.isOptional) return true;
+    if (resolved.isArray) return false;
     visited.add(resolved);
   }
   return false;
@@ -259,11 +193,10 @@ const encodeProposalData = (
 ) => {
   const customTypes = [
     ProposalBoolean,
-    ProposalName,
     ProposalAsset,
     ProposalExtendedAsset,
     ProposalTimePoint,
-    ...proposalIntegerTypes,
+    ...abiEncodingTypes,
   ];
   let firstOmittedExtension = Infinity;
   const hasExtensions = abi.structs.some(({ fields }) =>

@@ -65,3 +65,19 @@ test("packs a KV table with no secondary indexes", () => {
   expect(packContractAbi(abi)).toMatch(/^[\dA-F]+$/);
   expect(packContractAbi(abi)).toBe(packContractAbi(withEmptyIndexes));
 });
+
+test("rejects an ABI with a malformed action name instead of encoding a different name", () => {
+  const abi = JSON.stringify({
+    version: "eosio::abi/1.2",
+    actions: [{ name: "sample0", type: "sample", ricardian_contract: "" }],
+  });
+  expect(packContractAbi(abi)).toBe(abi);
+});
+
+test("rejects an ABI with a fractional error code", () => {
+  const abi = JSON.stringify({
+    version: "eosio::abi/1.2",
+    error_messages: [{ error_code: 1.5, error_msg: "invalid ABI" }],
+  });
+  expect(packContractAbi(abi)).toBe(abi);
+});

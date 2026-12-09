@@ -343,3 +343,56 @@ test("rejects unsafe numeric integers and keeps full-width decimal strings", asy
     ),
   ).toEqual([{ ...sample, data: "0100000000002000" }]);
 });
+
+test("encodes float text with the legacy numeric conversion", async () => {
+  mockContractAbi(
+    ABI.from({
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [
+            { name: "small", type: "float32" },
+            { name: "large", type: "float64" },
+          ],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+  const [hex, blank, invalid] = await serializeProposalActions(
+    ["0x10", "", "foo"].map((value) => ({
+      ...sample,
+      data: { small: value, large: value },
+    })),
+    endpoint,
+  );
+  expect(hex.data).toBe("000080410000000000003040");
+  expect(blank.data).toBe("000000000000000000000000");
+  expect(invalid.data).toBe("0000C07F000000000000F87F");
+});
+
+test("omits a null array extension whose elements are optional", async () => {
+  mockContractAbi(
+    ABI.from({
+      types: [{ new_type_name: "optional_item", type: "uint8?" }],
+      structs: [
+        {
+          name: "sample",
+          base: "",
+          fields: [
+            { name: "required", type: "uint8" },
+            { name: "items", type: "optional_item[]$" },
+          ],
+        },
+      ],
+      actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    }),
+  );
+  expect(
+    await serializeProposalActions(
+      [{ ...sample, data: { required: 1, items: null } }],
+      endpoint,
+    ),
+  ).toEqual([{ ...sample, data: "01" }]);
+});
