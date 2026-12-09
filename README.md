@@ -44,7 +44,7 @@ Once the requirements above are met, follow these steps to run the project local
 ```bash
 npm ci
 cp apps/web/.env.local.example apps/web/.env
-cp apps/api/.env.example apps/api/.env
+cp apps/api/.env.local.example apps/api/.env
 npm run dev
 ```
 

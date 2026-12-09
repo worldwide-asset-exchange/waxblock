@@ -14,7 +14,7 @@ From the monorepo root, install both apps' dependencies with:
 
 ```sh
 npm ci
-cp apps/api/.env.example apps/api/.env
+cp apps/api/.env.local.example apps/api/.env
 ```
 
 Configuration
