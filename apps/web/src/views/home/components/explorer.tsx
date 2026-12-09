@@ -1,43 +1,90 @@
-import Highcharts from "../../../app/utilities/highcharts";
-import { HighchartsReact } from "highcharts-react-official";
-import { useContext, useEffect, useRef, useState } from "react";
+import type {
+  ChartOptions,
+  HighchartsReactRefObject,
+} from "../../../app/utilities/highcharts";
+import {
+  lazy,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import Skeleton from "react-loading-skeleton";
+import ChartBoundary from "../../../app/components/chart-boundary";
 import { SocketContext } from "../../../app/contexts/socket-context";
 import { numberFormat } from "../../../app/utilities/format";
 
-const generateData = () => {
-  // generate an array of random data
-  const data = [];
-  const timestamp = Math.floor((Date.now() - 12 * 1000) / 1000) * 1000;
-  for (let i = -10; i < 0; i += 1) {
-    data.push({
-      x: timestamp + i * 1000,
-      y: 0,
+const Chart = lazy(() =>
+  import("../../../app/utilities/highcharts").then(({ Chart }) => ({
+    default: Chart,
+  })),
+);
+
+type DappActivitySample = {
+  timestamp: string;
+  data: { name: string; count: number }[];
+};
+
+const sampleLimit = 10;
+
+const appendSamples = (
+  chart: HighchartsReactRefObject["chart"],
+  samples: DappActivitySample[],
+) => {
+  const names = chart.series.map(({ name }) => name);
+  const counts: number[] = [];
+  for (const sample of samples) {
+    const timestamp = new Date(`${sample.timestamp}Z`).getTime();
+    const dapps = [...sample.data].sort((a, b) =>
+      a.name.toLowerCase() > b.name.toLowerCase() ? 1 : -1,
+    );
+    chart.series.forEach((series, index) => {
+      const dapp = dapps[index];
+      names[index] = dapp?.name ?? names[index];
+      counts[index] = dapp?.count ?? 0;
+      const shift =
+        "data" in series.options &&
+        (series.options.data?.length ?? 0) >= sampleLimit;
+      series.addPoint({ x: timestamp, y: counts[index] }, false, shift);
     });
   }
 
-  return data;
+  chart.series
+    .map((series, index) => ({
+      series,
+      name: names[index],
+      count: counts[index],
+    }))
+    .sort((a, b) => b.count - a.count)
+    .forEach(({ series, name }, legendIndex) => {
+      series.update({ type: "areaspline", name, legendIndex }, false);
+    });
+  chart.redraw();
 };
 
-const Explorer = () => {
+const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
   const socket = useContext(SocketContext);
-  const chartRef = useRef(null);
+  const chartRef = useRef<HighchartsReactRefObject>(null);
+  const pendingSamples = useRef<DappActivitySample[]>([]);
   const [seriesFilters, setSeriesFilters] = useState<
     { name: string; color: string; visible: boolean }[]
   >([]);
 
-  const syncSeriesFilters = (chart) => {
-    setSeriesFilters(
-      chart.series.map((series) => ({
-        name: series.name,
-        color: series.color,
-        visible: series.visible,
-      })),
-    );
-  };
+  const syncSeriesFilters = useCallback(
+    (chart: HighchartsReactRefObject["chart"]) => {
+      setSeriesFilters(
+        chart.series.map((series) => ({
+          name: series.name,
+          color: typeof series.color === "string" ? series.color : "#26264E",
+          visible: series.visible,
+        })),
+      );
+    },
+    [],
+  );
 
-  const data = generateData();
-
-  const [options] = useState({
+  const [options] = useState<ChartOptions>({
     chart: {
       type: "areaspline",
       backgroundColor: "#1B1B41",
@@ -59,7 +106,7 @@ const Explorer = () => {
       floating: true,
       shadow: true,
       borderWidth: 0,
-      borderRadius: "3px",
+      borderRadius: 3,
       backgroundColor: "#0A0A27",
       //labelFormat: "{name}&nbsp;&nbsp;180,034",
       title: {
@@ -69,7 +116,7 @@ const Explorer = () => {
         },
       },
       labelFormatter: function () {
-        const record = this.data[this.data.length - 1];
+        const record = "data" in this ? this.data[this.data.length - 1] : this;
         return this.name + " " + numberFormat(record ? record.y : 0) + " TXNS";
       },
       padding: 12,
@@ -100,7 +147,7 @@ const Explorer = () => {
       // ],
       gridLineWidth: 1,
       minorGridLineWidth: 0,
-      gridLineDashStyle: "longdash",
+      gridLineDashStyle: "LongDash",
       gridLineColor: "#37376C",
       lineColor: "transparent",
       type: "datetime",
@@ -132,111 +179,45 @@ const Explorer = () => {
       },
     },
     series: [
-      { name: "Top 1", color: "#FF2CC4", lineWidth: 3, data: [...data] },
-      { name: "Top 2", color: "#7C00A8", lineWidth: 3, data: [...data] },
-      { name: "Top 3", color: "#0075FF", lineWidth: 3, data: [...data] },
-      { name: "Top 4", color: "#0BBD7D", lineWidth: 3, data: [...data] },
-      { name: "Top 5", color: "#7798BF", lineWidth: 3, data: [...data] },
+      { name: "Top 1", color: "#FF2CC4", lineWidth: 3, data: [] },
+      { name: "Top 2", color: "#7C00A8", lineWidth: 3, data: [] },
+      { name: "Top 3", color: "#0075FF", lineWidth: 3, data: [] },
+      { name: "Top 4", color: "#0BBD7D", lineWidth: 3, data: [] },
+      { name: "Top 5", color: "#7798BF", lineWidth: 3, data: [] },
     ],
   });
 
   useEffect(() => {
     if (!socket?.connected) return;
 
-    socket
-      .off("topPerSecondDapps")
-      .on("topPerSecondDapps", (topPerSecondDapps) => {
-        const timestamp = new Date(`${topPerSecondDapps.timestamp}Z`).getTime();
+    const onActivity = (sample: DappActivitySample) => {
+      const chart = chartRef.current?.chart;
+      if (chart) {
+        appendSamples(chart, [sample]);
+        syncSeriesFilters(chart);
+        return;
+      }
 
-        const topPerSecondDappsSorted = topPerSecondDapps.data.sort(
-          function (a, b) {
-            return a.name.toLowerCase() > b.name.toLowerCase() ? 1 : -1;
-          },
-        );
+      const samples = pendingSamples.current;
+      samples.push(sample);
+      if (samples.length > sampleLimit) samples.shift();
+    };
+    socket.on("topPerSecondDapps", onActivity);
+    return () => {
+      socket.off("topPerSecondDapps", onActivity);
+    };
+  }, [socket, socket?.connected, syncSeriesFilters]);
 
-        chartRef.current.chart.series.forEach(function (series, index) {
-          const topPerSecondDapp = topPerSecondDappsSorted[index] || null;
+  const onChartReady = (chart: HighchartsReactRefObject["chart"]) => {
+    const samples = pendingSamples.current;
+    if (samples.length) {
+      appendSamples(chart, samples);
+      pendingSamples.current = [];
+    }
+    syncSeriesFilters(chart);
+  };
 
-          series.update(
-            { name: topPerSecondDapp ? topPerSecondDapp.name : series.name },
-            false,
-          );
-          series.addPoint(
-            {
-              x: timestamp,
-              y: topPerSecondDapp ? topPerSecondDapp.count : 0,
-            },
-            false,
-            true,
-          );
-
-          // series.update(
-          //   {
-          //     name: topPerSecondDapp ? topPerSecondDapp.name : series.name,
-          //     data: [
-          //       ...series.data,
-          //       {
-          //         x: timestamp,
-          //         y: topPerSecondDapp ? topPerSecondDapp.count : 0,
-          //       },
-          //     ].slice(-10),
-          //   },
-          //   false
-          // );
-        });
-
-        // Sort only legend items by transaction count
-        const legendItems = chartRef.current.chart.series.map((series) => {
-          const record = series.data[series.data.length - 1];
-          return {
-            series: series,
-            name: series.name,
-            y: record ? record.y : 0,
-          };
-        });
-
-        // Sort by transaction count in descending order
-        const sortedLegendItems = [...legendItems].sort((a, b) => b.y - a.y);
-
-        // Update only legendIndex to control legend order without affecting chart
-        sortedLegendItems.forEach((item, index) => {
-          item.series.update(
-            {
-              legendIndex: index,
-            },
-            false,
-          );
-        });
-
-        chartRef.current.chart.redraw();
-        syncSeriesFilters(chartRef.current.chart);
-
-        // topPerSecondDappsSorted.forEach(function (topPerSecondDapp, index) {
-        //   //if (chartRef.current.chart.series[index].data.length >= 10) {
-        //   //chartRef.current.chart.series[index].data[0].remove();
-        //   //}
-
-        //   chartRef.current.chart.series[index].update(
-        //     {
-        //       name: topPerSecondDapp.name,
-        //       data: [
-        //         ...chartRef.current.chart.series[index].data,
-        //         {
-        //           x: timestamp,
-        //           y: topPerSecondDapp.count,
-        //         },
-        //       ].slice(-10),
-        //     },
-        //     false
-        //   );
-        //   // chartRef.current.chart.series[index].addPoint({
-        //   //   x: timestamp,
-        //   //   y: topDapp.count,
-        //   // });
-        // });
-        // chartRef.current.chart.redraw();
-      });
-  }, [socket, socket?.connected]);
+  const loadingChart = <Skeleton height={400} />;
 
   return (
     <>
@@ -281,12 +262,17 @@ const Explorer = () => {
         </div> */}
         <div className="chart_block transactions" id="transactions">
           <div className="box_inner">
-            <HighchartsReact
-              highcharts={Highcharts}
-              options={options}
-              ref={chartRef}
-              callback={(chart) => syncSeriesFilters(chart)}
-            />
+            {showChart ? (
+              <ChartBoundary loading={loadingChart}>
+                <Chart
+                  options={options}
+                  ref={chartRef}
+                  callback={onChartReady}
+                />
+              </ChartBoundary>
+            ) : (
+              loadingChart
+            )}
           </div>
           <div className="filters" style={{ justifyContent: "center" }}>
             {seriesFilters.map((series, index) => (

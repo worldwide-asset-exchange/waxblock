@@ -1,4 +1,9 @@
-import { createSearchParams, Link, useLocation } from "react-router";
+import {
+  createSearchParams,
+  Link,
+  useLocation,
+  useNavigate,
+} from "react-router";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
@@ -6,7 +11,6 @@ import { WalletContext } from "../../app/contexts/wallet-context";
 import Search from "./search";
 import ManageAccounts from "./manage-accounts";
 import config from "../../app/config";
-import { createBrowserHistory } from "history";
 import NetworkSelector from "./network-selector";
 
 type HeaderMenuProps = {
@@ -124,7 +128,7 @@ const HeaderMenu = ({
 
 const Header = () => {
   const wallet = useContext(WalletContext);
-  const history = createBrowserHistory();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
@@ -159,14 +163,26 @@ const Header = () => {
     };
   }, [closeMobileMenu]);
 
-  //Query params on navigate only for localnet
+  const globalQueryParams = wallet?.globalQueryParams;
   useEffect(() => {
-    if (!wallet || config.network_type !== "localnet") return;
+    if (config.network_type !== "localnet" || !globalQueryParams) return;
 
-    history.replace({
-      search: `?${createSearchParams(wallet.globalQueryParams).toString()}`,
-    });
-  }, [history, location, wallet]);
+    const params = createSearchParams(location.search);
+    const previousSearch = params.toString();
+    for (const [key, value] of Object.entries(globalQueryParams)) {
+      params.set(key, value);
+    }
+    if (params.toString() === previousSearch) return;
+
+    void navigate(
+      {
+        pathname: location.pathname,
+        search: params.toString(),
+        hash: location.hash,
+      },
+      { replace: true, state: location.state },
+    );
+  }, [globalQueryParams, location, navigate]);
 
   if (!wallet) return null;
   const { session, multisig } = wallet;

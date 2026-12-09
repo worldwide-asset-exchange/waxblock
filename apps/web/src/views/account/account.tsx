@@ -1,4 +1,5 @@
-import { useContext, useEffect } from "react";
+import { lazy, useContext, useEffect } from "react";
+import ChartBoundary from "../../app/components/chart-boundary";
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -7,8 +8,6 @@ import NftAssets from "./components/nft-assets";
 import Transactions from "./components/transactions";
 import { calculateBreakDown } from "../../app/utilities/account";
 import { Helmet } from "react-helmet-async";
-import { createBrowserHistory } from "history";
-import ResourceUtilization from "./components/resource-utilization";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import Tokens from "./components/tokens";
 import ContractActions from "./components/contract-actions";
@@ -24,19 +23,23 @@ import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { fromNow } from "../../app/utilities/date";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
 
+const ResourceUtilization = lazy(
+  () => import("./components/resource-utilization"),
+);
+
 const Account = () => {
   const params = useParams();
   const accountName = params.account?.toLowerCase();
   const location = useLocation();
-  const history = createBrowserHistory();
   const navigate = useNavigate();
   const activeTab = getAccountTabFromHash(location.hash);
   const wallet = useContext(WalletContext);
-  const { session, tokenPrice } = wallet;
+  const { session, tokenPrice, restoringSession, showWalletConnectModal } =
+    wallet;
 
   useEffect(() => {
-    if (!accountName && !session) {
-      wallet.showWalletConnectModal();
+    if (!accountName && !session && !restoringSession) {
+      void showWalletConnectModal();
     } else if (!accountName && session) {
       navigate(`/account/${session.actor.toString()}`);
     } else if (params.account && params.account !== accountName) {
@@ -44,7 +47,16 @@ const Account = () => {
         replace: true,
       });
     }
-  }, [accountName, params.account, session, navigate, wallet, location]);
+  }, [
+    accountName,
+    params.account,
+    session,
+    navigate,
+    restoringSession,
+    showWalletConnectModal,
+    location.search,
+    location.hash,
+  ]);
 
   const { error, data: account } = useQuery({
     queryKey: [`account`, accountName],
@@ -113,7 +125,11 @@ const Account = () => {
     return (
       <>
         <div className="cont_sec acc_sec">
-          <p>Please login to view account.</p>
+          {restoringSession ? (
+            <p role="status">Restoring wallet session…</p>
+          ) : (
+            <p>Please login to view account.</p>
+          )}
         </div>
       </>
     );
@@ -265,11 +281,17 @@ const Account = () => {
                   </li>
                 </ul>
               </div>
-              {account ? (
-                <ResourceUtilization account={account} />
-              ) : (
-                <Skeleton />
-              )}
+              <ChartBoundary
+                loading={
+                  <Skeleton containerClassName="util_chart" height={150} />
+                }
+              >
+                {account ? (
+                  <ResourceUtilization account={account} />
+                ) : (
+                  <Skeleton />
+                )}
+              </ChartBoundary>
             </div>
           </div>
         </div>
@@ -283,68 +305,63 @@ const Account = () => {
       <div className="cont_sec tab_sec">
         <h2>Recent Activity</h2>
         <ul className="tabbbing">
-          <li
-            className={`${activeTab === "transactions" ? "active" : ""}`}
-            onClick={() => history.push({ hash: "transactions" })}
-          >
-            <a href="#transactions">Transactions</a>
+          <li className={`${activeTab === "transactions" ? "active" : ""}`}>
+            <Link to={{ search: location.search, hash: "#transactions" }}>
+              Transactions
+            </Link>
           </li>
           {config.network_type === "mainnet" ||
           config.network_type === "testnet" ? (
-            <li
-              className={`${activeTab === "nft-assets" ? "active" : ""}`}
-              onClick={() => history.push({ hash: "nft-assets" })}
-            >
-              <a href="#nft-assets">NFT Assets</a>
+            <li className={`${activeTab === "nft-assets" ? "active" : ""}`}>
+              <Link to={{ search: location.search, hash: "#nft-assets" }}>
+                NFT Assets
+              </Link>
             </li>
           ) : null}
-          <li
-            className={`${activeTab === "tokens" ? "active" : ""}`}
-            onClick={() => history.push({ hash: "tokens" })}
-          >
-            <a href="#tokens">Tokens</a>
+          <li className={`${activeTab === "tokens" ? "active" : ""}`}>
+            <Link to={{ search: location.search, hash: "#tokens" }}>
+              Tokens
+            </Link>
           </li>
-          <li
-            className={`${activeTab === "votes" ? "active" : ""}`}
-            onClick={() => history.push({ hash: "votes" })}
-          >
-            <a href="#votes">Votes</a>
+          <li className={`${activeTab === "votes" ? "active" : ""}`}>
+            <Link to={{ search: location.search, hash: "#votes" }}>Votes</Link>
           </li>
-          <li
-            className={`${activeTab === "keys" ? "active" : ""}`}
-            onClick={() => history.push({ hash: "keys" })}
-          >
-            <a href="#keys">Keys</a>
+          <li className={`${activeTab === "keys" ? "active" : ""}`}>
+            <Link to={{ search: location.search, hash: "#keys" }}>Keys</Link>
           </li>
-          <li
-            className={`${activeTab === "staked" ? "active" : ""}`}
-            onClick={() => history.push({ hash: "staked-from" })}
-          >
-            <a href="#staked-to">Staked</a>
+          <li className={`${activeTab === "staked" ? "active" : ""}`}>
+            <Link to={{ search: location.search, hash: "#staked-from" }}>
+              Staked
+            </Link>
           </li>
 
           {accountAbi && accountAbi.abi ? (
             <>
               <li
                 className={`${activeTab === "contract-tables" ? "active" : ""}`}
-                onClick={() => history.push({ hash: "contract-tables" })}
               >
-                <a href="#contract-tables">Contract Tables</a>
+                <Link
+                  to={{ search: location.search, hash: "#contract-tables" }}
+                >
+                  Contract Tables
+                </Link>
               </li>
               <li
                 className={`${
                   activeTab === "contract-actions" ? "active" : ""
                 }`}
-                onClick={() => history.push({ hash: "contract-actions" })}
               >
-                <a href="#contract-actions">Contract Actions</a>
+                <Link
+                  to={{ search: location.search, hash: "#contract-actions" }}
+                >
+                  Contract Actions
+                </Link>
               </li>
 
-              <li
-                className={`${activeTab === "contract-abi" ? "active" : ""}`}
-                onClick={() => history.push({ hash: "contract-abi" })}
-              >
-                <a href="#contract-abi">Contract ABI</a>
+              <li className={`${activeTab === "contract-abi" ? "active" : ""}`}>
+                <Link to={{ search: location.search, hash: "#contract-abi" }}>
+                  Contract ABI
+                </Link>
               </li>
             </>
           ) : null}

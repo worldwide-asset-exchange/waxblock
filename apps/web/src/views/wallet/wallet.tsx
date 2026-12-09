@@ -117,7 +117,7 @@ const WalletNavList = ({
 
 const Wallet = () => {
   const wallet = useContext(WalletContext);
-  const { session } = wallet;
+  const { session, restoringSession } = wallet;
   const mobileNavRef = useRef<HTMLDialogElement>(null);
 
   const location = useLocation();
@@ -132,18 +132,24 @@ const Wallet = () => {
     visibleNavItems[0];
   const closeMobileNav = () => mobileNavRef.current?.close();
 
-  if (!session) {
+  if (!session || restoringSession) {
     return (
       <div className="mid_sec">
         <div className="form_sec full">
           <div className="form_box active">
             <h2>Wallet</h2>
-            <p>Please login to view your wallet.</p>
-            <input
-              type="button"
-              value="Login"
-              onClick={() => wallet.showWalletConnectModal()}
-            />
+            {restoringSession ? (
+              <p role="status">Restoring wallet session…</p>
+            ) : (
+              <>
+                <p>Please login to view your wallet.</p>
+                <input
+                  type="button"
+                  value="Login"
+                  onClick={() => wallet.showWalletConnectModal()}
+                />
+              </>
+            )}
           </div>
         </div>
       </div>

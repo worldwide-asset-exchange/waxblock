@@ -1,5 +1,4 @@
-import { useLocation } from "react-router";
-import { createBrowserHistory } from "history";
+import { Link, useLocation } from "react-router";
 import Producers from "./producers";
 import Transactions from "./transactions";
 import Proxies from "./proxies";
@@ -10,9 +9,8 @@ import config from "../../../../app/config";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
 
 const RecentActivity = ({ chainInfo }) => {
-  const location = useLocation();
-  const history = createBrowserHistory();
-  const activeTab = getHomeTabFromHash(location.hash);
+  const { hash, search } = useLocation();
+  const activeTab = getHomeTabFromHash(hash);
 
   return (
     <>
@@ -20,62 +18,32 @@ const RecentActivity = ({ chainInfo }) => {
         <h2>Recent Activity</h2>
         <ul className="tabbbing">
           <li className={`${activeTab === "producers" ? "active" : ""}`}>
-            <a
-              href="#producers"
-              onClick={() => history.push({ hash: "producers" })}
-            >
-              Guilds
-            </a>
+            <Link to={{ search, hash: "#producers" }}>Guilds</Link>
           </li>
           {config.network_type === "mainnet" ||
           config.network_type === "testnet" ? (
             <li className={`${activeTab === "transactions" ? "active" : ""}`}>
-              <a
-                href="#transactions"
-                onClick={() => history.push({ hash: "transactions" })}
-              >
-                Transactions
-              </a>
+              <Link to={{ search, hash: "#transactions" }}>Transactions</Link>
             </li>
           ) : null}
           {config.network_type === "mainnet" ? (
             <li className={`${activeTab === "proxies" ? "active" : ""}`}>
-              <a
-                href="#proxies"
-                onClick={() => history.push({ hash: "proxies" })}
-              >
-                Proxies
-              </a>
+              <Link to={{ search, hash: "#proxies" }}>Proxies</Link>
             </li>
           ) : null}
 
           {config.network_type === "mainnet" ||
           config.network_type === "testnet" ? (
             <li className={`${activeTab === "richlist" ? "active" : ""}`}>
-              <a
-                href="#richlist"
-                onClick={() => history.push({ hash: "richlist" })}
-              >
-                Rich List
-              </a>
+              <Link to={{ search, hash: "#richlist" }}>Rich List</Link>
             </li>
           ) : null}
 
           <li className={`${activeTab === "namebids" ? "active" : ""}`}>
-            <a
-              href="#namebids"
-              onClick={() => history.push({ hash: "namebids" })}
-            >
-              Name Bids
-            </a>
+            <Link to={{ search, hash: "#namebids" }}>Name Bids</Link>
           </li>
           <li className={`${activeTab === "multisigs" ? "active" : ""}`}>
-            <a
-              href="#multisigs"
-              onClick={() => history.push({ hash: "multisigs" })}
-            >
-              Multisigs
-            </a>
+            <Link to={{ search, hash: "#multisigs" }}>Multisigs</Link>
           </li>
         </ul>
         <div

@@ -1,13 +1,12 @@
-import { useMemo } from "react";
+import { lazy, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import Icon from "../../../../app/components/ui/Icon";
 import ApiManager from "../../../../app/services/apiManager";
-
-import Highcharts from "../../../../app/utilities/highcharts";
-import { HighchartsReact } from "highcharts-react-official";
-import "highcharts/highcharts-3d";
+import ChartBoundary from "../../../../app/components/chart-boundary";
 import Skeleton from "react-loading-skeleton";
+
+const TopHoldersChart = lazy(() => import("./top-holders-chart"));
 
 const TopHolders = ({ token, supply }) => {
   const params = useParams();
@@ -48,89 +47,13 @@ const TopHolders = ({ token, supply }) => {
     return data;
   }, [token, topHolders, supply]);
 
-  const options = {
-    chart: {
-      type: "pie",
-      options3d: {
-        enabled: true,
-        alpha: 45,
-      },
-      styledMode: false,
-      allowPointSelect: true,
-      height: 350,
-      backgroundColor: "transparent",
-    },
-    title: {
-      text: "",
-    },
-    accessibility: {
-      description:
-        "Three-dimensional pie chart showing the distribution of token holdings among the top holders.",
-    },
-    subtitle: {
-      text: "",
-    },
-    exporting: false,
-    credits: {
-      enabled: false,
-    },
-    tooltip: {
-      hideDelay: 3000,
-      useHTML: true,
-      followPointer: false,
-      style: {
-        padding: 0,
-        pointerEvents: "auto",
-      },
-      formatter: function () {
-        let ret =
-          '<a href="/account/' +
-          this.point.name +
-          '" style="color:inherit"><b>' +
-          this.point.name +
-          "</b></a><br>";
-        ret +=
-          '<span style="color:' +
-          this.point.color +
-          '">\u25CF</span> ' +
-          this.series.name +
-          ": ";
-        ret += "<b>" + Highcharts.numberFormat(this.point.y, 2) + "</b>";
-        return ret;
-      },
-    },
-    plotOptions: {
-      pie: {
-        innerSize: 110,
-        depth: 50,
-        allowPointSelect: true,
-        cursor: "pointer",
-        size: "100%",
-        dataLabels: {
-          enabled: true,
-          format: "<b>{point.name}</b>: {point.y:,.2f} %",
-          style: {
-            color:
-              (Highcharts.theme as { contrastTextColor?: string } | undefined)
-                ?.contrastTextColor ?? "black",
-          },
-        },
-      },
-    },
-    series: [
-      {
-        colorByPoint: true,
-        name: "Tokens",
-        data: seriesData,
-      },
-    ],
-  };
-
   return (
     <>
       <div className="top_holders">
         {token && topHolders && supply ? (
-          <HighchartsReact highcharts={Highcharts} options={options} />
+          <ChartBoundary loading={<Skeleton height={350} />}>
+            <TopHoldersChart holders={seriesData} />
+          </ChartBoundary>
         ) : token ? (
           <Skeleton height={350} />
         ) : (

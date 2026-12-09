@@ -1,10 +1,13 @@
-import { useContext } from "react";
+import { lazy, useContext } from "react";
+import ChartBoundary from "../../../app/components/chart-boundary";
+import Skeleton from "react-loading-skeleton";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { calculateBreakDown } from "../../../app/utilities/account";
 import { currencyFormat, tokenFormat } from "../../../app/utilities/format";
-import ResourceUtilization from "./resource-utilization";
 import { formatTimestamp } from "../../../app/utilities/date";
 import config from "../../../app/config";
+
+const ResourceUtilization = lazy(() => import("./resource-utilization"));
 
 const AccountSummary = () => {
   const wallet = useContext(WalletContext);
@@ -89,7 +92,13 @@ const AccountSummary = () => {
                   </ul>
                 </div>
               </div>
-              <ResourceUtilization account={account} />
+              <ChartBoundary
+                loading={
+                  <Skeleton containerClassName="util_chart" height={150} />
+                }
+              >
+                <ResourceUtilization account={account} />
+              </ChartBoundary>
             </div>
           </div>
         </div>

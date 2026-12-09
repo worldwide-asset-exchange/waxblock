@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "open sans",
+        "createdAt": "2026-12-09T21:30:02.069Z",
+        "reason": "Codex: Both gauge tooltips already use Open Sans in HEAD and match the font loaded by the shared WaxBlock stylesheet."
+      }
+    ]
+  }
+}

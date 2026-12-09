@@ -1,8 +1,8 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { Link } from "react-router";
 import JdenticonModule from "react-jdenticon";
-import { SerializedSession } from "@wharfkit/session";
+import type { SerializedSession } from "@wharfkit/session";
 import config from "../../app/config";
 import Switch from "../../app/components/ui/Switch";
 import Icon from "../../app/components/ui/Icon";
@@ -14,23 +14,29 @@ const Jdenticon =
 
 const ManageAccounts = () => {
   const wallet = useContext(WalletContext);
-  const { session, multisig, setMultisig, removeUser } = wallet;
+  const {
+    session,
+    sessionKit,
+    restoringSession,
+    multisig,
+    setMultisig,
+    removeUser,
+  } = wallet;
 
   const [sessions, setSessions] = useState<SerializedSession[]>([]);
 
-  const loadSessions = () => {
-    const sessionKit = wallet.sessionKitRef.current;
-    if (sessionKit) {
-      sessionKit.getSessions().then(setSessions);
-    }
-  };
+  const loadSessions = useCallback(() => {
+    void sessionKit
+      ?.getSessions()
+      .then(setSessions)
+      .catch((error) =>
+        console.error("Could not load saved wallet accounts:", error),
+      );
+  }, [sessionKit]);
 
   useEffect(() => {
-    const sessionKit = wallet.sessionKitRef.current;
-    if (sessionKit) {
-      sessionKit.getSessions().then(setSessions);
-    }
-  }, [session, wallet.sessionKitRef]);
+    loadSessions();
+  }, [session, loadSessions]);
 
   const [searchUser, setSearchUser] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -84,8 +90,10 @@ const ManageAccounts = () => {
           <a
             href="#"
             className="explore login"
+            aria-disabled={restoringSession || undefined}
             onClick={(e) => {
               e.preventDefault();
+              if (restoringSession) return;
               if (sessions.length) {
                 setMenuOpen((open) => !open);
               } else {
@@ -93,7 +101,7 @@ const ManageAccounts = () => {
               }
             }}
           >
-            Login
+            {restoringSession ? "Restoring wallet…" : "Login"}
           </a>
         )}
         {/* <a href="#" className="logout">Logout</a>   */}
@@ -170,7 +178,7 @@ const ManageAccounts = () => {
             />
           </div>
           <ul className="user_chain_row">
-            {wallet.sessionKitRef.current?.walletPlugins.map((plugin) => (
+            {sessionKit?.walletPlugins.map((plugin) => (
               <li key={plugin.id}>
                 <span className="chain_cnt">
                   {
@@ -212,10 +220,9 @@ const ManageAccounts = () => {
                   session.actor.toString().includes(searchUser),
                 )
                 .map((session: SerializedSession, index: number) => {
-                  const walletPlugin =
-                    wallet.sessionKitRef.current?.walletPlugins.find(
-                      (plugin) => plugin.id === session.walletPlugin.id,
-                    );
+                  const walletPlugin = sessionKit?.walletPlugins.find(
+                    (plugin) => plugin.id === session.walletPlugin.id,
+                  );
 
                   const walletIcon =
                     walletPlugin?.metadata.logo?.light ||

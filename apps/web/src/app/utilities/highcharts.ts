@@ -1,4 +1,5 @@
-import Highcharts from "highcharts";
-import "highcharts/modules/accessibility";
+import { Chart, Highcharts } from "@highcharts/react";
+import "highcharts/es-modules/masters/modules/accessibility.src.js";
 
-export default Highcharts;
+export { Chart, Highcharts };
+export type { ChartOptions, HighchartsReactRefObject } from "@highcharts/react";

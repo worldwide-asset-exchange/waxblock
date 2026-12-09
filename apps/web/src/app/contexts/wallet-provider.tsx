@@ -14,11 +14,7 @@ import {
 import { ensureHealthyEndpoint } from "../services/endpointHealth";
 import { fetchWalletRpc } from "../services/wallet-rpc";
 import { useLocation, useNavigate } from "react-router";
-import { SessionKit, Session, SerializedSession } from "@wharfkit/session";
-import { WebUI } from "@wharfkit/web-ui";
-import { WalletPluginCloudWallet } from "@wharfkit/wallet-plugin-cloudwallet";
-import { WalletPluginAnchor } from "@wharfkit/wallet-plugin-anchor";
-import { WalletPluginCleos } from "@wharfkit/wallet-plugin-cleos";
+import type { SessionKit, Session, SerializedSession } from "@wharfkit/session";
 import type {
   ChainAction,
   RammarketTableResponse,
@@ -42,57 +38,90 @@ const applyEndpointsToConfig = (endpoints: NetworkEndpoints) => {
   config.endpoints.nfts.atomicassets = endpoints.atomicEndpoint;
 };
 
+const applyRpcEndpoint = (
+  rpcEndpoint: string,
+  activeSession: Session | null,
+  kit?: SessionKit,
+) => {
+  if (config.network_type === "localnet" || !rpcEndpoint) return;
+
+  kit?.setEndpoint(getChainId(), rpcEndpoint);
+  activeSession?.setEndpoint(rpcEndpoint);
+};
+
 const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const [refresh, setRefresh] = useState(null);
   const [session, setSession] = useState<Session | null>(null);
 
-  // WharfKit SessionKit instance
+  const [sessionKit, setSessionKit] = useState<SessionKit | null>(null);
+  const [walletLoadFailed, setWalletLoadFailed] = useState(false);
   const sessionKitRef = useRef<SessionKit | null>(null);
-
-  // Initialize SessionKit
-  const initSessionKit = useCallback((endpoint?: string) => {
-    if (sessionKitRef.current) {
-      return sessionKitRef.current;
-    }
-
+  const [restoringSession, setRestoringSession] = useState(() => {
     try {
-      const chainId = getChainId();
-      const chainUrl =
-        endpoint || config.endpoints.default || "https://wax.greymass.com";
-
+      // The default WharfKit BrowserLocalStorage adapter stores the account list here.
+      const storedSessions = localStorage.getItem("wharf--sessions");
+      return Boolean(storedSessions && storedSessions !== "[]");
+    } catch {
+      return false;
+    }
+  });
+  const sessionKitPromise = useRef<Promise<SessionKit> | null>(null);
+  const restorePromise = useRef<Promise<Session | void> | null>(null);
+  const loginPromise = useRef<Promise<void> | null>(null);
+  const sessionVersion = useRef(0);
+  const initSessionKit = useCallback(() => {
+    sessionKitPromise.current ??= (async () => {
+      const [{ SessionKit }, { WebUI }, cloudWallet, anchor, cleos] =
+        await Promise.all([
+          import("@wharfkit/session"),
+          import("@wharfkit/web-ui"),
+          config.wallets.includes("cloudwallet")
+            ? import("@wharfkit/wallet-plugin-cloudwallet")
+            : null,
+          config.wallets.includes("anchor")
+            ? import("@wharfkit/wallet-plugin-anchor")
+            : null,
+          config.wallets.includes("cleos")
+            ? import("@wharfkit/wallet-plugin-cleos")
+            : null,
+        ]);
       const chain = {
-        id: chainId,
-        url: chainUrl,
+        id: getChainId(),
+        url: config.endpoints.default || "https://wax.greymass.com",
       };
 
       const walletPlugins = [];
-
-      if (config.wallets.includes("cloudwallet")) {
-        walletPlugins.push(new WalletPluginCloudWallet());
+      if (cloudWallet) {
+        walletPlugins.push(new cloudWallet.WalletPluginCloudWallet());
       }
-      if (config.wallets.includes("anchor")) {
-        walletPlugins.push(new WalletPluginAnchor());
+      if (anchor) {
+        walletPlugins.push(new anchor.WalletPluginAnchor());
       }
-      if (config.wallets.includes("cleos")) {
-        walletPlugins.push(new WalletPluginCleos());
+      if (cleos) {
+        walletPlugins.push(new cleos.WalletPluginCleos());
       }
 
       const appName = config.app_name || "waxblock.io";
-      sessionKitRef.current = new SessionKit(
+      const kit = new SessionKit(
         {
           appName,
           chains: [chain],
           ui: new WebUI({ appName }),
-          walletPlugins: walletPlugins,
+          walletPlugins,
         },
         { fetch: fetchWalletRpc },
       );
 
-      return sessionKitRef.current;
-    } catch (error) {
-      console.error("WharfKit init error:", error);
+      sessionKitRef.current = kit;
+      setWalletLoadFailed(false);
+      setSessionKit(kit);
+      return kit;
+    })().catch((error) => {
+      sessionKitPromise.current = null;
+      setWalletLoadFailed(true);
       throw error;
-    }
+    });
+    return sessionKitPromise.current;
   }, []);
 
   const [walletAccount, setWalletAccount] = useState({
@@ -122,21 +151,6 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       applyEndpointsToConfig(endpoints);
       return endpoints;
     },
-  );
-
-  const applyRpcEndpoint = useCallback(
-    (rpcEndpoint: string, activeSession: Session | null) => {
-      if (config.network_type === "localnet" || !rpcEndpoint) return;
-
-      const chainId = getChainId();
-
-      if (sessionKitRef.current) {
-        sessionKitRef.current.setEndpoint(chainId, rpcEndpoint);
-      }
-
-      activeSession?.setEndpoint(rpcEndpoint);
-    },
-    [],
   );
 
   const loadWalletAccount = useCallback((activeSession: Session) => {
@@ -198,24 +212,29 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const activateSession = useCallback(
     (newSession: Session | null | undefined) => {
+      sessionVersion.current++;
       const activeSession = newSession ?? null;
       setSession(activeSession);
 
       if (!activeSession) return;
 
-      applyRpcEndpoint(networkEndpoints.rpcEndpoint, activeSession);
+      applyRpcEndpoint(
+        config.endpoints.default,
+        activeSession,
+        sessionKitRef.current,
+      );
       loadWalletAccount(activeSession);
     },
-    [applyRpcEndpoint, loadWalletAccount, networkEndpoints.rpcEndpoint],
+    [loadWalletAccount],
   );
 
   const setNetworkEndpoints = useCallback(
     (endpoints: NetworkEndpoints) => {
       applyEndpointsToConfig(endpoints);
       _setNetworkEndpoints(endpoints);
-      applyRpcEndpoint(endpoints.rpcEndpoint, session);
+      applyRpcEndpoint(endpoints.rpcEndpoint, session, sessionKitRef.current);
     },
-    [applyRpcEndpoint, session],
+    [session],
   );
 
   const navigate = useNavigate();
@@ -247,39 +266,57 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, []);
 
-  const hasRestoredSessionRef = useRef(false);
+  const restoreSessionOnMount = useRef(restoringSession);
 
-  useEffect(() => {
-    if (hasRestoredSessionRef.current) return;
+  const restoreSavedSession = useCallback(() => {
+    if (!restoreSessionOnMount.current) return restorePromise.current;
+    restoreSessionOnMount.current = false;
 
-    const sessionKit = initSessionKit();
-    if (!sessionKit) return;
-
-    hasRestoredSessionRef.current = true;
-
-    sessionKit
-      .getSessions()
-      .then((sessions) => {
+    const version = sessionVersion.current;
+    restorePromise.current = initSessionKit()
+      .then(async (kit) => {
+        const sessions = await kit.getSessions();
         const saved = sessions.find(
           (entry) => entry.default && String(entry.chain) === getChainId(),
         );
-        return saved ? sessionKit.restore(saved) : undefined;
-      })
-      .then((restored) => {
-        if (restored) {
-          activateSession(restored);
+        if (saved && version === sessionVersion.current) {
+          return kit.restore(saved);
         }
       })
-      .catch((error) => console.error("WharfKit restore error:", error));
+      .then((restored) => {
+        if (restored && version === sessionVersion.current) {
+          activateSession(restored);
+          return restored;
+        }
+      })
+      .catch((error) => console.error("WharfKit restore error:", error))
+      .finally(() => {
+        restorePromise.current = null;
+        setRestoringSession(false);
+      });
+    return restorePromise.current;
   }, [initSessionKit, activateSession]);
 
-  const login = async () => {
-    const sessionKit = initSessionKit();
-    if (!sessionKit) return;
+  useEffect(() => {
+    void restoreSavedSession();
+  }, [restoreSavedSession]);
 
-    const { session } = await sessionKit.login();
-    activateSession(session);
-  };
+  const login = useCallback(
+    (autoConnect = false) => {
+      loginPromise.current ??= (async () => {
+        if (await restoreSavedSession()) return;
+
+        const kit = await initSessionKit();
+        const restored = autoConnect ? await kit.restore() : undefined;
+        const activeSession = restored ?? (await kit.login()).session;
+        if (activeSession) activateSession(activeSession);
+      })().finally(() => {
+        loginPromise.current = null;
+      });
+      return loginPromise.current;
+    },
+    [activateSession, initSessionKit, restoreSavedSession],
+  );
 
   const resetWalletAccount = () => {
     setWalletAccount({
@@ -302,8 +339,6 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     // Clear session and localStorage
     if (session) {
       try {
-        // Optionally clear the session from SessionKit
-        const sessionKit = sessionKitRef.current;
         if (sessionKit) {
           await sessionKit.logout();
         }
@@ -316,17 +351,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const switchUser = async (selected: SerializedSession) => {
-    const sessionKit = initSessionKit();
-    if (!sessionKit) return;
-
+    await restoreSavedSession();
+    const sessionKit = await initSessionKit();
     const response = await sessionKit.restore(selected);
     activateSession(response);
   };
 
   const removeUser = async (selected: SerializedSession) => {
-    const sessionKit = initSessionKit();
-    if (!sessionKit) return;
-
+    await restoreSavedSession();
+    const sessionKit = await initSessionKit();
     const current = session;
     const restored = await sessionKit.restore(selected);
     await sessionKit.logout(restored);
@@ -345,46 +378,22 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const showWalletConnectModal = useCallback(async () => {
     try {
-      const sessionKit = initSessionKit();
-      if (!sessionKit) return;
-
-      const { session } = await sessionKit.login();
-      if (!session) return;
-
-      activateSession(session);
+      await login();
     } catch (error) {
       // User cancelled or error occurred - WharfKit handles its own UI
       console.error("Login cancelled or failed:", error);
     }
-  }, [activateSession, initSessionKit]);
+  }, [login]);
 
   const connectWallet = useCallback(
     async (provider: string, autoConnect = false) => {
       try {
-        const sessionKit = initSessionKit();
-        if (!sessionKit) return;
-
-        let session: Session | null = null;
-
-        if (autoConnect) {
-          session = await sessionKit.restore();
-        }
-
-        if (!session) {
-          const { session: newSession } = await sessionKit.login();
-          session = newSession;
-        }
-
-        if (!session) {
-          return;
-        }
-
-        activateSession(session);
+        await login(autoConnect);
       } catch (error) {
         console.error("Connect wallet error:", error);
       }
     },
-    [initSessionKit, activateSession],
+    [login],
   );
 
   const transactionSuccess = useCallback(
@@ -585,7 +594,9 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     : 0;
 
   const wallet = {
-    sessionKitRef: sessionKitRef,
+    sessionKit,
+    restoringSession,
+    walletLoadFailed,
     refresh: refresh,
     session: session,
     walletAccount: walletAccount,
