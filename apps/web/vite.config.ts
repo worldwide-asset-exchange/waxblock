@@ -13,6 +13,8 @@ export default defineConfig({
     react(),
   ],
   optimizeDeps: {
+    // Preserve Highcharts' ESM series registration order in the dev server.
+    exclude: ["highcharts"],
     needsInterop: ["react-jdenticon"],
   },
   test: {
