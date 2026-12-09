@@ -11,14 +11,19 @@ const pretty = prettyLogs
     })
   : undefined;
 
-const destination = pretty
-  ? pretty.default({ sync: true })
-  : pino.multistream(
-      [
-        { level: "warn", stream: pino.destination({ dest: 1, sync: true }) },
-        { level: "error", stream: pino.destination({ dest: 2, sync: true }) },
-      ],
-      { dedupe: true },
-    );
+const streams = [
+  { level: "warn", fd: 1 },
+  { level: "error", fd: 2 },
+] as const;
+
+const destination = pino.multistream(
+  streams.map(({ level, fd }) => ({
+    level,
+    stream: pretty
+      ? pretty.default({ destination: fd, sync: true })
+      : pino.destination({ dest: fd, sync: true }),
+  })),
+  { dedupe: true },
+);
 
 export default pino({ level: "warn" }, destination);
