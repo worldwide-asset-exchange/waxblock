@@ -1,10 +1,10 @@
 import React, {
-  createContext,
   useCallback,
   useEffect,
   useState,
   useRef,
 } from "react";
+import { WalletContext, type WalletContextType } from "./wallet-context";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { useQuery } from "@tanstack/react-query";
 import FetchManager from "../services/fetchManager";
@@ -26,40 +26,10 @@ import { WalletPluginWombat } from "@wharfkit/wallet-plugin-wombat";
 import { WalletPluginCleos } from "@wharfkit/wallet-plugin-cleos";
 import type {
   ChainAction,
-  MultisigState,
   RammarketTableResponse,
   TableRowsResponse,
-  TransactionAlert,
   WalletAccount,
-  WalletTransaction,
 } from "../types/blockchain";
-
-interface WalletContextType {
-  sessionKitRef: React.RefObject<SessionKit | null>;
-  session: Session | null;
-  walletAccount: WalletAccount;
-  transactionAlert: TransactionAlert;
-  setTransactionAlert: (value: TransactionAlert) => void;
-  tokenPrice: number | null;
-  multisig: MultisigState;
-  setMultisig: (value: MultisigState | ((prev: MultisigState) => MultisigState)) => void;
-  globalQueryParams: Record<string, string>;
-  setGlobalQueryParams: (value: Record<string, string>) => void;
-  removeUser: (user: SerializedSession) => Promise<void>;
-  rammarket: RammarketTableResponse | null;
-  ramPrice: number;
-  submitTransaction: (transaction: WalletTransaction) => void;
-  refresh: string | null;
-  login: () => void;
-  logout: () => void;
-  switchUser: (user: SerializedSession) => Promise<void>;
-  showWalletConnectModal: () => Promise<void>;
-  connectWallet: (provider: string, autoConnect?: boolean) => Promise<void>;
-  networkEndpoints: NetworkEndpoints;
-  setNetworkEndpoints: (endpoints: NetworkEndpoints) => void;
-}
-
-const WalletContext = createContext<WalletContextType | null>(null);
 
 const getChainId = () => {
   return (
@@ -639,4 +609,4 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export { WalletContext, WalletContextProvider };
+export { WalletContextProvider };

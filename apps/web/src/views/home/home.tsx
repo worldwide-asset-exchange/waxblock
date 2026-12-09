@@ -3,10 +3,8 @@ import { useContext, useEffect, useState } from "react";
 import Explorer from "./components/explorer";
 import LatestActivity from "./components/latest-activity";
 import RecentActivity from "./components/recent-activity";
-import {
-  SocketContext,
-  SocketContextProvider,
-} from "../../app/contexts/socket-context";
+import { SocketContext } from "../../app/contexts/socket-context";
+import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import config from "../../app/config";
 

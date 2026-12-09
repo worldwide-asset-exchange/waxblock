@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { SkeletonTheme } from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
-import { WalletContextProvider } from "./app/contexts/wallet-context";
+import { WalletContextProvider } from "./app/contexts/wallet-provider";
 
 const queryClient = new QueryClient({
   defaultOptions: {

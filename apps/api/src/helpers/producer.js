@@ -16,7 +16,7 @@ const getProducers = () => {
       json: true,
       limit: 100,
     };
-    let more = false;
+    let more;
     do {
       const producersResponse = await BlockchainApiManager.getTableRows(params).catch((err) => console.log('producers getTableRows error', err));
 
@@ -94,7 +94,7 @@ const getGuilds = (guildsContract) => {
       json: true,
       limit: 100,
     };
-    let more = false;
+    let more;
     do {
       const guildsResponse = await BlockchainApiManager.getTableRows(params).catch((err) => {
         console.log('guilds getTableRows error', err);
