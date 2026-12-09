@@ -21,7 +21,9 @@ describe("provider list parsing", () => {
 
   it("reads primaries and backups, trims, drops empty entries, trailing slashes and duplicates", () => {
     assert.deepEqual(
-      parseEndpoints(" https://a.example/ , https://b.example,,https://a.example ; https://c.example,https://b.example "),
+      parseEndpoints(
+        " https://a.example/ , https://b.example,,https://a.example ; https://c.example,https://b.example ",
+      ),
       {
         primaries: ["https://a.example", "https://b.example"],
         backups: ["https://c.example"],
@@ -100,9 +102,17 @@ describe("round robin", () => {
 
 describe("FetchManager with a provider list", () => {
   // Each fake provider answers with a scripted status/body and records what it received.
-  type Response = { hang: true } | { hang?: false; status: number; body?: unknown; headers?: Record<string, string> };
+  type Response =
+    | { hang: true }
+    | {
+        hang?: false;
+        status: number;
+        body?: unknown;
+        headers?: Record<string, string>;
+      };
   const servers: { server: http.Server; url: string; name: string }[] = [];
-  const hits: Record<string, { url?: string; ua?: string; body: string }[]> = {};
+  const hits: Record<string, { url?: string; ua?: string; body: string }[]> =
+    {};
   const behaviours: Partial<Record<string, Response>> = {};
   const url = (name: string) => {
     const provider = servers.find((server) => server.name === name);
@@ -111,18 +121,32 @@ describe("FetchManager with a provider list", () => {
   };
 
   const startServer = async (name: string) => {
-      const server = http.createServer((req, res) => {
-        let body = "";
-        req.on("data", (chunk) => (body += chunk));
-        req.on("end", () => {
-          (hits[name] = hits[name] || []).push({ url: req.url, ua: req.headers["user-agent"], body });
-          const behaviour = behaviours[name] || { status: 200, body: { from: name } };
-          if (behaviour.hang) return; // never answers: exercises the per-attempt timeout
-          res.writeHead(behaviour.status, { "Content-Type": "application/json", ...behaviour.headers });
-          res.end(typeof behaviour.body === "string" ? behaviour.body : JSON.stringify(behaviour.body));
+    const server = http.createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        (hits[name] = hits[name] || []).push({
+          url: req.url,
+          ua: req.headers["user-agent"],
+          body,
         });
+        const behaviour = behaviours[name] || {
+          status: 200,
+          body: { from: name },
+        };
+        if (behaviour.hang) return; // never answers: exercises the per-attempt timeout
+        res.writeHead(behaviour.status, {
+          "Content-Type": "application/json",
+          ...behaviour.headers,
+        });
+        res.end(
+          typeof behaviour.body === "string"
+            ? behaviour.body
+            : JSON.stringify(behaviour.body),
+        );
       });
-      servers.push({ server, name, url: await listen(server) });
+    });
+    servers.push({ server, name, url: await listen(server) });
   };
 
   beforeAll(async () => {
@@ -160,7 +184,10 @@ describe("FetchManager with a provider list", () => {
   }
 
   it("does not fail over on a 4xx answer", async () => {
-    behaviours.a = { status: 400, body: { code: 400, message: "Unknown Block" } };
+    behaviours.a = {
+      status: 400,
+      body: { code: 400, message: "Unknown Block" },
+    };
     const p = pool();
     await assert.rejects(getInfo(p), { message: "BadRequest" });
     assert.equal(hits.b, undefined);
@@ -172,9 +199,17 @@ describe("FetchManager with a provider list", () => {
     const p = pool(`${url("a")};${url("b")}`);
     const path = "/api/holdercount/wax/eosio.token/WAX";
 
-    assert.deepEqual(await FetchManager.get(p, { path, redirect: "error" }), { from: "b" });
-    assert.deepEqual(hits.a.map((hit) => hit.url), [path]);
-    assert.deepEqual(hits.b.map((hit) => hit.url), [path]);
+    assert.deepEqual(await FetchManager.get(p, { path, redirect: "error" }), {
+      from: "b",
+    });
+    assert.deepEqual(
+      hits.a.map((hit) => hit.url),
+      [path],
+    );
+    assert.deepEqual(
+      hits.b.map((hit) => hit.url),
+      [path],
+    );
     assert.equal(hits.c, undefined);
     assert.equal(p.isCoolingDown(url("a")), false);
   });
@@ -182,7 +217,11 @@ describe("FetchManager with a provider list", () => {
   it("does not fail over on a chain assertion error (HTTP 500 with an error code)", async () => {
     behaviours.a = {
       status: 500,
-      body: { code: 500, message: "Internal Service Error", error: { code: 3050003, name: "eosio_assert_message_exception" } },
+      body: {
+        code: 500,
+        message: "Internal Service Error",
+        error: { code: 3050003, name: "eosio_assert_message_exception" },
+      },
     };
     await assert.rejects(getInfo(pool()), { message: "Server" });
     assert.equal(hits.b, undefined);
@@ -223,7 +262,8 @@ describe("FetchManager with a provider list", () => {
   });
 
   it("rejects with the last error when every provider fails", async () => {
-    for (const name of ["a", "b", "c"]) behaviours[name] = { status: 502, body: {} };
+    for (const name of ["a", "b", "c"])
+      behaviours[name] = { status: 502, body: {} };
     await assert.rejects(getInfo(pool()), { message: "Unknown" });
     assert.equal(hits.a.length + hits.b.length + hits.c.length, 3);
   });
@@ -231,7 +271,10 @@ describe("FetchManager with a provider list", () => {
   it("never resends a transaction after a 5xx", async () => {
     behaviours.a = { status: 503, body: {} };
     await assert.rejects(
-      FetchManager.post(pool(), { path: "/v1/chain/send_transaction", data: {} }),
+      FetchManager.post(pool(), {
+        path: "/v1/chain/send_transaction",
+        data: {},
+      }),
       { message: "ServiceUnavailable" },
     );
     assert.equal(hits.b, undefined);
@@ -240,39 +283,57 @@ describe("FetchManager with a provider list", () => {
   it("never resends a transaction after a timeout", async () => {
     behaviours.a = { hang: true };
     await assert.rejects(
-      FetchManager.post(pool(), { path: "/v1/chain/push_transaction", data: {}, timeout: 200 }),
+      FetchManager.post(pool(), {
+        path: "/v1/chain/push_transaction",
+        data: {},
+        timeout: 200,
+      }),
       { message: "Timeout" },
     );
     assert.equal(hits.b, undefined);
   });
 
   it("resends a transaction after a connection error (request never delivered)", async () => {
-    const result = await FetchManager.post(pool(`http://127.0.0.1:1,${url("b")}`), {
-      path: "/v1/chain/send_transaction",
-      data: {},
-    });
+    const result = await FetchManager.post(
+      pool(`http://127.0.0.1:1,${url("b")}`),
+      {
+        path: "/v1/chain/send_transaction",
+        data: {},
+      },
+    );
     assert.deepEqual(result, { from: "b" });
   });
 
   it("keeps the single-URL string form as one attempt (back-compat)", async () => {
     behaviours.a = { status: 503, body: {} };
-    await assert.rejects(FetchManager.get(url("a"), { path: "/x" }), { message: "ServiceUnavailable" });
+    await assert.rejects(FetchManager.get(url("a"), { path: "/x" }), {
+      message: "ServiceUnavailable",
+    });
     assert.equal(hits.b, undefined);
     delete behaviours.a;
-    assert.deepEqual(await FetchManager.get(url("a"), { path: "/x", params: { q: "1" } }), { from: "a" });
+    assert.deepEqual(
+      await FetchManager.get(url("a"), { path: "/x", params: { q: "1" } }),
+      { from: "a" },
+    );
     assert.equal(hits.a[1].url, "/x?q=1");
   });
 
   it("asks the next provider, without a cooldown, when tryNextOn accepts the answer", async () => {
     behaviours.a = {
       status: 400,
-      body: { code: 400, message: "Unknown Block", error: { code: 3100002, name: "unknown_block_exception" } },
+      body: {
+        code: 400,
+        message: "Unknown Block",
+        error: { code: 3100002, name: "unknown_block_exception" },
+      },
     };
     const p = pool();
     const result = await FetchManager.post(p, {
       path: "/v1/chain/get_block",
       data: { block_num_or_id: 1 },
-      tryNextOn: (error) => error instanceof FetchManager.CustomError && error.data?.body?.error?.code === 3100002,
+      tryNextOn: (error) =>
+        error instanceof FetchManager.CustomError &&
+        error.data?.body?.error?.code === 3100002,
     });
     assert.deepEqual(result, { from: "b" });
     assert.equal(p.isCoolingDown(url("a")), false);

@@ -1,6 +1,14 @@
 import http from "node:http";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { close, listen } from "./http.js";
 import type ApiConfig from "../src/config/config.js";
 import type ApiApp from "../src/app.js";
@@ -31,7 +39,11 @@ describe("GET /api/v1/health", function () {
     ({ default: app } = await import("../src/app.js"));
   });
 
-  const populated = () => getCacheData.mockReturnValue({ producers: [{ owner: "a" }], tokens: [{ key: "t" }] });
+  const populated = () =>
+    getCacheData.mockReturnValue({
+      producers: [{ owner: "a" }],
+      tokens: [{ key: "t" }],
+    });
 
   it("returns 200 when the chain answers with a recent head block and caches are populated", async function () {
     config.endpoints.default = rpcUrl;

@@ -11,8 +11,7 @@ const ContractTables = ({ accountAbi }) => {
   const [tableParams, setTableParams] = useState(() => ({
     code: searchParams.get("code") || accountAbi.account_name,
     scope: searchParams.get("scope") || accountAbi.account_name,
-    table:
-      searchParams.get("table") || accountAbi.abi.tables[0]?.name,
+    table: searchParams.get("table") || accountAbi.abi.tables[0]?.name,
     lower_bound: searchParams.get("lower_bound") || "",
     upper_bound: searchParams.get("upper_bound") || "",
     limit: searchParams.get("limit") || 10,
@@ -24,7 +23,9 @@ const ContractTables = ({ accountAbi }) => {
     const table = accountAbi.abi.tables.find(
       (table) => table.name === tableParams.table,
     );
-    return table ?? (accountAbi.abi.tables[0] ? accountAbi.abi.tables[0] : null);
+    return (
+      table ?? (accountAbi.abi.tables[0] ? accountAbi.abi.tables[0] : null)
+    );
   }, [accountAbi, tableParams.table]);
 
   const loadTableRows = useCallback(

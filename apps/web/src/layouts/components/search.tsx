@@ -51,10 +51,7 @@ const Search = () => {
         const nextItems = res.rows.map((row) => ({ value: row.scope }));
         setItems(nextItems);
 
-        if (
-          keywords.indexOf("eosio.") === -1 &&
-          nextItems.length === 1
-        ) {
+        if (keywords.indexOf("eosio.") === -1 && nextItems.length === 1) {
           navigate(`account/${nextItems[0].value}`);
           setKeywords("");
           setSearchOpen(false);
@@ -100,22 +97,22 @@ const Search = () => {
       showDefaultItems
       panelClassName={`search_box ${searchOpen ? "active" : ""}`}
       modal={isMobileSearch}
-        open={isMobileSearch ? searchOpen : undefined}
-        onOpenChange={isMobileSearch ? handleSearchOpenChange : undefined}
-        showBackdrop={isMobileSearch}
-        triggerClassName="open_search"
-        closeClassName="close_search"
-        onClose={() => handleSearchOpenChange(false)}
-        onValueChange={setKeywords}
-        onFocus={() => isMobileSearch && handleSearchOpenChange(true)}
-        onBlur={() => {}}
-        onSelect={(item) => {
-          setKeywords(item.value);
-          navigate(`/account/${item.value}`);
-          setSearchOpen(false);
-        }}
-        onSubmit={submitSearch}
-      />
+      open={isMobileSearch ? searchOpen : undefined}
+      onOpenChange={isMobileSearch ? handleSearchOpenChange : undefined}
+      showBackdrop={isMobileSearch}
+      triggerClassName="open_search"
+      closeClassName="close_search"
+      onClose={() => handleSearchOpenChange(false)}
+      onValueChange={setKeywords}
+      onFocus={() => isMobileSearch && handleSearchOpenChange(true)}
+      onBlur={() => {}}
+      onSelect={(item) => {
+        setKeywords(item.value);
+        navigate(`/account/${item.value}`);
+        setSearchOpen(false);
+      }}
+      onSubmit={submitSearch}
+    />
   );
 };
 

@@ -16,7 +16,11 @@ export default async function () {
     // differ by a few blocks. Never let the head move backwards: the block feed would re-read
     // blocks it already processed.
     const previous = cacheData.chainInfo;
-    if (chainInfo && previous && Number(chainInfo.head_block_num) < Number(previous.head_block_num)) {
+    if (
+      chainInfo &&
+      previous &&
+      Number(chainInfo.head_block_num) < Number(previous.head_block_num)
+    ) {
       chainInfo = previous;
     }
     cacheData.chainInfo = chainInfo;
@@ -27,4 +31,4 @@ export default async function () {
       .catch((err) => logger.error({ err }, "chainInfo cacheData set error"));
     io.emit("chainInfo", chainInfo);
   } catch {}
-};
+}

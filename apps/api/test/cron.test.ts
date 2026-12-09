@@ -12,7 +12,9 @@ const { generateTokensRank, getState, setState } = vi.hoisted(() => ({
 }));
 
 vi.mock("../src/helpers/token.js", () => ({ default: { generateTokensRank } }));
-vi.mock("node-global-storage", () => ({ default: { get: getState, set: setState } }));
+vi.mock("node-global-storage", () => ({
+  default: { get: getState, set: setState },
+}));
 
 interface TokenFixture {
   symbol: string;
@@ -31,8 +33,18 @@ const jobs: CronFixture[] = [];
 // Exercise the actual startup and refresh callbacks without timers or network requests.
 vi.mock("cron", () => ({
   default: {
-    CronJob: function (schedule: string, onTick: () => unknown, _onComplete: unknown, start: boolean) {
-      const job = { schedule, onTick, start, fireOnTick: vi.fn(() => onTick()) };
+    CronJob: function (
+      schedule: string,
+      onTick: () => unknown,
+      _onComplete: unknown,
+      start: boolean,
+    ) {
+      const job = {
+        schedule,
+        onTick,
+        start,
+        fireOnTick: vi.fn(() => onTick()),
+      };
       jobs.push(job);
       return job;
     },
@@ -45,7 +57,10 @@ describe("API cron startup", () => {
   ];
   const cacheStorage = { setItem: vi.fn().mockResolvedValue(undefined) };
   const io = { emit: vi.fn() };
-  const getTransfersCount = vi.spyOn(blockchain, "getAtomicAssetsTransfersCount");
+  const getTransfersCount = vi.spyOn(
+    blockchain,
+    "getAtomicAssetsTransfersCount",
+  );
   const initialAtomicStats: CacheData["statistics"]["atomicassets"] = {
     assets_count: 1,
     assets_count_timestamp: null,
@@ -71,7 +86,9 @@ describe("API cron startup", () => {
       ...initialAtomicStats,
       transfers_24h_updated_at: Date.now(),
     };
-    getTransfersCount.mockReset().mockResolvedValue({ data: "44033", query_time: 0 });
+    getTransfersCount
+      .mockReset()
+      .mockResolvedValue({ data: "44033", query_time: 0 });
     generateTokensRank.mockResolvedValue(generatedTokens);
     getState.mockImplementation((key: string) => {
       if (key === "cacheData") return cacheData;
@@ -170,7 +187,9 @@ describe("API cron startup", () => {
       transfers_24h_updated_at: Date.now() - 2 * 60 * 60 * 1000,
     };
     cacheData.statistics.atomicassets = staleStats;
-    getTransfersCount.mockRejectedValueOnce(new Error("AtomicAssets unavailable"));
+    getTransfersCount.mockRejectedValueOnce(
+      new Error("AtomicAssets unavailable"),
+    );
     crons.createCronJobs();
 
     const job = jobs.find(({ schedule }) => schedule === "0 */1 * * *");

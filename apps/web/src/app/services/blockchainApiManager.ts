@@ -8,18 +8,24 @@ import {
 
 const BlockchainApiManager = {
   getInfo() {
-    return FetchManager.get({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_info",
-    });
+    return FetchManager.get(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_info",
+      },
+    );
   },
   async getBlock(blockId) {
     if (!blockId) {
       throw new Error("Block ID is required");
     }
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_block",
-      data: { block_num_or_id: blockId },
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_block",
+        data: { block_num_or_id: blockId },
+      },
+    );
   },
   async getTransaction(txnId) {
     if (!txnId) {
@@ -41,52 +47,64 @@ const BlockchainApiManager = {
     return normalizedTransaction;
   },
   getAbi(account_name) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_abi",
-      data: { account_name: account_name },
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_abi",
+        data: { account_name: account_name },
+      },
+    );
   },
   getAccount(account_name) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_account",
-      data: { account_name: account_name },
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_account",
+        data: { account_name: account_name },
+      },
+    );
   },
   getTableRows(params) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_table_rows",
-      data: Object.assign(
-        {
-          code: "",
-          scope: "",
-          table: "",
-          lower_bound: "",
-          upper_bound: "",
-          index_position: 1,
-          key_type: "i64",
-          limit: -1,
-          reverse: false,
-          json: true,
-          show_payer: false,
-        },
-        params,
-      ),
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_table_rows",
+        data: Object.assign(
+          {
+            code: "",
+            scope: "",
+            table: "",
+            lower_bound: "",
+            upper_bound: "",
+            index_position: 1,
+            key_type: "i64",
+            limit: -1,
+            reverse: false,
+            json: true,
+            show_payer: false,
+          },
+          params,
+        ),
+      },
+    );
   },
   getTableByScope(params) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_table_by_scope",
-      data: Object.assign(
-        {
-          code: "",
-          table: "",
-          lower_bound: "",
-          upper_bound: "",
-          limit: 5,
-        },
-        params,
-      ),
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_table_by_scope",
+        data: Object.assign(
+          {
+            code: "",
+            table: "",
+            lower_bound: "",
+            upper_bound: "",
+            limit: 5,
+          },
+          params,
+        ),
+      },
+    );
   },
   async getNameBids() {
     let more;
@@ -125,43 +143,52 @@ const BlockchainApiManager = {
     });
   },
   getCurrencyStats(params) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_currency_stats",
-      data: Object.assign(
-        {
-          code: "",
-          symbol: "",
-          json: true,
-        },
-        params,
-      ),
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_currency_stats",
+        data: Object.assign(
+          {
+            code: "",
+            symbol: "",
+            json: true,
+          },
+          params,
+        ),
+      },
+    );
   },
   getCurrencyBalance(params) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_currency_balance",
-      data: Object.assign(
-        {
-          account: "",
-          code: "",
-          symbol: "",
-        },
-        params,
-      ),
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_currency_balance",
+        data: Object.assign(
+          {
+            account: "",
+            code: "",
+            symbol: "",
+          },
+          params,
+        ),
+      },
+    );
   },
   getActivatedProtocolFeatures(params?: Record<string, unknown>) {
-    return FetchManager.post({ [config.endpoints.default]: 100 }, {
-      path: "/v1/chain/get_activated_protocol_features",
-      data: Object.assign(
-        {
-          limit: 50,
-          reverse: false,
-          search_by_block_num: false,
-        },
-        params,
-      ),
-    });
+    return FetchManager.post(
+      { [config.endpoints.default]: 100 },
+      {
+        path: "/v1/chain/get_activated_protocol_features",
+        data: Object.assign(
+          {
+            limit: 50,
+            reverse: false,
+            search_by_block_num: false,
+          },
+          params,
+        ),
+      },
+    );
   },
   getAccInfo(account_name) {
     return FetchManager.get(config.endpoints.lightapi, {

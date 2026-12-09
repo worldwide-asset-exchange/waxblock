@@ -5,7 +5,10 @@ import { describe, it } from "vitest";
 import type config from "../src/config/config.js";
 
 // A fresh process avoids the config mocks used by the other API test suites.
-const loadConfig = (env: NodeJS.ProcessEnv, args: string[] = []): typeof config =>
+const loadConfig = (
+  env: NodeJS.ProcessEnv,
+  args: string[] = [],
+): typeof config =>
   JSON.parse(
     execFileSync(
       process.execPath,
@@ -49,7 +52,10 @@ describe("API network configuration", () => {
       const config = loadConfig({ ...sharedEnv, NETWORK_TYPE: networkType });
 
       assert.equal(config.network_type, networkType);
-      assert.equal(config.network, networkType === "testnet" ? "waxtest" : "wax");
+      assert.equal(
+        config.network,
+        networkType === "testnet" ? "waxtest" : "wax",
+      );
       assert.equal(config.host, sharedEnv.HOST);
       assert.equal(config.port, sharedEnv.PORT);
       assert.deepEqual(config.endpoints, {
@@ -87,10 +93,9 @@ describe("API network configuration", () => {
   });
 
   it("supports the testnet CLI argument with the shared variables", () => {
-    const config = loadConfig(
-      { ...sharedEnv, NETWORK_TYPE: "mainnet" },
-      ["testnet"],
-    );
+    const config = loadConfig({ ...sharedEnv, NETWORK_TYPE: "mainnet" }, [
+      "testnet",
+    ]);
     assert.equal(config.network_type, "testnet");
     assert.equal(config.network, "waxtest");
     assert.equal(config.port, sharedEnv.PORT);

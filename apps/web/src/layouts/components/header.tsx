@@ -31,9 +31,7 @@ const moreMenuGroups = [
   { title: "Accounts", links: [{ label: "Name Bids", to: "/namebids" }] },
   {
     title: "Misc",
-    links: [
-      { label: "Tokens", to: "/tokens" },
-    ],
+    links: [{ label: "Tokens", to: "/tokens" }],
   },
 ];
 

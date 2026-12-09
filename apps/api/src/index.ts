@@ -9,7 +9,11 @@ import storage from "node-persist";
 import type { CacheData } from "./types/state.js";
 
 let server: http.Server | undefined;
-const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network_type}`, ttl: false, forgiveParseErrors: true });
+const cacheStorage = storage.create({
+  dir: `${config.cache_dir}/${config.network_type}`,
+  ttl: false,
+  forgiveParseErrors: true,
+});
 (async () => {
   await cacheStorage.init().catch(() => undefined);
   const cacheData: Partial<CacheData> | undefined = await cacheStorage
@@ -30,11 +34,11 @@ const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network
         daily_active_users: 0,
         total_ram: 0,
         cpu_limit: 0,
-        atomicassets:{
-            assets_count: 0,
-            assets_count_timestamp: null,
-            transfers_24h: 0
-        }
+        atomicassets: {
+          assets_count: 0,
+          assets_count_timestamp: null,
+          transfers_24h: 0,
+        },
       },
       producers: [],
       producer_metadata: {
@@ -45,11 +49,10 @@ const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network
         bp_score_scaling_factor: 1000,
       },
       proxies: [],
-      tokens: []
+      tokens: [],
     },
     ...cacheData,
   });
-
 
   server = http.createServer(app);
   server.listen(config.port, crons.createCronJobs);

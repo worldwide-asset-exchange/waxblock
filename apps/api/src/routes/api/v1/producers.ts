@@ -1,26 +1,26 @@
-import express from 'express';
+import express from "express";
 
 const router = express.Router();
 
 import globals from "node-global-storage";
 
-router.get('/producers', async function (req, res, next) {
-    try {
-        const cacheData = globals.get('cacheData');
-        const response = {
-            producers: cacheData?.producers || [],
-            metadata: cacheData?.producer_metadata || {
-                active_producer_count: 21,
-                num_standby_slots: 0,
-                weighted_voting_enabled: false,
-                guilds_contract: "guilds.oig",
-                bp_score_scaling_factor: 1000,
-            },
-        };
-        res.send(response);
-    } catch (err) {
-        next(err);
-    }
+router.get("/producers", async function (req, res, next) {
+  try {
+    const cacheData = globals.get("cacheData");
+    const response = {
+      producers: cacheData?.producers || [],
+      metadata: cacheData?.producer_metadata || {
+        active_producer_count: 21,
+        num_standby_slots: 0,
+        weighted_voting_enabled: false,
+        guilds_contract: "guilds.oig",
+        bp_score_scaling_factor: 1000,
+      },
+    };
+    res.send(response);
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

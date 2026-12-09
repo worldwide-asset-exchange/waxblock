@@ -113,8 +113,8 @@ export const processTraces = (actions: HyperionAction[]) => {
       );
       lastClaimedOrdinal = chunkOrdinals[chunkOrdinals.length - 1];
 
-      const chunkGlobalSequences = chunkReceipts.map((receipt: HyperionReceipt) =>
-        toNumber(receipt.global_sequence),
+      const chunkGlobalSequences = chunkReceipts.map(
+        (receipt: HyperionReceipt) => toNumber(receipt.global_sequence),
       );
       const minReceiptGlobalSequence = Math.min(...chunkGlobalSequences);
       const maxReceiptGlobalSequence = Math.max(...chunkGlobalSequences);

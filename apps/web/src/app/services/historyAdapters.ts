@@ -12,8 +12,7 @@ export const normalizeLightApiKeyAccounts = (
   network: string,
 ) => {
   const chain = response?.[network] as
-    | { accounts?: Record<string, unknown[]> }
-    | undefined;
+    { accounts?: Record<string, unknown[]> } | undefined;
   const sourceAccounts = chain?.accounts || {};
 
   const accounts = Object.entries(sourceAccounts)
@@ -32,7 +31,9 @@ export const normalizeLightApiKeyAccounts = (
   };
 };
 
-export const normalizeV2Transaction = (response: HyperionTransactionResponse) => {
+export const normalizeV2Transaction = (
+  response: HyperionTransactionResponse,
+) => {
   if (!response || response.executed !== true || !response.actions?.length) {
     return null;
   }

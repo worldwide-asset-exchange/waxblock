@@ -1,9 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useState,
-  useRef,
-} from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { WalletContext, type WalletContextType } from "./wallet-context";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { useQuery } from "@tanstack/react-query";
@@ -391,32 +386,35 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     [initSessionKit, activateSession],
   );
 
-  const transactionSuccess = useCallback((tx, walletTransaction) => {
-    let message = `<a href="/transaction/${tx.transaction_id}" target="_blank" rel="noopener noreferrer">Transaction success - ${getShortTrxId(tx.transaction_id)}...</a>`;
+  const transactionSuccess = useCallback(
+    (tx, walletTransaction) => {
+      let message = `<a href="/transaction/${tx.transaction_id}" target="_blank" rel="noopener noreferrer">Transaction success - ${getShortTrxId(tx.transaction_id)}...</a>`;
 
-    //Show extra message for MSIG
-    if (
-      walletTransaction.actions &&
-      walletTransaction.actions[0].account === "eosio.msig" &&
-      walletTransaction.actions[0].name === "propose"
-    ) {
-      message +=
-        "<br/>" +
-        `<a href="/msig/${walletTransaction.actions[0].data.proposer}/${walletTransaction.actions[0].data.proposal_name}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">Show MSIG - ${walletTransaction.actions[0].data.proposal_name}</a>`;
-    }
-
-    setTransactionAlert({
-      type: "success",
-      message: message,
-      walletTransaction: walletTransaction,
-    });
-    setTimeout(() => {
-      setRefresh(new Date().toISOString());
-      if (session) {
-        loadWalletAccount(session);
+      //Show extra message for MSIG
+      if (
+        walletTransaction.actions &&
+        walletTransaction.actions[0].account === "eosio.msig" &&
+        walletTransaction.actions[0].name === "propose"
+      ) {
+        message +=
+          "<br/>" +
+          `<a href="/msig/${walletTransaction.actions[0].data.proposer}/${walletTransaction.actions[0].data.proposal_name}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">Show MSIG - ${walletTransaction.actions[0].data.proposal_name}</a>`;
       }
-    }, 1000);
-  }, [loadWalletAccount, session]);
+
+      setTransactionAlert({
+        type: "success",
+        message: message,
+        walletTransaction: walletTransaction,
+      });
+      setTimeout(() => {
+        setRefresh(new Date().toISOString());
+        if (session) {
+          loadWalletAccount(session);
+        }
+      }, 1000);
+    },
+    [loadWalletAccount, session],
+  );
 
   const transactionError = useCallback((error, walletTransaction) => {
     console.log("transactionError:", JSON.stringify(error));
@@ -539,7 +537,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         transactionError(error, walletTransaction);
       }
     },
-    [location, multisig, navigate, session, showWalletConnectModal, transactionError, transactionSuccess],
+    [
+      location,
+      multisig,
+      navigate,
+      session,
+      showWalletConnectModal,
+      transactionError,
+      transactionSuccess,
+    ],
   );
 
   const { data: tokenPrice = null } = useQuery({

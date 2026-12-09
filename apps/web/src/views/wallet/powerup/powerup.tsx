@@ -63,33 +63,36 @@ const PowerUp = () => {
     return price;
   };
 
-  const calcPowerUpFee = useCallback((state, utilization_increase) => {
-    let fee = 0;
-    let start_utilization = parseFloat(state.utilization);
-    const end_utilization =
-      parseFloat(state.utilization) + parseFloat(utilization_increase);
+  const calcPowerUpFee = useCallback(
+    (state, utilization_increase) => {
+      let fee = 0;
+      let start_utilization = parseFloat(state.utilization);
+      const end_utilization =
+        parseFloat(state.utilization) + parseFloat(utilization_increase);
 
-    if (start_utilization < state.adjusted_utilization) {
-      fee +=
-        (priceFunction(state, state.adjusted_utilization) *
-          Math.min(
-            utilization_increase,
-            state.adjusted_utilization - start_utilization,
-          )) /
-        state.weight;
-      start_utilization = state.adjusted_utilization;
-    }
+      if (start_utilization < state.adjusted_utilization) {
+        fee +=
+          (priceFunction(state, state.adjusted_utilization) *
+            Math.min(
+              utilization_increase,
+              state.adjusted_utilization - start_utilization,
+            )) /
+          state.weight;
+        start_utilization = state.adjusted_utilization;
+      }
 
-    if (start_utilization < end_utilization) {
-      fee += priceIntegralDelta(state, start_utilization, end_utilization);
-    }
+      if (start_utilization < end_utilization) {
+        fee += priceIntegralDelta(state, start_utilization, end_utilization);
+      }
 
-    if (powupState && fee > 0 && fee < powupState.min_powerup_fee) {
-      fee = powupState.min_powerup_fee;
-    }
+      if (powupState && fee > 0 && fee < powupState.min_powerup_fee) {
+        fee = powupState.min_powerup_fee;
+      }
 
-    return fee;
-  }, [powupState]);
+      return fee;
+    },
+    [powupState],
+  );
 
   const powerUpFees = useMemo(() => {
     if (!powupState) {

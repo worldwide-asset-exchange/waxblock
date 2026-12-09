@@ -17,7 +17,10 @@ const CHECK_TTL_MS = 10 * 1000;
 const RPC_TIMEOUT_MS = 5 * 1000;
 const MAX_HEAD_AGE_S = Number(process.env.HEALTH_MAX_HEAD_AGE_SECONDS || 60);
 
-let last: { at: number; result: Awaited<ReturnType<typeof probeChain>> | null } = {
+let last: {
+  at: number;
+  result: Awaited<ReturnType<typeof probeChain>> | null;
+} = {
   at: 0,
   result: null,
 };
@@ -37,7 +40,9 @@ async function probeOne(endpoint: string, timeoutMs: number) {
     });
     if (!res.ok) return { ok: false, error: `get_info HTTP ${res.status}` };
     const info: ChainInfo = await res.json();
-    const headAge = Math.round((Date.now() - Date.parse(info.head_block_time + "Z")) / 1000);
+    const headAge = Math.round(
+      (Date.now() - Date.parse(info.head_block_time + "Z")) / 1000,
+    );
     return {
       ok: headAge <= MAX_HEAD_AGE_S,
       head_block_num: info.head_block_num,
@@ -45,7 +50,13 @@ async function probeOne(endpoint: string, timeoutMs: number) {
       latency_ms: Date.now() - started,
     };
   } catch (err) {
-    return { ok: false, error: err instanceof Error && err.name === "AbortError" ? "get_info timeout" : "get_info unreachable" };
+    return {
+      ok: false,
+      error:
+        err instanceof Error && err.name === "AbortError"
+          ? "get_info timeout"
+          : "get_info unreachable",
+    };
   } finally {
     clearTimeout(timer);
   }
@@ -62,7 +73,10 @@ async function probeChain() {
   for (const endpoint of order) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    result = { ...(await probeOne(endpoint, remaining)), provider: new URL(endpoint).host };
+    result = {
+      ...(await probeOne(endpoint, remaining)),
+      provider: new URL(endpoint).host,
+    };
     if (result.ok) break;
     pool.markFailed(endpoint);
   }
@@ -75,7 +89,8 @@ router.get("/health", async function (req, res) {
   }
   const cacheData = globals.get("cacheData");
   const caches = {
-    producers: Array.isArray(cacheData?.producers) && cacheData.producers.length > 0,
+    producers:
+      Array.isArray(cacheData?.producers) && cacheData.producers.length > 0,
     // The tokens cache is filled by a mainnet-only cron (crons/index.ts), so it is always empty on
     // other networks. Require it only on mainnet, or every testnet origin reports 503 forever.
     tokens:

@@ -7,11 +7,7 @@ const CurrentBids = ({
   currentBids: Parameters<typeof NameBidsTable>[0]["bids"];
   wrapped?: boolean;
 }) => (
-  <NameBidsTable
-    bids={currentBids}
-    wrapped={wrapped}
-    paginated={wrapped}
-  />
+  <NameBidsTable bids={currentBids} wrapped={wrapped} paginated={wrapped} />
 );
 
 export default CurrentBids;

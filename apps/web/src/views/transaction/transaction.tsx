@@ -241,18 +241,12 @@ const Transaction = () => {
             </a>
           </li>
           <li className={`${activeTab === "ram" ? "active" : ""}`}>
-            <a
-              href="#ram"
-              onClick={() => setSearchParams({ tab: "ram" })}
-            >
+            <a href="#ram" onClick={() => setSearchParams({ tab: "ram" })}>
               RAM Deltas
             </a>
           </li>
           <li className={`${activeTab === "raw" ? "active" : ""}`}>
-            <a
-              href="#raw"
-              onClick={() => setSearchParams({ tab: "raw" })}
-            >
+            <a href="#raw" onClick={() => setSearchParams({ tab: "raw" })}>
               Raw
             </a>
           </li>

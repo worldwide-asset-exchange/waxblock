@@ -135,11 +135,7 @@ const AutocompleteInput = ({
       openOnInputClick
       onItemHighlighted={(item) => setHighlightedItem(item)}
     >
-      {panelClassName ? (
-        <div className={panelClassName}>{input}</div>
-      ) : (
-        input
-      )}
+      {panelClassName ? <div className={panelClassName}>{input}</div> : input}
       {triggerClassName ? (
         <Autocomplete.Trigger
           className={triggerClassName}
@@ -154,7 +150,7 @@ const AutocompleteInput = ({
           {showPositioner ? (
             <Autocomplete.Positioner
               sideOffset={0}
-              className={`autocomplete-positioner${panelClassName ? " search-autocomplete-positioner" : ""}`}
+              className={`autocomplete-positioner${panelClassName ? "search-autocomplete-positioner" : ""}`}
             >
               {visibleItems.length > 0 ? (
                 <Autocomplete.Popup className="autocomplete-items">

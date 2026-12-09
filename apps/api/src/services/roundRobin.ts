@@ -33,7 +33,9 @@ export const parseEndpoints = (value: string | null | undefined) => {
   ];
   const backups = [
     ...new Set(
-      separator < 0 ? [] : splitList(text.slice(separator + 1).replace(/;/g, ",")),
+      separator < 0
+        ? []
+        : splitList(text.slice(separator + 1).replace(/;/g, ",")),
     ),
   ].filter((endpoint) => !primaries.includes(endpoint));
   return { primaries, backups };
@@ -41,12 +43,18 @@ export const parseEndpoints = (value: string | null | undefined) => {
 
 export const createRoundRobin = (
   value: string | ReturnType<typeof parseEndpoints> | null | undefined,
-  { random = Math.random, now = Date.now, cooldownMs = DEFAULT_COOLDOWN_MS } = {},
+  {
+    random = Math.random,
+    now = Date.now,
+    cooldownMs = DEFAULT_COOLDOWN_MS,
+  } = {},
 ) => {
   const { primaries, backups } =
     typeof value === "string" || value == null ? parseEndpoints(value) : value;
   const startAt = (list: string[]) =>
-    list.length ? Math.min(Math.floor(random() * list.length), list.length - 1) : 0;
+    list.length
+      ? Math.min(Math.floor(random() * list.length), list.length - 1)
+      : 0;
   const cursors = { primaries: startAt(primaries), backups: startAt(backups) };
   const failedUntil = new Map<string, number>();
 
@@ -70,7 +78,8 @@ export const createRoundRobin = (
       const rotatedPrimaries = rotate(primaries, "primaries");
       const rotatedBackups = rotate(backups, "backups");
       const time = now();
-      const cooling = (endpoint: string) => (failedUntil.get(endpoint) || 0) > time;
+      const cooling = (endpoint: string) =>
+        (failedUntil.get(endpoint) || 0) > time;
       return [
         ...rotatedPrimaries.filter((endpoint) => !cooling(endpoint)),
         ...rotatedBackups.filter((endpoint) => !cooling(endpoint)),

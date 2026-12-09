@@ -23,9 +23,7 @@ const Block = () => {
     return () => clearInterval(intervalId);
   }, []);
 
-  const elapsedSeconds = block
-    ? diffSeconds(`${block.timestamp}Z`, now)
-    : null;
+  const elapsedSeconds = block ? diffSeconds(`${block.timestamp}Z`, now) : null;
   const isPendingIrreversibility =
     elapsedSeconds !== null && elapsedSeconds <= 180;
   const timeLeft = isPendingIrreversibility

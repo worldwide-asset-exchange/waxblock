@@ -4,7 +4,12 @@ import logger from "../config/logger.js";
 import ApiError from "../utils/ApiError.js";
 import type { NextFunction, Request, Response } from "express";
 
-const errorConverter = (err: Error & { statusCode?: number }, req: Request, res: Response, next: NextFunction) => {
+const errorConverter = (
+  err: Error & { statusCode?: number },
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   let error = err;
   if (!(error instanceof ApiError)) {
     const statusCode = error.statusCode
@@ -16,7 +21,12 @@ const errorConverter = (err: Error & { statusCode?: number }, req: Request, res:
   next(error);
 };
 
-const errorHandler = (err: ApiError, req: Request, res: Response, next: NextFunction) => {
+const errorHandler = (
+  err: ApiError,
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   // Express identifies error middleware by its four parameters.
   void next;
   let { statusCode, message } = err;

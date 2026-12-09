@@ -6,8 +6,6 @@ const ClaimBids = ({
 }: {
   claimBids: Parameters<typeof NameBidsTable>[0]["bids"];
   paginated?: boolean;
-}) => (
-  <NameBidsTable bids={claimBids} paginated={paginated} amountAbs />
-);
+}) => <NameBidsTable bids={claimBids} paginated={paginated} amountAbs />;
 
 export default ClaimBids;

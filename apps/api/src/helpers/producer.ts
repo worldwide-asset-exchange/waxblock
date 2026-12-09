@@ -54,7 +54,9 @@ const getProducers = async () => {
   };
   let more;
   do {
-    const result = await BlockchainApiManager.getTableRows<ProducerRow>(params).catch((err) => {
+    const result = await BlockchainApiManager.getTableRows<ProducerRow>(
+      params,
+    ).catch((err) => {
       logger.warn({ err }, "producers getTableRows error");
     });
     if (result && result.rows) {
@@ -78,7 +80,9 @@ const getGlobalState4 = async () => {
     logger.warn({ err }, "global4 getTableRows error");
     throw err;
   });
-  return result?.rows?.[0] ?? { active_producer_count: 21, num_standby_slots: 0 };
+  return (
+    result?.rows?.[0] ?? { active_producer_count: 21, num_standby_slots: 0 }
+  );
 };
 
 const getGlobalState6 = async () => {
@@ -91,12 +95,14 @@ const getGlobalState6 = async () => {
     logger.warn({ err }, "global.a getTableRows error");
     throw err;
   });
-  return result?.rows?.[0] ?? {
-    guilds_contract: "guilds.oig",
-    bp_score_scaling_factor: 1000,
-    bp_default_score: 1000,
-    enable_weighted_voting: false,
-  };
+  return (
+    result?.rows?.[0] ?? {
+      guilds_contract: "guilds.oig",
+      bp_score_scaling_factor: 1000,
+      bp_default_score: 1000,
+      enable_weighted_voting: false,
+    }
+  );
 };
 
 const getGuilds = async (guildsContract: string) => {
@@ -112,7 +118,9 @@ const getGuilds = async (guildsContract: string) => {
   };
   let more;
   do {
-    const result = await BlockchainApiManager.getTableRows<GuildRow>(params).catch((err) => {
+    const result = await BlockchainApiManager.getTableRows<GuildRow>(
+      params,
+    ).catch((err) => {
       logger.warn({ err }, "guilds getTableRows error");
     });
     if (result && result.rows) {
@@ -128,13 +136,17 @@ const getGuilds = async (guildsContract: string) => {
 
 const getProducerData = async (producer: ProducerRow) => {
   if (!producer.url) return;
-  return FetchManager.get<ProducerData>(`${producer.url}/bp.json`).catch(() => undefined);
+  return FetchManager.get<ProducerData>(`${producer.url}/bp.json`).catch(
+    () => undefined,
+  );
 };
 
 const generateProducersRank = async () => {
   // Fetch all required data
   const rows = await getProducers();
-  const globalState4 = await getGlobalState4().catch((): GlobalState4 => ({ active_producer_count: 21 }));
+  const globalState4 = await getGlobalState4().catch((): GlobalState4 => ({
+    active_producer_count: 21,
+  }));
   const globalState6 = await getGlobalState6().catch(() => ({
     guilds_contract: "guilds.oig",
     bp_score_scaling_factor: 1000,
@@ -145,7 +157,9 @@ const generateProducersRank = async () => {
   // Fetch guilds table if weighted voting is enabled
   const guildsMap = new Map<string, GuildRow>();
   if (globalState6.enable_weighted_voting) {
-    const guilds = await getGuilds(globalState6.guilds_contract).catch(() => []);
+    const guilds = await getGuilds(globalState6.guilds_contract).catch(
+      () => [],
+    );
     guilds.forEach((guild) => {
       guildsMap.set(guild.producer, guild);
     });
@@ -161,7 +175,8 @@ const generateProducersRank = async () => {
       calculatedVoteWeight() /
       Math.pow(10, config.token_precision);
 
-    const producerOrg = producerData && producerData.org ? producerData.org : {};
+    const producerOrg =
+      producerData && producerData.org ? producerData.org : {};
 
     const candidate_name = producerOrg.candidate_name || producer.owner;
 
@@ -209,17 +224,19 @@ const generateProducersRank = async () => {
       calculatedVoteWeight() /
       Math.pow(10, config.token_precision);
 
-    producers.push(Object.assign(producer, {
-      actual_votes,
-      candidate_name,
-      location_name,
-      logo,
-      guild_score,
-      weight_multiplier,
-      weighted_votes,
-      weighted_votes_raw,
-      guild_data,
-    }));
+    producers.push(
+      Object.assign(producer, {
+        actual_votes,
+        candidate_name,
+        location_name,
+        logo,
+        guild_score,
+        weight_multiplier,
+        weighted_votes,
+        weighted_votes_raw,
+        guild_data,
+      }),
+    );
   }
 
   // Sort by weighted votes raw (descending), with producer name as tie-breaker
@@ -238,7 +255,11 @@ const generateProducersRank = async () => {
     const active = index < active_producer_count;
     return Object.assign(producer, {
       rank: index + 1,
-      status: active ? "active" : index < active_producer_count + num_standby_slots ? "standby" : "inactive",
+      status: active
+        ? "active"
+        : index < active_producer_count + num_standby_slots
+          ? "standby"
+          : "inactive",
       is_in_schedule: active,
     });
   });
@@ -252,7 +273,6 @@ const generateProducersRank = async () => {
     guilds_contract: globalState6.guilds_contract,
     bp_score_scaling_factor: globalState6.bp_score_scaling_factor,
   };
-
 };
 
 export default { generateProducersRank };

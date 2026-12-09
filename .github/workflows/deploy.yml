@@ -68,9 +68,30 @@ jobs:
     strategy:
       matrix:
         include:
-          - { network: mainnet, env_file: .env.mainnet.example, prefix: "", project_var: PAGES_PROJECT, default_project: waxblock, domains_var: PAGES_DOMAINS }
-          - { network: testnet, env_file: .env.testnet.example, prefix: TESTNET_, project_var: PAGES_PROJECT_TESTNET, default_project: "", domains_var: PAGES_DOMAINS_TESTNET }
-          - { network: localnet, env_file: .env.local.example, prefix: LOCALNET_, project_var: PAGES_PROJECT_LOCALNET, default_project: "", domains_var: PAGES_DOMAINS_LOCALNET }
+          - {
+              network: mainnet,
+              env_file: .env.mainnet.example,
+              prefix: "",
+              project_var: PAGES_PROJECT,
+              default_project: waxblock,
+              domains_var: PAGES_DOMAINS,
+            }
+          - {
+              network: testnet,
+              env_file: .env.testnet.example,
+              prefix: TESTNET_,
+              project_var: PAGES_PROJECT_TESTNET,
+              default_project: "",
+              domains_var: PAGES_DOMAINS_TESTNET,
+            }
+          - {
+              network: localnet,
+              env_file: .env.local.example,
+              prefix: LOCALNET_,
+              project_var: PAGES_PROJECT_LOCALNET,
+              default_project: "",
+              domains_var: PAGES_DOMAINS_LOCALNET,
+            }
     steps:
       - uses: actions/checkout@v4
 
@@ -114,9 +135,30 @@ jobs:
     strategy:
       matrix:
         include:
-          - { network: mainnet, env_file: .env.mainnet.example, prefix: "", project_var: PAGES_PROJECT, default_project: waxblock, domains_var: PAGES_DOMAINS }
-          - { network: testnet, env_file: .env.testnet.example, prefix: TESTNET_, project_var: PAGES_PROJECT_TESTNET, default_project: "", domains_var: PAGES_DOMAINS_TESTNET }
-          - { network: localnet, env_file: .env.local.example, prefix: LOCALNET_, project_var: PAGES_PROJECT_LOCALNET, default_project: "", domains_var: PAGES_DOMAINS_LOCALNET }
+          - {
+              network: mainnet,
+              env_file: .env.mainnet.example,
+              prefix: "",
+              project_var: PAGES_PROJECT,
+              default_project: waxblock,
+              domains_var: PAGES_DOMAINS,
+            }
+          - {
+              network: testnet,
+              env_file: .env.testnet.example,
+              prefix: TESTNET_,
+              project_var: PAGES_PROJECT_TESTNET,
+              default_project: "",
+              domains_var: PAGES_DOMAINS_TESTNET,
+            }
+          - {
+              network: localnet,
+              env_file: .env.local.example,
+              prefix: LOCALNET_,
+              project_var: PAGES_PROJECT_LOCALNET,
+              default_project: "",
+              domains_var: PAGES_DOMAINS_LOCALNET,
+            }
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -156,9 +198,30 @@ jobs:
     strategy:
       matrix:
         include:
-          - { network: mainnet, env_file: .env.mainnet.example, prefix: "", project_var: PAGES_PROJECT, default_project: waxblock, domains_var: PAGES_DOMAINS }
-          - { network: testnet, env_file: .env.testnet.example, prefix: TESTNET_, project_var: PAGES_PROJECT_TESTNET, default_project: "", domains_var: PAGES_DOMAINS_TESTNET }
-          - { network: localnet, env_file: .env.local.example, prefix: LOCALNET_, project_var: PAGES_PROJECT_LOCALNET, default_project: "", domains_var: PAGES_DOMAINS_LOCALNET }
+          - {
+              network: mainnet,
+              env_file: .env.mainnet.example,
+              prefix: "",
+              project_var: PAGES_PROJECT,
+              default_project: waxblock,
+              domains_var: PAGES_DOMAINS,
+            }
+          - {
+              network: testnet,
+              env_file: .env.testnet.example,
+              prefix: TESTNET_,
+              project_var: PAGES_PROJECT_TESTNET,
+              default_project: "",
+              domains_var: PAGES_DOMAINS_TESTNET,
+            }
+          - {
+              network: localnet,
+              env_file: .env.local.example,
+              prefix: LOCALNET_,
+              project_var: PAGES_PROJECT_LOCALNET,
+              default_project: "",
+              domains_var: PAGES_DOMAINS_LOCALNET,
+            }
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

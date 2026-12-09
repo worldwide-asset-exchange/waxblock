@@ -62,13 +62,25 @@ describe("token holder routes", () => {
     const token = { key: "WAX-wax-eosio.token" };
     getCacheData.mockReturnValue({ tokens: [token] });
     await request(app).get(`/api/v1/tokens/${token.key}`).expect(200, token);
-    await request(app).get("/api/v1/tokens/UNKNOWN-wax-eosio.token").expect(200, "");
+    await request(app)
+      .get("/api/v1/tokens/UNKNOWN-wax-eosio.token")
+      .expect(200, "");
     assert.deepEqual(hits, []);
   });
 
   for (const { route, path, success, failure } of [
-    { route: "topHolders", path: "/api/topholders", success: "[]", failure: "[]" },
-    { route: "holdersCount", path: "/api/holdercount", success: "42", failure: "0" },
+    {
+      route: "topHolders",
+      path: "/api/topholders",
+      success: "[]",
+      failure: "[]",
+    },
+    {
+      route: "holdersCount",
+      path: "/api/holdercount",
+      success: "42",
+      failure: "0",
+    },
   ]) {
     const base = `/api/v1/tokens/${route}`;
     const suffix = route === "topHolders" ? "/500" : "";
@@ -76,14 +88,20 @@ describe("token holder routes", () => {
     it(`${route} rejects malformed keys before contacting the upstream`, async () => {
       for (const key of invalidKeys) {
         const url = key ? `${base}/${key}` : base;
-        await request(app).get(url).expect(400, { message: "Invalid token key" });
+        await request(app)
+          .get(url)
+          .expect(400, { message: "Invalid token key" });
       }
       assert.deepEqual(hits, []);
     });
 
     it(`${route} only requests the configured Light API path for valid keys`, async () => {
-      await request(app).get(`${base}/WAX-wax-eosio.token`).expect(200, success);
-      await request(app).get(`${base}/ABCDEFG-waxtest-abcdefghijklj`).expect(200, success);
+      await request(app)
+        .get(`${base}/WAX-wax-eosio.token`)
+        .expect(200, success);
+      await request(app)
+        .get(`${base}/ABCDEFG-waxtest-abcdefghijklj`)
+        .expect(200, success);
       assert.deepEqual(hits, [
         ["GET", `${path}/${config.network}/eosio.token/WAX${suffix}`],
         ["GET", `${path}/${config.network}/abcdefghijklj/ABCDEFG${suffix}`],
@@ -92,8 +110,12 @@ describe("token holder routes", () => {
 
     it(`${route} does not follow upstream redirects`, async () => {
       redirect = true;
-      await request(app).get(`${base}/WAX-wax-eosio.token`).expect(500, failure);
-      assert.deepEqual(hits, [["GET", `${path}/${config.network}/eosio.token/WAX${suffix}`]]);
+      await request(app)
+        .get(`${base}/WAX-wax-eosio.token`)
+        .expect(500, failure);
+      assert.deepEqual(hits, [
+        ["GET", `${path}/${config.network}/eosio.token/WAX${suffix}`],
+      ]);
     });
   }
 });

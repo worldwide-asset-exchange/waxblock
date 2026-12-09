@@ -365,9 +365,7 @@ const Account = () => {
           }`}
           //id="nft-assets"
         >
-          {activeTab === "nft-assets" ? (
-            <NftAssets key={accountName} />
-          ) : null}
+          {activeTab === "nft-assets" ? <NftAssets key={accountName} /> : null}
         </div>
         <div
           className={`tab tokens ${activeTab === "tokens" ? "active" : null}`}
