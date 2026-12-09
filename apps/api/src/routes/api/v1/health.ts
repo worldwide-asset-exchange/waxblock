@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import fetch from "node-fetch";
 import globals from "node-global-storage";
 import config from "../../../config/config.js";
 import { getPool } from "../../../services/roundRobin.js";
@@ -36,8 +35,11 @@ async function probeOne(endpoint: string, timeoutMs: number) {
       signal: controller.signal,
       headers: { "User-Agent": FetchManager.USER_AGENT },
     });
-    if (!res.ok) return { ok: false, error: `get_info HTTP ${res.status}` };
-    const info: ChainInfo = await res.json();
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      return { ok: false, error: `get_info HTTP ${res.status}` };
+    }
+    const info = (await res.json()) as ChainInfo;
     const headAge = Math.round(
       (Date.now() - Date.parse(info.head_block_time + "Z")) / 1000,
     );

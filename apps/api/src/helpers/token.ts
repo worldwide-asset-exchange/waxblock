@@ -1,7 +1,6 @@
 import FetchManager from "../services/fetchManager.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import logger from "../config/logger.js";
-import fetch from "node-fetch";
 
 interface MarketData {
   current_price: { usd: number };
@@ -111,13 +110,13 @@ const generateTokensRank = async () => {
     const alcorMarketsResponse = await fetch(
       "https://wax.alcor.exchange/api/markets",
     );
-    const alcorMarketsResults: AlcorMarket[] =
-      await alcorMarketsResponse.json();
+    const alcorMarketsResults =
+      (await alcorMarketsResponse.json()) as AlcorMarket[];
 
     const eoscafeResponse = await fetch(
       "https://raw.githubusercontent.com/eoscafe/eos-airdrops/master/tokens.json",
     );
-    const eoscafeResults: TokenMetadata[] = await eoscafeResponse.json();
+    const eoscafeResults = (await eoscafeResponse.json()) as TokenMetadata[];
 
     const tokens: Token[] = [];
 

@@ -294,13 +294,13 @@ describe("FetchManager with a provider list", () => {
   });
 
   it("resends a transaction after a connection error (request never delivered)", async () => {
-    const result = await FetchManager.post(
-      pool(`http://127.0.0.1:1,${url("b")}`),
-      {
-        path: "/v1/chain/send_transaction",
-        data: {},
-      },
-    );
+    const unavailable = http.createServer();
+    const address = await listen(unavailable);
+    await close(unavailable);
+    const result = await FetchManager.post(pool(`${address},${url("b")}`), {
+      path: "/v1/chain/send_transaction",
+      data: {},
+    });
     assert.deepEqual(result, { from: "b" });
   });
 
