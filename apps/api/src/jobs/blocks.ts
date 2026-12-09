@@ -1,9 +1,10 @@
-import globals from "node-global-storage";
+import type { Server } from "socket.io";
 import logger from "../config/logger.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import moment from "moment";
 import type { ChainBlock, ChainTransaction } from "../types/chain.js";
 import type { DappActivity } from "../types/state.js";
+import { state } from "../state.js";
 
 let lastBlockId: number | null | undefined = null; //last processed block id,set to null
 const maxBlocks = 5; //max blocks to be processed in a loop
@@ -11,8 +12,7 @@ const maxBlocks = 5; //max blocks to be processed in a loop
 const getActions = ({ trx }: ChainTransaction) =>
   typeof trx === "object" ? trx?.transaction?.actions : undefined;
 
-const processBlocks = (blocks: ChainBlock[]) => {
-  const io = globals.get("io");
+const processBlocks = (blocks: ChainBlock[], io: Pick<Server, "to">) => {
   const blocksStatistics = [];
 
   blocks.forEach(function (block) {
@@ -74,15 +74,13 @@ const processTopDapps = (transactions: ChainTransaction[]) => {
   });
   const topDappsSliced = topDapps.slice(0, 5);
 
-  globals.set("topDapps", topDappsSliced);
+  state.topDapps = topDappsSliced;
   //io.emit("topDapps", topDappsSliced);
 };
 
-const topPerSecondDapps: Record<string, DappActivity[]> = {};
-const txsPerSecond: Record<string, number> = {};
 const processBlocksPerSecond = (blocks: ChainBlock[]) => {
+  const { topPerSecondDapps, txsPerSecond } = state;
   blocks.forEach(function (block) {
-    const previousTimestamp = Object.keys(topPerSecondDapps).pop();
     const timestamp = moment(block.timestamp).format("YYYY-MM-DDTHH:mm:ss");
     if (!topPerSecondDapps[timestamp]) {
       topPerSecondDapps[timestamp] = [];
@@ -129,16 +127,11 @@ const processBlocksPerSecond = (blocks: ChainBlock[]) => {
       if (deleteTimestamp !== undefined)
         delete topPerSecondDapps[deleteTimestamp];
     }
-
-    if (previousTimestamp != timestamp) {
-      globals.set("topPerSecondDapps", topPerSecondDapps);
-      globals.set("txsPerSecond", txsPerSecond);
-    }
   });
 };
 
-export default async function () {
-  const cacheData = globals.get("cacheData");
+export default async function (io: Pick<Server, "to">) {
+  const { cacheData } = state;
   const currentBlockId = cacheData.chainInfo?.head_block_num;
   const pendingBlocks = Number(currentBlockId) - Number(lastBlockId);
   const limitBlocks = pendingBlocks > maxBlocks ? maxBlocks : pendingBlocks;
@@ -174,7 +167,7 @@ export default async function () {
       const blocks = datas.filter(
         (data): data is ChainBlock => data !== undefined,
       );
-      processBlocks(blocks);
+      processBlocks(blocks, io);
       processBlocksPerSecond(blocks);
     })
     .catch((err) => logger.error({ err }, "getBlocks promises error"));

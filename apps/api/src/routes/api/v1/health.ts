@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import globals from "node-global-storage";
+import { state } from "../../../state.js";
 import config from "../../../config/config.js";
 import { getPool } from "../../../services/roundRobin.js";
 import FetchManager from "../../../services/fetchManager.js";
@@ -88,7 +88,7 @@ export default function health(app: FastifyInstance) {
     if (!last.result || Date.now() - last.at > CHECK_TTL_MS) {
       last = { at: Date.now(), result: await probeChain() };
     }
-    const cacheData = globals.get("cacheData");
+    const { cacheData } = state;
     const caches = {
       producers:
         Array.isArray(cacheData?.producers) && cacheData.producers.length > 0,

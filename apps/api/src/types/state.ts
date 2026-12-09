@@ -1,6 +1,3 @@
-import type { Server as HttpServer } from "node:http";
-import type { LocalStorage } from "node-persist";
-import type { Server as SocketServer } from "socket.io";
 import type producerHelper from "../helpers/producer.js";
 import type tokenHelper from "../helpers/token.js";
 import type { ChainInfo } from "./chain.js";
@@ -40,11 +37,8 @@ export interface DappActivity {
 }
 
 export interface ApiState {
-  server: HttpServer;
-  io: SocketServer;
-  cacheStorage: LocalStorage;
   cacheData: CacheData;
-  topDapps?: DappActivity[];
-  topPerSecondDapps?: Record<string, DappActivity[]>;
-  txsPerSecond?: Record<string, number>;
+  topDapps: DappActivity[];
+  topPerSecondDapps: Record<string, DappActivity[]>;
+  txsPerSecond: Record<string, number>;
 }

@@ -14,7 +14,13 @@ import type ApiConfig from "../src/config/config.js";
 import type ApiApp from "../src/app.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
-vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));
+vi.mock("../src/state.js", () => ({
+  state: {
+    get cacheData() {
+      return getCacheData();
+    },
+  },
+}));
 
 describe("GET /api/v1/health", function () {
   let rpcUrl: string;

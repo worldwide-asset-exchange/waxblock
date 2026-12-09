@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
-import globals from "node-global-storage";
+import { state } from "../../../state.js";
 
 export default function producers(app: FastifyInstance) {
   app.get("/producers", (_request, reply) => {
-    const cacheData = globals.get("cacheData");
+    const { cacheData } = state;
     return reply.send({
       producers: cacheData?.producers || [],
       metadata: cacheData?.producer_metadata || {

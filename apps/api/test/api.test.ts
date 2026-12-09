@@ -4,7 +4,13 @@ import app from "../src/app.js";
 import type { CacheData } from "../src/types/state.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
-vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));
+vi.mock("../src/state.js", () => ({
+  state: {
+    get cacheData() {
+      return getCacheData();
+    },
+  },
+}));
 
 afterAll(() => app.close());
 

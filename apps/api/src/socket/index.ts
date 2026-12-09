@@ -1,7 +1,7 @@
 import { Server, type Socket } from "socket.io";
 import type { Server as HttpServer } from "node:http";
 import logger from "../config/logger.js";
-import globals from "node-global-storage";
+import { state } from "../state.js";
 import crons from "../crons/index.js";
 
 let io: Server;
@@ -24,7 +24,7 @@ const onConnection = async (socket: Socket) => {
     crons.startRealtimeCronJobs();
   }
 
-  const cacheData = globals.get("cacheData");
+  const { cacheData } = state;
   socket.emit("statistics", cacheData.statistics);
 
   socket.on("join", (room: string) => socket.join(room));

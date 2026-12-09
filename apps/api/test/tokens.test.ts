@@ -7,7 +7,13 @@ import config from "../src/config/config.js";
 import { resetPools } from "../src/services/roundRobin.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
-vi.mock("node-global-storage", () => ({ default: { get: getCacheData } }));
+vi.mock("../src/state.js", () => ({
+  state: {
+    get cacheData() {
+      return getCacheData();
+    },
+  },
+}));
 
 describe("token holder routes", () => {
   const originalLightApi = config.endpoints.lightapi;

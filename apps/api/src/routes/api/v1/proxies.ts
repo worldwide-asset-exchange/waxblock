@@ -1,8 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import globals from "node-global-storage";
+import { state } from "../../../state.js";
 
 export default function proxies(app: FastifyInstance) {
-  app.get("/proxies", (_request, reply) =>
-    reply.send(globals.get("cacheData").proxies),
-  );
+  app.get("/proxies", (_request, reply) => reply.send(state.cacheData.proxies));
 }

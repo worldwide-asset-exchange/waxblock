@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import BlockchainApiManager from "../../../services/blockchainApiManager.js";
 import logger from "../../../config/logger.js";
-import globals from "node-global-storage";
+import { state } from "../../../state.js";
 
 // Antelope names use four bits for the optional 13th character.
 const holderTokenKey =
@@ -11,12 +11,10 @@ type HolderRoute = { Params: { key?: string } };
 const invalidHolderToken = { message: "Invalid token key" };
 
 export default function tokensRoutes(app: FastifyInstance) {
-  app.get("/tokens", (_request, reply) =>
-    reply.send(globals.get("cacheData").tokens),
-  );
+  app.get("/tokens", (_request, reply) => reply.send(state.cacheData.tokens));
 
   app.get("/tokens/stats", (_request, reply) => {
-    const cacheData = globals.get("cacheData");
+    const { cacheData } = state;
     const marketData = cacheData.statistics.market_data;
     const tokens = cacheData.tokens;
 
@@ -74,7 +72,7 @@ export default function tokensRoutes(app: FastifyInstance) {
   });
 
   app.get<{ Params: { key: string } }>("/tokens/:key", (request, reply) => {
-    const cacheData = globals.get("cacheData");
+    const { cacheData } = state;
     const token = cacheData.tokens.find(
       (token) => token.key === request.params.key,
     );
