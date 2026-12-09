@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Node16",
+    "rootDir": "src",
+    "outDir": "build",
+    "types": [
+      "node"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "sourceMap": true
+  },
+  "include": [
+    "src"
+  ]
+}

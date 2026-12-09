@@ -1,12 +1,11 @@
-const express = require("express");
-const cors = require("cors");
-const xss = require("xss-clean");
-const httpStatus = require('http-status');
-const config = require('./config/config');
-const morgan = require('./config/morgan');
-const routes = require('./routes');
-const { errorConverter, errorHandler } = require('./middlewares/error');
-const ApiError = require('./utils/ApiError');
+import express = require("express");
+import cors = require("cors");
+import xss = require("xss-clean");
+import httpStatus = require('http-status');
+import morgan = require('./config/morgan');
+import routes = require('./routes');
+import errors = require('./middlewares/error');
+import ApiError = require('./utils/ApiError');
 
 
 const app = express();
@@ -36,9 +35,9 @@ app.use((req, res, next) => {
 });
 
 // convert error to ApiError, if needed
-app.use(errorConverter);
+app.use(errors.errorConverter);
 
 // handle error
-app.use(errorHandler);
+app.use(errors.errorHandler);
 
-module.exports = app;
+export = app;

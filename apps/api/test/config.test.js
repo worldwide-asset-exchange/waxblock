@@ -8,6 +8,8 @@ const loadConfig = (env, args = []) =>
     execFileSync(
       process.execPath,
       [
+        "--require",
+        "tsx/cjs",
         "-e",
         "process.stdout.write(JSON.stringify(require('./src/config/config')))",
         "config-test",

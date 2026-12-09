@@ -1,8 +1,9 @@
-const morgan = require('morgan');
-const config = require('./config');
-const logger = require('./logger');
+import morgan = require('morgan');
+import type { Request, Response } from 'express';
+import config = require('./config');
+import logger = require('./logger');
 
-morgan.token('message', (req, res) => res.locals.errorMessage || '');
+morgan.token<Request, Response>('message', (req, res) => res.locals.errorMessage || '');
 
 const getIpFormat = () => (config.env === 'production' ? ':remote-addr - ' : '');
 const successResponseFormat = `${getIpFormat()}:method :url :status - :response-time ms`;
@@ -18,7 +19,7 @@ const errorHandler = morgan(errorResponseFormat, {
   stream: { write: (message) => logger.error(message.trim()) },
 });
 
-module.exports = {
+export = {
   successHandler,
   errorHandler,
 };

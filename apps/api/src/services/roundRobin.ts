@@ -16,16 +16,16 @@
 //
 // A single URL is a list with one primary, so existing configurations keep working unchanged.
 
-const DEFAULT_COOLDOWN_MS = 30 * 1000;
+export const DEFAULT_COOLDOWN_MS = 30 * 1000;
 
-const splitList = (value) =>
+const splitList = (value: string) =>
   String(value || "")
     .split(",")
     .map((endpoint) => endpoint.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
 /** Parse "a,b;c,d" into { primaries: [a, b], backups: [c, d] }. */
-const parseEndpoints = (value) => {
+export const parseEndpoints = (value: string | null | undefined) => {
   const text = String(value || "");
   const separator = text.indexOf(";");
   const primaries = [
@@ -39,18 +39,18 @@ const parseEndpoints = (value) => {
   return { primaries, backups };
 };
 
-const createRoundRobin = (
-  value,
+export const createRoundRobin = (
+  value: string | ReturnType<typeof parseEndpoints> | null | undefined,
   { random = Math.random, now = Date.now, cooldownMs = DEFAULT_COOLDOWN_MS } = {},
 ) => {
   const { primaries, backups } =
     typeof value === "string" || value == null ? parseEndpoints(value) : value;
-  const startAt = (list) =>
+  const startAt = (list: string[]) =>
     list.length ? Math.min(Math.floor(random() * list.length), list.length - 1) : 0;
   const cursors = { primaries: startAt(primaries), backups: startAt(backups) };
-  const failedUntil = new Map();
+  const failedUntil = new Map<string, number>();
 
-  const rotate = (list, key) => {
+  const rotate = (list: string[], key: keyof typeof cursors) => {
     if (!list.length) return [];
     const start = cursors[key];
     cursors[key] = (start + 1) % list.length;
@@ -70,7 +70,7 @@ const createRoundRobin = (
       const rotatedPrimaries = rotate(primaries, "primaries");
       const rotatedBackups = rotate(backups, "backups");
       const time = now();
-      const cooling = (endpoint) => (failedUntil.get(endpoint) || 0) > time;
+      const cooling = (endpoint: string) => (failedUntil.get(endpoint) || 0) > time;
       return [
         ...rotatedPrimaries.filter((endpoint) => !cooling(endpoint)),
         ...rotatedBackups.filter((endpoint) => !cooling(endpoint)),
@@ -79,11 +79,11 @@ const createRoundRobin = (
       ];
     },
     /** Move an endpoint to the end of the order until the cooldown ends. */
-    markFailed(endpoint) {
+    markFailed(endpoint: string) {
       if (primaries.includes(endpoint) || backups.includes(endpoint))
         failedUntil.set(endpoint, now() + cooldownMs);
     },
-    isCoolingDown(endpoint) {
+    isCoolingDown(endpoint: string) {
       return (failedUntil.get(endpoint) || 0) > now();
     },
   };
@@ -91,18 +91,15 @@ const createRoundRobin = (
 
 // One round robin per configured value, shared by every caller in this process, so a provider
 // that failed for one request is skipped by the next request too.
-const pools = new Map();
-const getPool = (value) => {
-  const key = String(value || "");
-  if (!pools.has(key)) pools.set(key, createRoundRobin(key));
-  return pools.get(key);
-};
-const resetPools = () => pools.clear();
+export type ProviderPool = ReturnType<typeof createRoundRobin>;
 
-module.exports = {
-  DEFAULT_COOLDOWN_MS,
-  parseEndpoints,
-  createRoundRobin,
-  getPool,
-  resetPools,
+const pools = new Map<string, ProviderPool>();
+export const getPool = (value: string) => {
+  const key = String(value || "");
+  const existing = pools.get(key);
+  if (existing) return existing;
+  const pool = createRoundRobin(key);
+  pools.set(key, pool);
+  return pool;
 };
+export const resetPools = () => pools.clear();

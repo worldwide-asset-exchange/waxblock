@@ -1,18 +1,21 @@
-var globals = require("node-global-storage");
-const BlockchainApiManager = require("../services/blockchainApiManager");
-const config = require("../config/config");
-const moment = require("moment");
+import globals = require("node-global-storage");
+import BlockchainApiManager = require("../services/blockchainApiManager");
+import moment = require("moment");
+import type { ChainBlock, ChainTransaction } from "../types/chain";
+import type { DappActivity } from "../types/state";
 
-let currentBlockId; //Current head block from chain info
-let lastBlockId = null; //last processed block id,set to null
+let lastBlockId: number | null | undefined = null; //last processed block id,set to null
 const maxBlocks = 5; //max blocks to be processed in a loop
 
-const processBlocks = (blocks) => {
+const getActions = ({ trx }: ChainTransaction) =>
+    typeof trx === "object" ? trx?.transaction?.actions : undefined;
+
+const processBlocks = (blocks: ChainBlock[]) => {
     const io = globals.get("io");
-    var blocksStatistics = [];
+    const blocksStatistics = [];
 
     blocks.forEach(function (block) {
-        var blockStatistics = {
+        const blockStatistics = {
             block_num: block.block_num,
             producer: block.producer,
             timestamp: block.timestamp,
@@ -23,15 +26,12 @@ const processBlocks = (blocks) => {
                 total_net: 0,
             },
         };
-        var transactions = [];
+        const transactions: ChainTransaction[] = [];
         block.transactions.forEach(function (transaction) {
             transactions.push(transaction);
 
             blockStatistics.statistics.transactions_count++;
-            blockStatistics.statistics.transactions_actions_count += transaction.trx
-                    .transaction
-                    ? transaction.trx.transaction.actions.length
-                    : 0;
+            blockStatistics.statistics.transactions_actions_count += getActions(transaction)?.length ?? 0;
 
             blockStatistics.statistics.total_cpu += transaction.cpu_usage_us;
             blockStatistics.statistics.total_net += transaction.net_usage_words;
@@ -43,19 +43,12 @@ const processBlocks = (blocks) => {
     });
 };
 
-let topDapps = [];
-const processTopDapps = (transactions) => {
-    const io = globals.get("io");
+const topDapps: DappActivity[] = [];
+const processTopDapps = (transactions: ChainTransaction[]) => {
     transactions.forEach(function (transaction) {
-        var actions =
-                transaction.trx &&
-                transaction.trx.transaction &&
-                transaction.trx.transaction.actions
-                ? transaction.trx.transaction.actions
-                : [];
-        actions.forEach(function (action) {
+        getActions(transaction)?.forEach(function (action) {
 
-            var topDapp = topDapps.find(function (topDapp) {
+            let topDapp = topDapps.find(function (topDapp) {
                 //return topDapp.account === action.account;
                 if (topDapp.accounts.includes(action.account))
                     return true;
@@ -79,15 +72,15 @@ const processTopDapps = (transactions) => {
     topDapps.sort(function (a, b) {
         return b.count - a.count;
     });
-    var topDappsSliced = topDapps.slice(0, 5);
+    const topDappsSliced = topDapps.slice(0, 5);
 
     globals.set("topDapps", topDappsSliced);
     //io.emit("topDapps", topDappsSliced);
 };
 
-let topPerSecondDapps = {};
-let txsPerSecond = {};
-const processBlocksPerSecond = (blocks) => {
+const topPerSecondDapps: Record<string, DappActivity[]> = {};
+const txsPerSecond: Record<string, number> = {};
+const processBlocksPerSecond = (blocks: ChainBlock[]) => {
     blocks.forEach(function (block) {
         const previousTimestamp = Object.keys(topPerSecondDapps).pop();
         const timestamp = moment(block.timestamp).format("YYYY-MM-DDTHH:mm:ss");
@@ -102,15 +95,9 @@ const processBlocksPerSecond = (blocks) => {
 
 
         block.transactions.forEach(function (transaction) {
-            var actions =
-                    transaction.trx &&
-                    transaction.trx.transaction &&
-                    transaction.trx.transaction.actions
-                    ? transaction.trx.transaction.actions
-                    : [];
-            actions.forEach(function (action) {
+            getActions(transaction)?.forEach(function (action) {
 
-                var topPerSecondDapp = topPerSecondDapps[timestamp].find(function (
+                let topPerSecondDapp = topPerSecondDapps[timestamp].find(function (
                         topPerSecondDapp
                         ) {
                     if (topPerSecondDapp.accounts.includes(action.account))
@@ -137,13 +124,13 @@ const processBlocksPerSecond = (blocks) => {
         topPerSecondDapps[timestamp].sort(function (a, b) {
             return b.count - a.count;
         });
-        var topPerSecondDappsSliced = topPerSecondDapps[timestamp].slice(0, 5);
+        const topPerSecondDappsSliced = topPerSecondDapps[timestamp].slice(0, 5);
         topPerSecondDapps[timestamp] = topPerSecondDappsSliced;
 
         //Remove Old Entries
         if (Object.keys(topPerSecondDapps).length > 60) {
-            var deleteTimestamp = Object.keys(topPerSecondDapps).shift();
-            delete topPerSecondDapps[deleteTimestamp];
+            const deleteTimestamp = Object.keys(topPerSecondDapps).shift();
+            if (deleteTimestamp !== undefined) delete topPerSecondDapps[deleteTimestamp];
         }
 
         if (previousTimestamp != timestamp) {
@@ -154,30 +141,30 @@ const processBlocksPerSecond = (blocks) => {
     });
 };
 
-module.exports = async function () {
+export = async function () {
     const cacheData = globals.get("cacheData");
-    currentBlockId = cacheData.chainInfo?.head_block_num;
-    const pendingBlocks = currentBlockId - lastBlockId;
-    let limitBlocks = pendingBlocks > maxBlocks ? maxBlocks : pendingBlocks;
-    lastBlockId = currentBlockId - limitBlocks;
+    const currentBlockId = cacheData.chainInfo?.head_block_num;
+    const pendingBlocks = Number(currentBlockId) - Number(lastBlockId);
+    const limitBlocks = pendingBlocks > maxBlocks ? maxBlocks : pendingBlocks;
+    lastBlockId = Number(currentBlockId) - limitBlocks;
     // console.log(lastBlockId + " " + currentBlockId);
 
-    var promises = [];
-    if (lastBlockId && lastBlockId < currentBlockId) {
-        for (i = 0; i < limitBlocks; i++) {
+    const promises: Promise<ChainBlock | void>[] = [];
+    if (lastBlockId && currentBlockId !== undefined && lastBlockId < currentBlockId) {
+        for (let i = 0; i < limitBlocks; i++) {
             lastBlockId++;
-            var promise = BlockchainApiManager.getBlock(lastBlockId).catch((err) => console.log('last getBlock promise error', err));
+            const promise = BlockchainApiManager.getBlock(lastBlockId).catch((err) => console.log('last getBlock promise error', err));
             promises.push(promise);
         }
     } else {
         lastBlockId = currentBlockId;
-        var promise = BlockchainApiManager.getBlock(currentBlockId).catch((err) => console.log('current getBlock promise error', err));
+        const promise = BlockchainApiManager.getBlock(currentBlockId).catch((err) => console.log('current getBlock promise error', err));
         promises.push(promise);
     }
 
     Promise.all(promises).then(function (datas) {
-        datas = datas.filter(data => data !== undefined);
-        processBlocks(datas);
-        processBlocksPerSecond(datas);
+        const blocks = datas.filter((data): data is ChainBlock => data !== undefined);
+        processBlocks(blocks);
+        processBlocksPerSecond(blocks);
     }).catch((err) => console.log('getBlocks promises error', err));
 };

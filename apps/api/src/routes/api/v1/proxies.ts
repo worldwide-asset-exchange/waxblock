@@ -1,8 +1,8 @@
-const express = require('express');
+import express = require('express');
 
 const router = express.Router();
 
-var globals = require("node-global-storage");
+import globals = require("node-global-storage");
 
 router.get('/proxies', async function (req, res, next) {
     try {
@@ -13,4 +13,4 @@ router.get('/proxies', async function (req, res, next) {
     }
 });
 
-module.exports = router;
+export = router;

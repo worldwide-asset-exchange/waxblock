@@ -1,15 +1,15 @@
-const express = require('express');
+import express = require('express');
 
 const router = express.Router();
 
-var globals = require("node-global-storage");
+import globals = require("node-global-storage");
 
 router.get('/producers', async function (req, res, next) {
     try {
-        const cacheData = globals.get('cacheData') || {};
+        const cacheData = globals.get('cacheData');
         const response = {
-            producers: cacheData.producers || [],
-            metadata: cacheData.producer_metadata || {
+            producers: cacheData?.producers || [],
+            metadata: cacheData?.producer_metadata || {
                 active_producer_count: 21,
                 num_standby_slots: 0,
                 weighted_voting_enabled: false,
@@ -23,4 +23,4 @@ router.get('/producers', async function (req, res, next) {
     }
 });
 
-module.exports = router;
+export = router;

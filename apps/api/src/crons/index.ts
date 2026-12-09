@@ -1,18 +1,17 @@
-const schedule = require("node-schedule");
-const cron = require("cron");
-const logger = require("../config/logger");
-const config = require("../config/config");
-const BlockchainApiManager = require("../services/blockchainApiManager");
-var globals = require("node-global-storage");
-const moment = require("moment");
-const producerHelper = require("../helpers/producer");
-const proxyHelper = require("../helpers/proxy");
-const tokenHelper = require("../helpers/token");
+import cron = require("cron");
+import logger = require("../config/logger");
+import config = require("../config/config");
+import BlockchainApiManager = require("../services/blockchainApiManager");
+import globals = require("node-global-storage");
+import moment = require("moment");
+import producerHelper = require("../helpers/producer");
+import proxyHelper = require("../helpers/proxy");
+import tokenHelper = require("../helpers/token");
 
-const chainInfoJob = require("../jobs/chainInfo");
-const blocksJob = require("../jobs/blocks");
+import chainInfoJob = require("../jobs/chainInfo");
+import blocksJob = require("../jobs/blocks");
 
-let cronJobs = {};
+let cronJobs: cron.CronJob[] = [];
 const createCronJobs = () => {
     const io = globals.get("io");
     const cacheStorage = globals.get("cacheStorage");
@@ -51,8 +50,7 @@ const createCronJobs = () => {
 
                 cacheStorage.setItem("cacheData", cacheData).then(() => console.log('token_price statistics cacheData set success')).catch((err) => console.log('token_price statistics cacheData set error', err));
                 io.emit("statistics", cacheData.statistics);
-            } catch (error) {
-            }
+            } catch {}
         },
         null,
         true
@@ -73,8 +71,7 @@ const createCronJobs = () => {
                 cacheStorage.setItem("cacheData", cacheData).then(() => console.log('total_accounts statistics cacheData set success')).catch((err) => console.log('total_accounts statistics cacheData set error', err));
                 globals.set("cacheData", cacheData);
                 io.emit("statistics", cacheData.statistics);
-            } catch (error) {
-            }
+            } catch {}
         },
         null,
         true
@@ -84,7 +81,7 @@ const createCronJobs = () => {
         "*/10 * * * * *",
         async function () {
             try {
-                const global = await BlockchainApiManager.getTableRows({
+                const global = await BlockchainApiManager.getTableRows<{ total_ram_bytes_reserved: number | string; max_transaction_cpu_usage: number | string }>({
                     code: "eosio",
                     scope: "eosio",
                     table: "global",
@@ -104,8 +101,7 @@ const createCronJobs = () => {
                 cacheStorage.setItem("cacheData", cacheData).then(() => console.log('global statistics cacheData set success')).catch((err) => console.log('global statistics cacheData set error', err));
                 globals.set("cacheData", cacheData);
                 io.emit("statistics", cacheData.statistics);
-            } catch (error) {
-            }
+            } catch {}
         },
         null,
         true
@@ -161,8 +157,7 @@ const createCronJobs = () => {
 
                 cacheStorage.setItem("cacheData", cacheData).then(() => console.log('proxies cacheData set success')).catch((err) => console.log('proxies cacheData set error', err));
                 globals.set("cacheData", cacheData);
-            } catch (error) {
-            }
+            } catch {}
         },
         null,
         true
@@ -181,8 +176,7 @@ const createCronJobs = () => {
 
                         cacheStorage.setItem("cacheData", cacheData).then(() => console.log('tokens cacheData set success')).catch((err) => console.log('tokens cacheData set error', err));
                         globals.set("cacheData", cacheData);
-                    } catch (error) {
-                    }
+                    } catch {}
                 },
                 null,
                 true
@@ -194,7 +188,7 @@ const createCronJobs = () => {
             async function () {
                 try {
                     const atomicassetsTransfersCount = await BlockchainApiManager.getAtomicAssetsTransfersCount({
-                        after: moment().subtract('24', 'h').utc().unix() * 1000
+                        after: moment().subtract(24, 'h').utc().unix() * 1000
                     }).catch((err) => console.log('getAtomicAssetsTransfersCount error', err));
 
                     const cacheData = globals.get("cacheData");
@@ -210,8 +204,7 @@ const createCronJobs = () => {
                     cacheStorage.setItem("cacheData", cacheData).then(() => console.log('atomicassets transfers statistics cacheData set success')).catch((err) => console.log('atomicassets transfers statistics cacheData set error', err));
                     globals.set("cacheData", cacheData);
                     io.emit("statistics", cacheData.statistics);
-                } catch (error) {
-                }
+                } catch {}
             },
             null,
             true
@@ -313,13 +306,13 @@ const createCronJobs = () => {
             );
 
     //Set all cronJobs
-    cronJobs = {
-        chainInfoCronJob: chainInfoCronJob,
-        blocksCronJob: blocksCronJob,
-        topDappsCronJob: topDappsCronJob,
-        topPerSecondDappsCronJob: topPerSecondDappsCronJob,
-        txsPerSecondCronJob: txsPerSecondCronJob,
-    };
+    cronJobs = [
+        chainInfoCronJob,
+        blocksCronJob,
+        topDappsCronJob,
+        topPerSecondDappsCronJob,
+        txsPerSecondCronJob,
+    ];
 
     //Run important cron jobs immediately on startup if cache is empty
     (async () => {
@@ -347,51 +340,26 @@ const createCronJobs = () => {
             }
 
             //Only mainnet crons
-            if (config.network_type === "mainnet") {
+            if (tokensCronJob) {
                 if (!cacheData.tokens || cacheData.tokens.length === 0) {
                     tokensCronJob.fireOnTick();
                 }
             }
-        } catch (error) {
-        }
+        } catch {}
     })();
 };
 
 const startRealtimeCronJobs = () => {
     logger.info("Start Realtime CronJobs");
-    const {
-        chainInfoCronJob,
-        blocksCronJob,
-        topDappsCronJob,
-        topPerSecondDappsCronJob,
-        txsPerSecondCronJob,
-    } = cronJobs;
-
-    chainInfoCronJob.start();
-    blocksCronJob.start();
-    topDappsCronJob.start();
-    topPerSecondDappsCronJob.start();
-    txsPerSecondCronJob.start();
+    cronJobs.forEach((job) => job.start());
 };
 
 const stopRealtimeCronJobs = () => {
     logger.info("Stop Realtime CronJobs");
-    const {
-        chainInfoCronJob,
-        blocksCronJob,
-        topDappsCronJob,
-        topPerSecondDappsCronJob,
-        txsPerSecondCronJob,
-    } = cronJobs;
-
-    chainInfoCronJob.stop();
-    blocksCronJob.stop();
-    topDappsCronJob.stop();
-    topPerSecondDappsCronJob.stop();
-    txsPerSecondCronJob.stop();
+    cronJobs.forEach((job) => job.stop());
 };
 
-module.exports = {
+export = {
     createCronJobs,
     startRealtimeCronJobs,
     stopRealtimeCronJobs,

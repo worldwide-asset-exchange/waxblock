@@ -1,8 +1,6 @@
 class ApiError extends Error {
-    constructor(statusCode, message, isOperational = true, stack = '') {
+    constructor(readonly statusCode: number, message: string, readonly isOperational = true, stack = '') {
       super(message);
-      this.statusCode = statusCode;
-      this.isOperational = isOperational;
       if (stack) {
         this.stack = stack;
       } else {
@@ -11,4 +9,4 @@ class ApiError extends Error {
     }
   }
   
-  module.exports = ApiError;
+  export = ApiError;

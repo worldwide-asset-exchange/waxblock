@@ -21,7 +21,7 @@ Configuration
 -------------
 
 Set the endpoint environment variables in `apps/api/.env`. The configuration
-defaults live in `apps/api/src/config/config.js`. Specify the following endpoints
+defaults live in `apps/api/src/config/config.ts`. Specify the following endpoints
 according to your needs:
 
 ```sh
@@ -45,9 +45,10 @@ Please ensure that all these URLs are correctly pointing to their respective ser
 Running the Server
 ------------------
 
-To start the server, use the command:
+To compile and start the server:
 
 ```sh
+npm run build --workspace=apps/api
 npm run start:api
 ```
 
@@ -58,13 +59,13 @@ These commands run in the API workspace so relative cache paths remain under
 Additional Information
 ----------------------
 
--   The `index.js` file is the main entry point for the server. It sets up the server and also configures the sockets, caching and other key functionalities.
--   The `config.js` file found in the `src/config` directory is used for configuration of server settings such as network parameters, server host and port, and endpoints for different network data.
+-   The `src/index.ts` file is the main entry point for the server. It sets up the server and also configures the sockets, caching and other key functionalities.
+-   The `src/config/config.ts` file configures network parameters, server host and port, and endpoints for different network data.
 
 Error Handling
 --------------
 
-The server is set up to handle unexpected errors and clean up before exit. These events are logged for further investigation. See the bottom section of `index.js` for the respective code.
+The server logs unexpected errors and cleans up before exit. See `src/index.ts` for the shutdown handlers.
 
 Network Configuration
 ---------------------
@@ -78,7 +79,7 @@ and `ASSETS_COUNT_TIMESTAMP`. Set their values to match the selected chain.
 `HOST` is currently unused by the server listener; `PORT` defaults to 8080.
 Each chain and NFT endpoint variable takes a provider list,
 `primary[,primary...][;backup[,backup...]]`. The API round-robins across the
-primaries with failover (`src/services/roundRobin.js`). A single URL still works.
+primaries with failover (`src/services/roundRobin.ts`). A single URL still works.
 See `docs/CONFIGURATION.md` for the rules and the recommended mainnet lists.
 
 Copy `apps/api/.env.mainnet` or `apps/api/.env.testnet` to `apps/api/.env` for the

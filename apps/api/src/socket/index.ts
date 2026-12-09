@@ -1,11 +1,12 @@
-const socketIO = require("socket.io");
-const logger = require("../config/logger");
-var globals = require("node-global-storage");
-const crons = require("../crons");
+import { Server, type Socket } from "socket.io";
+import type { Server as HttpServer } from "node:http";
+import logger = require("../config/logger");
+import globals = require("node-global-storage");
+import crons = require("../crons");
 
-let io;
-const createServer = (server) => {
-  io = socketIO(server, {
+let io: Server;
+const createServer = (server: HttpServer) => {
+  io = new Server(server, {
     path: "/socket",
     cors: {
       origin: "*",
@@ -17,7 +18,7 @@ const createServer = (server) => {
   return io;
 };
 
-const onConnection = async (socket) => {
+const onConnection = async (socket: Socket) => {
   logger.info(`Client ${socket.id} connected`);
 
   const clients = await io.allSockets();
@@ -37,7 +38,7 @@ const onConnection = async (socket) => {
   socket.on("error", onError(socket));
 };
 
-const onDisconnect = (socket) => async () => {
+const onDisconnect = (socket: Socket) => async () => {
   logger.info(`Client ${socket.id} disconnected`);
 
   const clients = await io.allSockets();
@@ -46,11 +47,11 @@ const onDisconnect = (socket) => async () => {
   }
 };
 
-const onDisconnecting = (socket) => () => {
+const onDisconnecting = (socket: Socket) => () => {
   logger.info(`Client ${socket.id} disconnecting`);
 };
 
-const onJoinRoom = (socket) => (room) => {
+const onJoinRoom = (socket: Socket) => (room: string) => {
   logger.info(`Client ${socket.id} join room ${room} `);
   socket.join(room);
 
@@ -61,13 +62,13 @@ const onJoinRoom = (socket) => (room) => {
   }
 };
 
-const onLeaveRoom = (socket) => (room) => {
+const onLeaveRoom = (socket: Socket) => (room: string) => {
   logger.info(`Client ${socket.id} leave room ${room}`);
   socket.leave(room);
 };
 
-const onError = (socket) => (err) => {
+const onError = (socket: Socket) => (err: unknown) => {
   logger.info(`Client ${socket.id} error`, err);
 };
 
-module.exports = { createServer };
+export = { createServer };

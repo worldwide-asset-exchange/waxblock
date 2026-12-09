@@ -1,4 +1,4 @@
-var moment = require('moment');
+import moment = require('moment');
 
 const calculatedVoteWeight = () => {
     const timestamp_epoch = 946684800;
@@ -11,4 +11,4 @@ const calculatedVoteWeight = () => {
     return calculatedVoteWeight;
 }
 
-module.exports =  {calculatedVoteWeight}
+export =  {calculatedVoteWeight}

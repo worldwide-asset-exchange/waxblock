@@ -19,6 +19,17 @@ export default defineConfig([
     },
   },
   {
+    files: ["apps/api/src/**/*.ts"],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: globals.node,
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": ["error", { allowAsImport: true }],
+    },
+  },
+  {
     files: ["apps/api/test/**/*.js"],
     languageOptions: {
       globals: globals.mocha,

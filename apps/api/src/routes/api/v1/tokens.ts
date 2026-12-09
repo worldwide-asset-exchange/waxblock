@@ -1,12 +1,13 @@
-const express = require('express');
+import express = require('express');
+import type { RequestHandler } from 'express';
 const router = express.Router();
-const BlockchainApiManager = require("../../../services/blockchainApiManager");
-var globals = require("node-global-storage");
+import BlockchainApiManager = require("../../../services/blockchainApiManager");
+import globals = require("node-global-storage");
 
 // Antelope names use four bits for the optional 13th character.
 const holderTokenKey = /^([A-Z]{1,7})-[a-z0-9]+-((?!\.+$)[a-z1-5.]{1,12}[a-j1-5.]?)$/;
 
-function validateHolderTokenKey(req, res, next) {
+const validateHolderTokenKey: RequestHandler<{ key?: string }> = (req, res, next) => {
     const token = holderTokenKey.exec(req.params.key ?? "");
     if (!token) {
         return res.status(400).json({ message: "Invalid token key" });
@@ -15,7 +16,7 @@ function validateHolderTokenKey(req, res, next) {
     const [, symbol, account] = token;
     res.locals.holderToken = { symbol, account };
     next();
-}
+};
 
 router.get('/tokens', async function (req, res, next) {
     try {
@@ -83,4 +84,4 @@ router.get('/tokens/:key?', async function (req, res, next) {
     }
 });
 
-module.exports = router;
+export = router;

@@ -74,16 +74,15 @@ placeholder. Mainnet registries are excluded on testnet and localnet.
 Run these commands from the repository root:
 
 - `npm run dev` / `npm run dev:web`: start Vite.
-- `npm run dev:api`: start the API with Node's watch mode.
-- `npm run start:api`: start the API without watch mode.
+- `npm run dev:api`: run the API from TypeScript with watch mode.
+- `npm run start:api`: run the compiled API after building it.
 - `npm run lint`: lint both apps with the shared ESLint configuration.
-- `npm run build`: build the frontend into `apps/web/build`. The API runs directly
-  from its JavaScript sources and requires no compilation.
+- `npm run build`: compile the API into `apps/api/build` and build the frontend into `apps/web/build`.
 - `npm test`: run both apps' tests; `npm run test:web` and `npm run test:api` run them
   separately.
 - `npm run format`: apply the shared Prettier configuration.
 
-The imported API's 140 existing ESLint violations are recorded by file and rule
+The remaining API ESLint suppressions are recorded by file and rule
 in `eslint-suppressions.json`. New violations fail lint. Remove resolved entries
 with `npm run lint -- --prune-suppressions`; do not regenerate the baseline to accept
 new violations. The existing frontend build uses Vite's TypeScript transpilation;

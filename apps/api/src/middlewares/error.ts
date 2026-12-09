@@ -1,9 +1,10 @@
-const httpStatus = require("http-status");
-const config = require("../config/config");
-const logger = require("../config/logger");
-const ApiError = require("../utils/ApiError");
+import httpStatus = require("http-status");
+import config = require("../config/config");
+import logger = require("../config/logger");
+import ApiError = require("../utils/ApiError");
+import type { NextFunction, Request, Response } from "express";
 
-const errorConverter = (err, req, res, next) => {
+const errorConverter = (err: Error & { statusCode?: number }, req: Request, res: Response, next: NextFunction) => {
   let error = err;
   if (!(error instanceof ApiError)) {
     const statusCode = error.statusCode
@@ -15,8 +16,9 @@ const errorConverter = (err, req, res, next) => {
   next(error);
 };
 
-// eslint-disable-next-line no-unused-vars
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err: ApiError, req: Request, res: Response, next: NextFunction) => {
+  // Express identifies error middleware by its four parameters.
+  void next;
   let { statusCode, message } = err;
   if (config.env === "production" && !err.isOperational) {
     statusCode = httpStatus.INTERNAL_SERVER_ERROR;
@@ -38,7 +40,7 @@ const errorHandler = (err, req, res, next) => {
   res.status(statusCode).send(response);
 };
 
-module.exports = {
+export = {
   errorConverter,
   errorHandler,
 };

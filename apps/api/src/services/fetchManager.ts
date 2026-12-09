@@ -1,16 +1,45 @@
-const fetch = require("node-fetch");
+import fetch, { type RequestInit, type Response } from "node-fetch";
+import type { ProviderPool } from "./roundRobin";
+
+interface FetchParams extends Pick<RequestInit, "method" | "body" | "redirect"> {
+    path?: string;
+    params?: Record<string, string>;
+    headers?: Record<string, string>;
+    timeout?: number;
+    data?: unknown;
+    tryNextOn?: (error: unknown) => boolean;
+}
+
+interface ErrorBody {
+    error?: { code?: number; name?: string };
+    response?: { errorFull?: { file?: unknown; line?: unknown; message?: unknown } };
+}
+
+interface ErrorData {
+    status?: number;
+    res?: Response;
+    body?: ErrorBody | null;
+    network?: boolean;
+    timeout?: boolean;
+    code?: string;
+    redirect?: boolean;
+    type?: string;
+    invalidJson?: boolean;
+    file?: unknown;
+    line?: unknown;
+    message?: unknown;
+}
 
 class CustomError extends Error {
-    constructor(data = null, ...args) {
+    constructor(readonly data: ErrorData | null = null, ...args: ConstructorParameters<typeof Error>) {
         super(...args);
-        this.data = data;
     }
 }
 
 // Some public providers answer 403 to a bare or scripting user agent. Send a stable, honest one.
 const USER_AGENT = "waxblock-api/1.0 (+https://github.com/worldwide-asset-exchange/waxblock)";
 
-// Per-attempt timeout for requests to a provider list (see services/roundRobin.js).
+// Per-attempt timeout for requests to a provider list (see services/roundRobin.ts).
 // Measured 2026-11-24 from outside AWS: every chain read the API makes (get_info, get_block,
 // get_table_rows) answers in less than 1.5 s on every recommended provider. 8 s is far above
 // that, so a slow but healthy provider is not marked failed, and it keeps one dead provider from
@@ -26,9 +55,12 @@ const WRITE_PATH = /^\/v1\/chain\/(push_transaction|push_transactions|send_trans
 // Network errors where the request certainly did not reach the provider, so a resend is safe.
 const NOT_DELIVERED_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
 
-const isPool = (endpoint) => endpoint && typeof endpoint.order === "function";
+type Endpoint = string | ProviderPool;
 
-const errorForStatus = (status) => {
+const isPool = (endpoint: Endpoint): endpoint is ProviderPool =>
+    typeof endpoint !== "string" && typeof endpoint.order === "function";
+
+const errorForStatus = (status: number) => {
     switch (status) {
         case 500: return "Server";
         case 403: return "Forbidden";
@@ -45,7 +77,7 @@ const errorForStatus = (status) => {
 // One request to one endpoint. Resolves with the JSON body of a 200 answer; otherwise rejects
 // with the same CustomError messages as before ("Timeout", "Server", "NetworkRequestFailed", ...).
 // error.data.status is the HTTP status, error.data.network is true when no answer arrived.
-const fetchOnce = async (endpoint, params) => {
+const fetchOnce = async <Result>(endpoint: string, params: FetchParams & { timeout: number }): Promise<Result> => {
     let url = `${endpoint}${params.path || ""}`;
     if (params.params && Object.keys(params.params).length) {
         url += `${url.includes("?") ? "&" : "?"}${new URLSearchParams({...params.params})}`;
@@ -64,21 +96,22 @@ const fetchOnce = async (endpoint, params) => {
                 redirect: params.redirect,
             });
         } catch (error) {
-            if (error && error.name === "AbortError") {
+            if (error instanceof Error && error.name === "AbortError") {
                 throw new CustomError({network: true, timeout: true}, "Timeout");
             }
-            if (params.redirect === "error" && (error?.type === "no-redirect" || error?.type === "invalid-redirect")) {
-                throw new CustomError({redirect: true, type: error.type}, "RedirectNotAllowed");
+            const fetchError = error as { type?: string; code?: string } | null;
+            if (params.redirect === "error" && (fetchError?.type === "no-redirect" || fetchError?.type === "invalid-redirect")) {
+                throw new CustomError({redirect: true, type: fetchError.type}, "RedirectNotAllowed");
             }
-            throw new CustomError({network: true, code: error && error.code}, "NetworkRequestFailed");
+            throw new CustomError({network: true, code: fetchError?.code}, "NetworkRequestFailed");
         }
 
         const {status} = res;
         if (status === 200) {
             try {
-                return await res.json();
+                return (await res.json()) as Result;
             } catch (error) {
-                if (error && error.name === "AbortError") {
+                if (error instanceof Error && error.name === "AbortError") {
                     throw new CustomError({network: true, timeout: true}, "Timeout");
                 }
                 // A 200 that is not JSON (an HTML error page, a captive proxy) is not an answer.
@@ -87,7 +120,7 @@ const fetchOnce = async (endpoint, params) => {
         }
         if (![400, 403, 404, 408, 429, 500, 503, 504].includes(status)) console.log(status);
 
-        let body = null;
+        let body: ErrorBody | null;
         try {
             body = await res.json();
         } catch {
@@ -107,8 +140,7 @@ const fetchOnce = async (endpoint, params) => {
 
 // A chain node answers a failed assertion (unknown key, missing table, ...) with HTTP 500 and a
 // structured `error` object. That describes the request, not an unhealthy node, so it is an answer.
-const isChainAssertion = (error, path) => {
-    const body = error.data && error.data.body;
+const isChainAssertion = (body: ErrorBody | null | undefined, path?: string) => {
     return (
         /^\/v1\//.test(path || "") &&
         body &&
@@ -120,30 +152,30 @@ const isChainAssertion = (error, path) => {
 };
 
 /** True when the request should be sent to the next provider after this error. */
-const shouldFailOver = (error, params) => {
-    const data = (error && error.data) || {};
+const shouldFailOver = (error: unknown, params: FetchParams) => {
+    const data = (error as { data?: ErrorData } | null)?.data || {};
     if (WRITE_PATH.test(params.path || "")) {
         // Writes: resend only when the request certainly never reached the provider.
-        return !!data.network && !data.timeout && NOT_DELIVERED_CODES.has(data.code);
+        return !!data.network && !data.timeout && data.code !== undefined && NOT_DELIVERED_CODES.has(data.code);
     }
     if (data.network) return true; // network error or timeout
     if (data.invalidJson) return true;
     const status = data.status;
     if (status === 408 || status === 429) return true;
-    if (status >= 500) return !isChainAssertion(error, params.path);
+    if (status !== undefined && status >= 500) return !isChainAssertion(data.body, params.path);
     return false; // other 4xx: the provider answered
 };
 
 const FetchManager = {
-    get(endpoint, params = {}) {
-        return this.fetch(endpoint, {
+    get<Result = unknown>(endpoint: Endpoint, params: FetchParams = {}) {
+        return this.fetch<Result>(endpoint, {
             ...params,
             method: "GET",
             headers: {...params.headers},
         });
     },
-    post(endpoint, params = {}) {
-        return this.fetch(endpoint, {
+    post<Result = unknown>(endpoint: Endpoint, params: FetchParams = {}) {
+        return this.fetch<Result>(endpoint, {
             ...params,
             method: "POST",
             body: JSON.stringify(params.data),
@@ -152,13 +184,13 @@ const FetchManager = {
     },
     /**
      * `endpoint` is a URL string (one attempt, as before) or a provider list from
-     * services/roundRobin.js (round robin with failover).
+     * services/roundRobin.ts (round robin with failover).
      * params.tryNextOn(error), optional: return true to ask the next provider after an answer
      * that is not a failure (for example a block that a slightly lagging provider has not seen).
      */
-    async fetch(endpoint, params = {}) {
+    async fetch<Result = unknown>(endpoint: Endpoint, params: FetchParams = {}): Promise<Result> {
         if (!isPool(endpoint)) {
-            return fetchOnce(endpoint, {...params, timeout: params.timeout || SINGLE_TIMEOUT_MS});
+            return fetchOnce<Result>(endpoint, {...params, timeout: params.timeout || SINGLE_TIMEOUT_MS});
         }
 
         const attemptParams = {...params, timeout: params.timeout || ATTEMPT_TIMEOUT_MS};
@@ -167,7 +199,7 @@ const FetchManager = {
         let lastError;
         for (const candidate of order) {
             try {
-                return await fetchOnce(candidate, attemptParams);
+                return await fetchOnce<Result>(candidate, attemptParams);
             } catch (error) {
                 lastError = error;
                 if (shouldFailOver(error, attemptParams)) {
@@ -175,7 +207,7 @@ const FetchManager = {
                     continue;
                 }
                 // A blocked redirect only disqualifies this response from serving the GET.
-                if (attemptParams.method === "GET" && error.data?.redirect) continue;
+                if (attemptParams.method === "GET" && error instanceof CustomError && error.data?.redirect) continue;
                 // A provider may be healthy but too far behind to answer a particular request.
                 if (params.tryNextOn && params.tryNextOn(error)) continue;
                 throw error;
@@ -185,8 +217,4 @@ const FetchManager = {
     },
 };
 
-module.exports = FetchManager;
-module.exports.CustomError = CustomError;
-module.exports.shouldFailOver = shouldFailOver;
-module.exports.ATTEMPT_TIMEOUT_MS = ATTEMPT_TIMEOUT_MS;
-module.exports.USER_AGENT = USER_AGENT;
+export = Object.assign(FetchManager, { CustomError, shouldFailOver, ATTEMPT_TIMEOUT_MS, USER_AGENT });
