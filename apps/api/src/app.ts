@@ -1,21 +1,10 @@
 import { createHash } from "node:crypto";
 import cors from "@fastify/cors";
-import fastify, { LogController } from "fastify";
 import config from "./config/config.js";
-import logger from "./config/logger.js";
 import errorHandler from "./middlewares/error.js";
 import routes from "./routes/api/v1/index.js";
+import { server as app } from "./server.js";
 import ApiError from "./utils/ApiError.js";
-
-const app = fastify({
-  loggerInstance: logger,
-  logController: new LogController({ disableRequestLogging: true }),
-  routerOptions: {
-    caseSensitive: false,
-    ignoreTrailingSlash: true,
-    maxParamLength: Number.MAX_SAFE_INTEGER,
-  },
-});
 
 app.register(cors, {
   methods: "GET,HEAD,PUT,PATCH,POST,DELETE",

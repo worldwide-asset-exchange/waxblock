@@ -1,6 +1,6 @@
 import FetchManager from "../services/fetchManager.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
-import logger from "../config/logger.js";
+import { logger } from "../server.js";
 
 interface MarketData {
   current_price: { usd: number };

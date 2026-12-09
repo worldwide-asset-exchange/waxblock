@@ -1,6 +1,6 @@
 import type { LocalStorage } from "node-persist";
 import type { Server } from "socket.io";
-import logger from "../config/logger.js";
+import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import { state } from "../state.js";
 

@@ -1,6 +1,5 @@
 import type { FastifyInstance } from "fastify";
 import BlockchainApiManager from "../../../services/blockchainApiManager.js";
-import logger from "../../../config/logger.js";
 import { state } from "../../../state.js";
 
 // Antelope names use four bits for the optional 13th character.
@@ -50,7 +49,7 @@ export default function tokensRoutes(app: FastifyInstance) {
       );
       return reply.type("application/json").send(JSON.stringify(topHolders));
     } catch (err) {
-      logger.warn({ err }, "Failed to load top holders");
+      request.log.warn({ err }, "Failed to load top holders");
       return reply.code(500).send([]);
     }
   });

@@ -1,5 +1,5 @@
 import type { Server } from "socket.io";
-import logger from "../config/logger.js";
+import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import moment from "moment";
 import type { ChainBlock, ChainTransaction } from "../types/chain.js";

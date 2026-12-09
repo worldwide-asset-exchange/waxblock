@@ -1,6 +1,6 @@
 import { Server, type Socket } from "socket.io";
 import type { Server as HttpServer } from "node:http";
-import logger from "../config/logger.js";
+import { logger } from "../server.js";
 import { state } from "../state.js";
 import crons from "../crons/index.js";
 

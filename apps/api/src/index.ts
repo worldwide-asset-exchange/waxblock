@@ -1,6 +1,5 @@
 import app from "./app.js";
 import config from "./config/config.js";
-import logger from "./config/logger.js";
 import socket from "./socket/index.js";
 import crons from "./crons/index.js";
 import storage from "node-persist";
@@ -19,7 +18,7 @@ async function start() {
   const cacheData: Partial<CacheData> | undefined = await cacheStorage
     .getItem("cacheData")
     .catch((err) => {
-      logger.warn({ err }, "cacheData get error");
+      app.log.warn({ err }, "cacheData get error");
       return undefined;
     });
   if (closing) return;
@@ -54,14 +53,14 @@ const exitHandler = async (exitCode: number) => {
   try {
     await app.close();
   } catch (err) {
-    logger.error({ err }, "Failed to close the API server");
+    app.log.error({ err }, "Failed to close the API server");
     exitCode = 1;
   }
   process.exit(exitCode);
 };
 
 const unexpectedErrorHandler = (error: unknown) => {
-  logger.error({ err: error }, "Unexpected API error");
+  app.log.error({ err: error }, "Unexpected API error");
   void exitHandler(1);
 };
 
