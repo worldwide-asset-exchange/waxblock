@@ -1,4 +1,3 @@
-import { writeSync } from "node:fs";
 import fastify, { LogController } from "fastify";
 import config from "./config/config.js";
 
@@ -12,10 +11,10 @@ const pretty = prettyLogs
     })
   : undefined;
 
-const destinations = {
-  1: pretty?.default({ destination: 1, sync: true }),
-  2: pretty?.default({ destination: 2, sync: true }),
-};
+const stdout =
+  pretty?.default({ destination: 1, sync: true }) ?? process.stdout;
+const stderr =
+  pretty?.default({ destination: 2, sync: true }) ?? process.stderr;
 
 export const server = fastify({
   logger: {
@@ -23,10 +22,8 @@ export const server = fastify({
     stream: {
       write(message) {
         const { level } = JSON.parse(message) as { level: number };
-        const fd = level >= 50 ? 2 : 1;
-        const destination = destinations[fd];
-        if (destination) destination.write(message);
-        else writeSync(fd, message);
+        const destination = level >= 50 ? stderr : stdout;
+        destination.write(message);
       },
     },
   },
@@ -39,3 +36,23 @@ export const server = fastify({
 });
 
 export const logger = server.log;
+
+export async function drainLogs() {
+  // Give queued pipe writes time to finish before an explicit process exit.
+  let timeout: NodeJS.Timeout | undefined;
+  try {
+    await Promise.race([
+      Promise.all(
+        [process.stdout, process.stderr].map(
+          (stream) =>
+            new Promise<void>((resolve) => stream.write("", () => resolve())),
+        ),
+      ),
+      new Promise<void>((resolve) => {
+        timeout = setTimeout(resolve, 1_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}

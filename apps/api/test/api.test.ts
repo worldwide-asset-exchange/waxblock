@@ -52,9 +52,12 @@ describe("HTTP compatibility", () => {
     assert.equal(head.body, "");
 
     const headers = { "if-none-match": String(get.headers.etag) };
-    const cached = await app.inject({ url, headers });
-    assert.equal(cached.statusCode, 304);
-    assert.equal(cached.body, "");
+    for (const method of ["GET", "HEAD"] as const) {
+      const cached = await app.inject({ method, url, headers });
+      assert.equal(cached.statusCode, 304);
+      assert.equal(cached.headers.etag, get.headers.etag);
+      assert.equal(cached.body, "");
+    }
 
     const reloaded = await app.inject({
       url,

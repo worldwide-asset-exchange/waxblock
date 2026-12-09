@@ -34,7 +34,8 @@ app.addHook("onSend", (request, reply, payload, done) => {
       )
     ) {
       reply.code(304).removeHeader("content-type");
-      return done(null, null);
+      // Fastify removes the payload in its own HEAD hook.
+      return request.method === "HEAD" ? done() : done(null, null);
     }
   }
   done();

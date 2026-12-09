@@ -9,7 +9,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { close, listen } from "./http.js";
+import { close, closedServerUrl, listen } from "./http.js";
 import type ApiConfig from "../src/config/config.js";
 import type ApiApp from "../src/app.js";
 
@@ -24,6 +24,7 @@ vi.mock("../src/state.js", () => ({
 
 describe("GET /api/v1/health", function () {
   let rpcUrl: string;
+  let unavailableUrl: string;
   let headTime: string;
   let config: typeof ApiConfig;
   let app: typeof ApiApp;
@@ -35,6 +36,7 @@ describe("GET /api/v1/health", function () {
 
   beforeAll(async () => {
     rpcUrl = await listen(rpc);
+    unavailableUrl = await closedServerUrl();
   });
   afterAll(() => close(rpc));
 
@@ -75,7 +77,7 @@ describe("GET /api/v1/health", function () {
   });
 
   it("returns 200 when one provider in a list is down and the next one answers", async function () {
-    config.endpoints.default = `http://127.0.0.1:1,${rpcUrl}`;
+    config.endpoints.default = `${unavailableUrl},${rpcUrl}`;
     headTime = new Date().toISOString().slice(0, -1);
     populated();
     const res = await app.inject("/api/v1/health");
@@ -87,7 +89,7 @@ describe("GET /api/v1/health", function () {
   });
 
   it("returns 503 when the chain RPC is unreachable", async function () {
-    config.endpoints.default = "http://127.0.0.1:1";
+    config.endpoints.default = unavailableUrl;
     populated();
     const res = await app.inject("/api/v1/health");
     const body = res.json();

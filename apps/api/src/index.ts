@@ -4,6 +4,7 @@ import socket from "./socket/index.js";
 import crons from "./crons/index.js";
 import storage from "node-persist";
 import { startCachePersistence } from "./cachePersistence.js";
+import { drainLogs } from "./server.js";
 import { state } from "./state.js";
 import type { CacheData } from "./types/state.js";
 
@@ -55,11 +56,13 @@ async function start() {
 const exitHandler = async (exitCode: number) => {
   if (closing) return;
   closing = true;
-  const pendingCacheWrite = Promise.resolve(cachePersistence?.stop());
+  const pendingCacheWrite = cachePersistence?.stop();
+  const pendingRefreshes = crons.stopCronJobs();
+  const pendingWork = Promise.all([pendingCacheWrite, pendingRefreshes]);
   const finalCacheWrite =
     exitCode === 0
-      ? pendingCacheWrite.then(() => cachePersistence?.flush())
-      : pendingCacheWrite;
+      ? pendingWork.then(() => cachePersistence?.flush())
+      : pendingWork;
   try {
     await app.close();
   } catch (err) {
@@ -67,6 +70,7 @@ const exitHandler = async (exitCode: number) => {
     exitCode = 1;
   }
   await finalCacheWrite;
+  await drainLogs();
   process.exit(exitCode);
 };
 
@@ -78,6 +82,8 @@ const unexpectedErrorHandler = (error: unknown) => {
 process.on("uncaughtException", unexpectedErrorHandler);
 process.on("unhandledRejection", unexpectedErrorHandler);
 
-process.once("SIGTERM", () => void exitHandler(0));
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => void exitHandler(0));
+}
 
 void start().catch(unexpectedErrorHandler);

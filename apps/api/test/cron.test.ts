@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
 import blockchain from "../src/services/blockchainApiManager.js";
@@ -28,6 +28,7 @@ interface CronFixture {
   schedule: string;
   onTick: () => unknown;
   start: boolean;
+  stop: ReturnType<typeof vi.fn>;
   fireOnTick: ReturnType<typeof vi.fn<() => unknown>>;
 }
 
@@ -46,6 +47,7 @@ vi.mock("cron", () => ({
         schedule,
         onTick,
         start,
+        stop: vi.fn(),
         fireOnTick: vi.fn(() => onTick()),
       };
       jobs.push(job);
@@ -95,6 +97,8 @@ describe("API cron startup", () => {
     getCacheData.mockReturnValue(cacheData);
   });
 
+  afterEach(() => crons.stopCronJobs());
+
   for (const tokens of [undefined, []]) {
     it(`populates ${tokens === undefined ? "a missing" : "an empty"} mainnet token cache immediately`, async () => {
       cacheData.tokens = tokens;
@@ -137,6 +141,50 @@ describe("API cron startup", () => {
       false,
     );
     expect(generateTokensRank).not.toHaveBeenCalled();
+  });
+
+  it("stops scheduling and waits for an in-flight refresh to update the cache", async () => {
+    let finishRefresh!: (tokens: TokenFixture[]) => void;
+    generateTokensRank.mockReturnValueOnce(
+      new Promise<TokenFixture[]>((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    crons.createCronJobs(io);
+
+    const drained = vi.fn();
+    const stopping = crons.stopCronJobs().then(drained);
+    await Promise.resolve();
+    expect(drained).not.toHaveBeenCalled();
+    for (const job of jobs) expect(job.stop).toHaveBeenCalledOnce();
+
+    finishRefresh(generatedTokens);
+    await stopping;
+    assert.deepEqual(cacheData.tokens, generatedTokens);
+  });
+
+  it("bounds the wait when a refresh stalls during shutdown", async () => {
+    vi.useFakeTimers();
+    let finishRefresh!: (tokens: TokenFixture[]) => void;
+    generateTokensRank.mockReturnValueOnce(
+      new Promise<TokenFixture[]>((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    crons.createCronJobs(io);
+    const tokenJob = jobs.find(({ schedule }) => schedule === "0 */6 * * *");
+    assert.ok(tokenJob);
+
+    try {
+      const stopping = crons.stopCronJobs();
+      await vi.advanceTimersByTimeAsync(5_000);
+      await stopping;
+      assert.deepEqual(cacheData.tokens, []);
+    } finally {
+      finishRefresh(generatedTokens);
+      await tokenJob.fireOnTick.mock.results[0].value;
+      vi.useRealTimers();
+    }
   });
 
   it("refreshes legacy transfer counts at startup without overlapping an hourly tick", async () => {
