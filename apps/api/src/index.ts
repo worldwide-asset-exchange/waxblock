@@ -14,7 +14,10 @@ const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network
   await cacheStorage.init().catch(() => undefined);
   const cacheData: Partial<CacheData> | undefined = await cacheStorage
     .getItem("cacheData")
-    .catch((err) => { console.log('cacheData get error', err); return undefined; });
+    .catch((err) => {
+      logger.warn("cacheData get error %O", err);
+      return undefined;
+    });
 
   globals.set("cacheData", {
     ...{
@@ -49,11 +52,7 @@ const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network
 
 
   server = http.createServer(app);
-  server.listen(config.port, function () {
-    logger.info(`Express App and Socket Listening to port ${config.port}`);
-
-    crons.createCronJobs();
-  });
+  server.listen(config.port, crons.createCronJobs);
 
   const io = socket.createServer(server);
 
@@ -66,7 +65,6 @@ const cacheStorage = storage.create({ dir: `${config.cache_dir}/${config.network
 const exitHandler = () => {
   if (server) {
     server.close(() => {
-      logger.info("Server closed");
       process.exit(1);
     });
   } else {
@@ -75,8 +73,7 @@ const exitHandler = () => {
 };
 
 const unexpectedErrorHandler = (error: unknown) => {
-  console.log('unexpectedErrorHandler',error)
-  logger.error(error);
+  logger.error("Unexpected API error %O", error);
   exitHandler();
 };
 
@@ -84,7 +81,6 @@ process.on("uncaughtException", unexpectedErrorHandler);
 process.on("unhandledRejection", unexpectedErrorHandler);
 
 process.on("SIGTERM", () => {
-  logger.info("SIGTERM received");
   if (server) {
     server.close();
   }

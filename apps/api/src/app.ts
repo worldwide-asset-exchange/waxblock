@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import xss from "xss-clean";
 import httpStatus from 'http-status';
-import morgan from './config/morgan.js';
+import requestErrors from './config/morgan.js';
 import routes from './routes/index.js';
 import errors from './middlewares/error.js';
 import ApiError from './utils/ApiError.js';
@@ -10,8 +10,7 @@ import ApiError from './utils/ApiError.js';
 
 const app = express();
 
-app.use(morgan.successHandler);
-app.use(morgan.errorHandler);
+app.use(requestErrors);
 
 // parse json request body
 app.use(express.json());

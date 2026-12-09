@@ -118,8 +118,6 @@ const fetchOnce = async <Result>(endpoint: string, params: FetchParams & { timeo
                 throw new CustomError({res, status, invalidJson: true}, "Unknown");
             }
         }
-        if (![400, 403, 404, 408, 429, 500, 503, 504].includes(status)) console.log(status);
-
         let body: ErrorBody | null;
         try {
             body = await res.json();

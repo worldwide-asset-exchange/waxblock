@@ -1,6 +1,7 @@
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import FetchManager from "../services/fetchManager.js";
 import config from "../config/config.js";
+import logger from "../config/logger.js";
 import { calculatedVoteWeight } from "../utils/converter.js";
 
 interface ProducerRow {
@@ -53,7 +54,9 @@ const getProducers = async () => {
   };
   let more;
   do {
-    const result = await BlockchainApiManager.getTableRows<ProducerRow>(params).catch((err) => console.log('producers getTableRows error', err));
+    const result = await BlockchainApiManager.getTableRows<ProducerRow>(params).catch((err) => {
+      logger.warn("producers getTableRows error %O", err);
+    });
     if (result && result.rows) {
       producers = [...producers, ...result.rows];
       more = result.more || false;
@@ -72,7 +75,7 @@ const getGlobalState4 = async () => {
     table: "global4",
     limit: 1,
   }).catch((err) => {
-    console.log('global4 getTableRows error', err);
+    logger.warn("global4 getTableRows error %O", err);
     throw err;
   });
   return result?.rows?.[0] ?? { active_producer_count: 21, num_standby_slots: 0 };
@@ -85,7 +88,7 @@ const getGlobalState6 = async () => {
     table: "global.a",
     limit: 1,
   }).catch((err) => {
-    console.log('global.a getTableRows error', err);
+    logger.warn("global.a getTableRows error %O", err);
     throw err;
   });
   return result?.rows?.[0] ?? {
@@ -110,7 +113,7 @@ const getGuilds = async (guildsContract: string) => {
   let more;
   do {
     const result = await BlockchainApiManager.getTableRows<GuildRow>(params).catch((err) => {
-      console.log('guilds getTableRows error', err);
+      logger.warn("guilds getTableRows error %O", err);
     });
     if (result && result.rows) {
       guilds = [...guilds, ...result.rows];

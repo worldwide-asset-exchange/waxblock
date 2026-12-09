@@ -1,5 +1,6 @@
 import FetchManager from "../services/fetchManager.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
+import logger from "../config/logger.js";
 import fetch from "node-fetch";
 
 interface MarketData {
@@ -185,11 +186,9 @@ const generateTokensRank = async () => {
                 pair.quote.volume_base_24hr_usd = pair.quote.volume_base_24hr * pair.quote.price_usd;
 
                 token.pairs.push(pair);
-                //console.log('alchor', token);
-
                 tokens.push(token);
             } catch (err) {
-                console.log(err)
+                logger.warn("Skipping Alcor market after refresh error %O", err);
             }
         }
 
@@ -231,10 +230,9 @@ const generateTokensRank = async () => {
                     token.marketdata.volume_24hr_usd = 0;
 
                 }
-                //console.log('eoscafe', token)
                 tokens.push(token);
             } catch (err) {
-                console.log(err)
+                logger.warn("Skipping EOS Cafe token after refresh error %O", err);
             }
         }
 
@@ -255,7 +253,7 @@ const generateTokensRank = async () => {
 
         return tokens;
     } catch (err) {
-        console.log(err)
+        logger.error("Token ranking refresh failed %O", err);
         throw err;
     }
 };

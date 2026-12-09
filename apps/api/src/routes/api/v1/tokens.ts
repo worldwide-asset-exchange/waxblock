@@ -2,6 +2,7 @@ import express from 'express';
 import type { RequestHandler } from 'express';
 const router = express.Router();
 import BlockchainApiManager from "../../../services/blockchainApiManager.js";
+import logger from "../../../config/logger.js";
 import globals from "node-global-storage";
 
 // Antelope names use four bits for the optional 13th character.
@@ -58,7 +59,7 @@ router.get('/tokens/topHolders/:key?', validateHolderTokenKey, async function (r
         const topHolders = await BlockchainApiManager.getTokenTopHolders(account, symbol);
         res.json(topHolders);
     } catch (err) {
-        console.log('topHolders', err);
+        logger.warn("Failed to load top holders %O", err);
         res.status(500).json([]);
     }
 });

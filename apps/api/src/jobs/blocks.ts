@@ -1,4 +1,5 @@
 import globals from "node-global-storage";
+import logger from "../config/logger.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import moment from "moment";
 import type { ChainBlock, ChainTransaction } from "../types/chain.js";
@@ -84,7 +85,6 @@ const processBlocksPerSecond = (blocks: ChainBlock[]) => {
     blocks.forEach(function (block) {
         const previousTimestamp = Object.keys(topPerSecondDapps).pop();
         const timestamp = moment(block.timestamp).format("YYYY-MM-DDTHH:mm:ss");
-        // console.log(block.timestamp, timestamp)
         if (!topPerSecondDapps[timestamp]) {
             topPerSecondDapps[timestamp] = [];
         }
@@ -134,7 +134,6 @@ const processBlocksPerSecond = (blocks: ChainBlock[]) => {
         }
 
         if (previousTimestamp != timestamp) {
-            //console.log(timestamp, previousTimestamp);
             globals.set("topPerSecondDapps", topPerSecondDapps);
             globals.set("txsPerSecond", txsPerSecond);
         }
@@ -147,18 +146,21 @@ export default async function () {
     const pendingBlocks = Number(currentBlockId) - Number(lastBlockId);
     const limitBlocks = pendingBlocks > maxBlocks ? maxBlocks : pendingBlocks;
     lastBlockId = Number(currentBlockId) - limitBlocks;
-    // console.log(lastBlockId + " " + currentBlockId);
 
     const promises: Promise<ChainBlock | void>[] = [];
     if (lastBlockId && currentBlockId !== undefined && lastBlockId < currentBlockId) {
         for (let i = 0; i < limitBlocks; i++) {
             lastBlockId++;
-            const promise = BlockchainApiManager.getBlock(lastBlockId).catch((err) => console.log('last getBlock promise error', err));
+            const promise = BlockchainApiManager.getBlock(lastBlockId).catch((err) => {
+                logger.warn("last getBlock promise error %O", err);
+            });
             promises.push(promise);
         }
     } else {
         lastBlockId = currentBlockId;
-        const promise = BlockchainApiManager.getBlock(currentBlockId).catch((err) => console.log('current getBlock promise error', err));
+        const promise = BlockchainApiManager.getBlock(currentBlockId).catch((err) => {
+            logger.warn("current getBlock promise error %O", err);
+        });
         promises.push(promise);
     }
 
@@ -166,5 +168,5 @@ export default async function () {
         const blocks = datas.filter((data): data is ChainBlock => data !== undefined);
         processBlocks(blocks);
         processBlocksPerSecond(blocks);
-    }).catch((err) => console.log('getBlocks promises error', err));
+    }).catch((err) => logger.error("getBlocks promises error %O", err));
 };

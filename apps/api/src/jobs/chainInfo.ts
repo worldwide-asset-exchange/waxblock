@@ -1,4 +1,5 @@
 import globals from "node-global-storage";
+import logger from "../config/logger.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 
 export default async function () {
@@ -7,7 +8,10 @@ export default async function () {
     const cacheStorage = globals.get("cacheStorage");
     const cacheData = globals.get("cacheData");
 
-    let chainInfo = await BlockchainApiManager.getInfo().catch((err) => { console.log('getInfo error', err); return undefined; });
+    let chainInfo = await BlockchainApiManager.getInfo().catch((err) => {
+      logger.warn("getInfo error %O", err);
+      return undefined;
+    });
     // get_info goes to a different provider each second (services/roundRobin.ts), and providers
     // differ by a few blocks. Never let the head move backwards: the block feed would re-read
     // blocks it already processed.
@@ -20,7 +24,7 @@ export default async function () {
     globals.set("cacheData", cacheData);
     cacheStorage
       .setItem("cacheData", cacheData)
-      .catch((err) => console.log("chainInfo cacheData set error", err));
+      .catch((err) => logger.error("chainInfo cacheData set error %O", err));
     io.emit("chainInfo", chainInfo);
   } catch {}
 };
