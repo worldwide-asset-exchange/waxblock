@@ -1,13 +1,9 @@
-import type { LocalStorage } from "node-persist";
 import type { Server } from "socket.io";
 import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import { state } from "../state.js";
 
-export default async function (
-  io: Pick<Server, "emit">,
-  cacheStorage: Pick<LocalStorage, "setItem">,
-) {
+export default async function (io: Pick<Server, "emit">) {
   try {
     const { cacheData } = state;
 
@@ -28,9 +24,6 @@ export default async function (
     }
     cacheData.chainInfo = chainInfo;
 
-    cacheStorage
-      .setItem("cacheData", cacheData)
-      .catch((err) => logger.error({ err }, "chainInfo cacheData set error"));
     io.emit("chainInfo", chainInfo);
   } catch {}
 }

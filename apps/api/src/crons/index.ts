@@ -1,5 +1,4 @@
 import cron, { type CronJob } from "cron";
-import type { LocalStorage } from "node-persist";
 import type { Server } from "socket.io";
 import { logger } from "../server.js";
 import config from "../config/config.js";
@@ -16,13 +15,10 @@ import blocksJob from "../jobs/blocks.js";
 const HOUR_MS = 60 * 60 * 1000;
 
 let cronJobs: CronJob[] = [];
-const createCronJobs = (
-  io: Pick<Server, "emit" | "to">,
-  cacheStorage: Pick<LocalStorage, "setItem">,
-) => {
+const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
   const chainInfoCronJob = new cron.CronJob(
     "* * * * * *",
-    () => chainInfoJob(io, cacheStorage),
+    () => chainInfoJob(io),
     null,
     false,
   );
@@ -54,11 +50,6 @@ const createCronJobs = (
           market_data: market_data,
         };
 
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) =>
-            logger.error({ err }, "token_price statistics cacheData set error"),
-          );
         io.emit("statistics", cacheData.statistics);
       } catch {}
     },
@@ -80,14 +71,6 @@ const createCronJobs = (
             (cacheData.statistics.total_accounts || total_accounts),
         };
 
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) =>
-            logger.error(
-              { err },
-              "total_accounts statistics cacheData set error",
-            ),
-          );
         io.emit("statistics", cacheData.statistics);
       } catch {}
     },
@@ -121,11 +104,6 @@ const createCronJobs = (
           cpu_limit: cpu_limit,
         };
 
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) =>
-            logger.error({ err }, "global statistics cacheData set error"),
-          );
         io.emit("statistics", cacheData.statistics);
       } catch {}
     },
@@ -149,12 +127,6 @@ const createCronJobs = (
           guilds_contract: producerData.guilds_contract,
           bp_score_scaling_factor: producerData.bp_score_scaling_factor,
         };
-
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) =>
-            logger.error({ err }, "producers cacheData set error"),
-          );
       } catch (error) {
         logger.error({ err: error }, "producers cron error");
       }
@@ -170,10 +142,6 @@ const createCronJobs = (
         const proxies = await proxyHelper.generateProxiesRank();
         const { cacheData } = state;
         cacheData.proxies = proxies;
-
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) => logger.error({ err }, "proxies cacheData set error"));
       } catch {}
     },
     null,
@@ -190,12 +158,6 @@ const createCronJobs = (
           const tokens = await tokenHelper.generateTokensRank();
           const { cacheData } = state;
           cacheData.tokens = tokens;
-
-          cacheStorage
-            .setItem("cacheData", cacheData)
-            .catch((err) =>
-              logger.error({ err }, "tokens cacheData set error"),
-            );
         } catch {}
       },
       null,
@@ -229,14 +191,6 @@ const createCronJobs = (
             transfers_24h_updated_at: refreshedAt,
           },
         };
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) =>
-            logger.error(
-              { err },
-              "atomicassets transfers statistics cacheData set error",
-            ),
-          );
         io.emit("statistics", cacheData.statistics);
       } catch (err) {
         logger.warn({ err }, "getAtomicAssetsTransfersCount error");
@@ -281,14 +235,6 @@ const createCronJobs = (
           },
         };
 
-        cacheStorage
-          .setItem("cacheData", cacheData)
-          .catch((err) =>
-            logger.error(
-              { err },
-              "atomicassets statistics cacheData set error",
-            ),
-          );
         io.emit("statistics", cacheData.statistics);
       } catch (error) {
         logger.error({ err: error }, "AtomicAssets count refresh failed");

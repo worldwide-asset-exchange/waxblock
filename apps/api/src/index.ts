@@ -3,6 +3,7 @@ import config from "./config/config.js";
 import socket from "./socket/index.js";
 import crons from "./crons/index.js";
 import storage from "node-persist";
+import { startCachePersistence } from "./cachePersistence.js";
 import { state } from "./state.js";
 import type { CacheData } from "./types/state.js";
 
@@ -12,6 +13,7 @@ const cacheStorage = storage.create({
   forgiveParseErrors: true,
 });
 let closing = false;
+let cachePersistence: ReturnType<typeof startCachePersistence> | undefined;
 
 async function start() {
   await cacheStorage.init().catch(() => undefined);
@@ -44,18 +46,27 @@ async function start() {
     }
     await app.listen({ port, host: "0.0.0.0" });
   }
-  if (!closing) crons.createCronJobs(io, cacheStorage);
+  if (!closing) {
+    crons.createCronJobs(io);
+    cachePersistence = startCachePersistence(cacheStorage);
+  }
 }
 
 const exitHandler = async (exitCode: number) => {
   if (closing) return;
   closing = true;
+  const pendingCacheWrite = Promise.resolve(cachePersistence?.stop());
+  const finalCacheWrite =
+    exitCode === 0
+      ? pendingCacheWrite.then(() => cachePersistence?.flush())
+      : pendingCacheWrite;
   try {
     await app.close();
   } catch (err) {
     app.log.error({ err }, "Failed to close the API server");
     exitCode = 1;
   }
+  await finalCacheWrite;
   process.exit(exitCode);
 };
 
