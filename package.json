@@ -10,7 +10,7 @@
     "url": "https://github.com/worldwide-asset-exchange/waxblock.git"
   },
   "engines": {
-    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+    "node": "^22.22.0 || ^24.0.0 || >=26.0.0"
   },
   "workspaces": [
     "apps/*"

@@ -9,7 +9,7 @@
     "test:config": "vitest run test/config.test.ts",
     "test:round-robin": "vitest run test/round-robin.test.ts",
     "test:cron": "vitest run test/cron.test.ts",
-    "test:watch": "vitest",
+    "test:watch": "vitest watch",
     "test:producer": "vitest run test/producer.test.ts",
     "test:api": "vitest run test/api.test.ts",
     "test:backward-compat": "vitest run test/backward-compatibility.test.ts",
