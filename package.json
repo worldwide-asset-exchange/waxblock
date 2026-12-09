@@ -25,6 +25,7 @@
     "preview": "npm run preview --workspace=apps/web",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "npm run test:web && npm run test:api",
     "test:web": "npm run test --workspace=apps/web -- --run",
     "test:api": "npm run test --workspace=apps/api"

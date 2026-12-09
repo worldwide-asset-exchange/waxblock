@@ -1,33 +1,14 @@
 # Releasing WaxBlock
 
-This guide is for the WaxBlock maintainers and admins. It covers the two ways to put a change into production:
-
-| | Frontend-only deploy | Release |
-|---|---|---|
-| Use it for | A UI change that the API does not need | Any API change, or a versioned frontend |
-| Deploys | `waxblock.io`, `testnet.waxblock.io`, `local.waxblock.io` | The same, plus the API images |
-| Who starts it | A maintainer or an admin | An admin (only admins can create `v*` tags) |
-| Version | None. Production runs the `main` commit | `vX.Y.Z` |
-
-Both go through the `deploy` workflow (`.github/workflows/deploy.yml`) and the `production` environment. The
-environment admits only `main` and `v*` tags. No approval is needed: the run deploys as soon as it starts.
+An admin releases WaxBlock by pushing a `vX.Y.Z` tag. The `deploy` workflow runs the same validation as
+the `Test` workflow on the tagged commit. Once validation passes, it deploys the configured Cloudflare
+Pages sites (`waxblock.io`, `testnet.waxblock.io`, `local.waxblock.io`) through the `production` environment
+and publishes the versioned API image to GHCR.
 
 ## Before you start
 
 1. The change is merged to `main` through a pull request.
-2. The `deploy` run for that push to `main` passed. It deploys a preview at `https://main.waxblock.pages.dev`
-   (and `main.waxblock-testnet.pages.dev`, `main.waxblock-localnet.pages.dev`), behind Cloudflare Access.
-3. You checked the change on the preview.
-
-## Frontend-only deploy
-
-1. Open **Actions → deploy → Run workflow**.
-2. Select branch **`main`** and target **`production`**. Click **Run workflow**.
-3. Wait until every `pages` and `pages-domains` job passes. The run is the deployment record.
-4. Open `https://waxblock.io` and check the change.
-
-The run deploys only the frontend. It does not build an API image, so the frontend must work with the API
-that providers run now.
+2. The `Test` workflow for that push to `main` passed.
 
 ## Release
 
@@ -46,7 +27,8 @@ that providers run now.
    git push origin vX.Y.Z
    ```
 
-3. Wait until every job passes: `web` ×3, `pages` ×3, `pages-domains` ×3, `api-image-ghcr`.
+3. Wait for validation, the web builds, the configured Pages jobs and `api-image-ghcr` to pass. Open the
+   deployed sites and check the change.
 4. Copy the GHCR digest from the summary of the `api-image-ghcr` job
    (`ghcr.io/worldwide-asset-exchange/waxblock-api:vX.Y.Z@sha256:…`).
 5. Create the GitHub release. The notes must contain the pinned image reference, because providers deploy
@@ -58,7 +40,6 @@ that providers run now.
 
 6. Tell the providers that the release is out and when to upgrade. They upgrade one at a time
    ([DEPLOYMENT.md](DEPLOYMENT.md#upgrades)).
-
 
 ## When something fails
 
