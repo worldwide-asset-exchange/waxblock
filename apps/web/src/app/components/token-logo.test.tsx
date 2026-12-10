@@ -55,7 +55,7 @@ test("prefers a newly available higher-priority image without retrying failed UR
 
 test("keeps the native WAX fallback and replaces it when sources become available", async () => {
   await act(async () => renderLogo([], "eosio.token", "WAX"));
-  expect(image().getAttribute("src")).toBe("/common/images/WAXP@5x-1x1.png");
+  expect(image().getAttribute("src")).toBe("/common/images/waxp-256.png");
   await act(async () => renderLogo(candidates, "eosio.token", "WAX"));
   expect(image().getAttribute("src")).toBe(candidates[0]);
 });

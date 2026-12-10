@@ -7,7 +7,6 @@ WORKDIR /app
 # Install from the shared workspace lockfile.
 COPY package.json package-lock.json ./
 COPY apps/web/package.json ./apps/web/package.json
-COPY apps/api/package.json ./apps/api/package.json
 
 # Install dependencies
 RUN npm ci --workspace=apps/web --include-workspace-root
@@ -19,7 +18,7 @@ COPY apps/web ./apps/web
 RUN npm run build --workspace=apps/web
 
 # Stage 2: Serve with Nginx
-FROM nginx:alpine
+FROM nginx:alpine-slim
 
 # Copy built files from builder stage
 COPY --from=builder /app/apps/web/build /usr/share/nginx/html

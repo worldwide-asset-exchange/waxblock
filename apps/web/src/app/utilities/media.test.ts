@@ -178,7 +178,7 @@ describe("media consumers", () => {
 
   test("preserves token placeholder images", () => {
     expect(getTokenLogo({ contract: "eosio.token", currency: "WAX" })).toBe(
-      "/common/images/WAXP@5x-1x1.png",
+      "/common/images/waxp-256.png",
     );
     expect(getTokenLogo({ contract: "token", currency: "TOKEN" })).toBe(
       "/no-image-token.png",

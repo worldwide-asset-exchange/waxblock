@@ -31,7 +31,7 @@ export const getTokenLogo = (
     return getMediaUrl(token.metadata.logo) || "/no-image-token.png";
   }
   if (isSystemToken(balance.contract, balance.currency)) {
-    return "/common/images/WAXP@5x-1x1.png";
+    return "/common/images/waxp-256.png";
   }
   return "/no-image-token.png";
 };
