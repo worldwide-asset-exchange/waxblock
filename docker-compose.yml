@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        APP_COMMIT: ${APP_COMMIT:-}
     ports:
       - "3000:80"
     restart: unless-stopped
@@ -10,6 +12,8 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      args:
+        APP_COMMIT: ${APP_COMMIT:-}
     env_file:
       - path: apps/api/.env
         required: false

@@ -1064,8 +1064,11 @@ header .header_actions {
   transform: translateX(20px);
 }
 
-.wb-tooltip {
+.wb-tooltip-positioner {
   z-index: 10000;
+}
+
+.wb-tooltip {
   max-width: 260px;
   padding: 8px 10px;
   border-radius: 4px;
@@ -1074,6 +1077,38 @@ header .header_actions {
   font-size: 12px;
   line-height: 16px;
   border: 1px solid #7d70f6;
+}
+
+.footer .footer_bottom {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: "version copyright .";
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.footer_bottom .copyright {
+  grid-area: copyright;
+  text-align: center;
+}
+
+.footer-version {
+  grid-area: version;
+  justify-self: start;
+  color: #d2cfea;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.footer-version[tabindex] {
+  cursor: help;
+}
+
+@media (max-width: 600px) {
+  .footer .footer_bottom {
+    grid-template-columns: 1fr;
+    grid-template-areas: "copyright" "version";
+  }
 }
 
 .wb-json-viewer {

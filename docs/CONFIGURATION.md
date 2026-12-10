@@ -22,7 +22,7 @@ the environment take precedence). Ready-made files: [`deploy/env/mainnet.env`](.
 | `ASSETS_COUNT`, `ASSETS_COUNT_TIMESTAMP` | no | built-in | Seed values for the NFT counter before the first AtomicAssets poll. |
 | `CACHE_DIR` | no | `cache` (relative to `apps/api`) | Where the warm cache is persisted. |
 | `HEALTH_MAX_HEAD_AGE_SECONDS` | no | `60` | `/health` fails when the RPC head block is older than this. |
-| `APP_VERSION` | no | set by the image | Reported by `/health`. |
+| `APP_COMMIT` | no | Git checkout revision, if available | Commit SHA used by `/health`. The release image supplies it at build time. |
 
 ### Provider lists
 

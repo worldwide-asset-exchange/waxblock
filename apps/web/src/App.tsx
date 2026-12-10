@@ -5,6 +5,7 @@ import ScrollToTop from "./app/components/scroll-to-top";
 import "./App.css";
 
 import DefaultLayout from "./layouts/default";
+import ApiHealth from "./views/api-health/api-health";
 import Home from "./views/home";
 import Block from "./views/block";
 import Transaction from "./views/transaction";
@@ -73,6 +74,7 @@ function App() {
       <Routes location={location}>
         <Route path="/" element={<DefaultLayout />}>
           <Route index element={<Home />} />
+          <Route path="api-health" element={<ApiHealth />} />
           <Route path="block" element={<Block />} />
           <Route path="block/:id" element={<Block />} />
           <Route path="transaction" element={<Transaction />} />

@@ -1,0 +1,77 @@
+.api-health .form_sec {
+  color: #fff;
+}
+
+.api-health h1 {
+  margin-block-end: 25px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.api-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 24px;
+}
+
+.api-health-backend-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px;
+  border: 1px solid #26264e;
+  border-radius: 2px;
+  background: #1b1b41;
+}
+
+.api-health .form_sec .api-health-backend h2 {
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.api-health-url {
+  flex-basis: 100%;
+  color: #b9b9d4;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.api-health .form_sec .api-health-status {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.api-health .form_sec .api-health-status[data-health="ok"] {
+  color: #8ce5b9;
+}
+
+.api-health .form_sec .api-health-status[data-health="unavailable"] {
+  color: #ffaaa8;
+}
+
+.api-health-backend dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 4px 0 0;
+}
+
+.api-health-backend dt,
+.api-health-backend dd {
+  padding: 8px 12px;
+  border-block-end: 1px solid #26264e;
+}
+
+.api-health-backend dt {
+  color: #b9b9d4;
+}
+
+.api-health-backend dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}

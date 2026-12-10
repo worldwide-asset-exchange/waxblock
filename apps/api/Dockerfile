@@ -4,10 +4,12 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY apps/api/package.json ./apps/api/package.json
+COPY scripts/build-info.mjs ./scripts/build-info.mjs
 
 FROM base AS builder
 
 RUN npm ci --workspace=apps/api --include-workspace-root
+COPY scripts/build-info.d.mts ./scripts/build-info.d.mts
 COPY apps/api/tsconfig.json ./apps/api/tsconfig.json
 COPY apps/api/src ./apps/api/src
 RUN npm run build --workspace=apps/api
@@ -26,8 +28,8 @@ RUN mkdir -p cache && chown -R 1000:1000 cache
 USER 1000:1000
 
 ENV NODE_ENV=production
-ARG APP_VERSION=dev
-ENV APP_VERSION=${APP_VERSION}
+ARG APP_COMMIT
+ENV APP_COMMIT=${APP_COMMIT}
 
 EXPOSE 8080
 

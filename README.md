@@ -101,12 +101,14 @@ API at port 8080. Compose loads `apps/api/.env` when present and persists the AP
 cache in a named volume. Blockchain services on the host must be addressed with
 `host.docker.internal` instead of `127.0.0.1` from inside the API container.
 Configure frontend API/socket URLs before building; Vite bakes them into the SPA.
+Set `APP_COMMIT` to the checkout's Git SHA when building with Compose to include
+the short commit in the web footer and API health response.
 
 Individual image builds also use the repository root as context:
 
 ```bash
-docker build -f apps/web/Dockerfile -t waxblock-frontend .
-docker build -f apps/api/Dockerfile -t waxblock-api .
+docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -f apps/web/Dockerfile -t waxblock-frontend .
+docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -f apps/api/Dockerfile -t waxblock-api .
 ```
 
 ## History

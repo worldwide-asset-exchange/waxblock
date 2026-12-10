@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import Tooltip from "../../app/components/ui/Tooltip";
 
 const WAXP_ICON = (
   <svg viewBox="0 0 299 93" xmlns="http://www.w3.org/2000/svg">
@@ -78,6 +79,7 @@ const YOUTUBE_ICON = (
 const Footer = () => {
   // Dynamically get the current year
   const currentYear = new Date().getFullYear();
+  const { version, commit } = __BUILD_INFO__;
 
   return (
     <>
@@ -312,6 +314,15 @@ const Footer = () => {
                 reserved
               </p>
             </div>
+            {commit ? (
+              <Tooltip content={commit}>
+                <span className="footer-version" tabIndex={0}>
+                  v{version}
+                </span>
+              </Tooltip>
+            ) : (
+              <span className="footer-version">v{version}</span>
+            )}
           </div>
         </div>
       </footer>

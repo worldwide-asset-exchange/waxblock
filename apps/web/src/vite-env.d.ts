@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+declare const __BUILD_INFO__: typeof import("../../../scripts/build-info.mjs").buildInfo;
+
 interface ImportMetaEnv {
   readonly VITE_RPC_ENDPOINTS?: string;
   readonly VITE_HISTORY_ENDPOINTS?: string;

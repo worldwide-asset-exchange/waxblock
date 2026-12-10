@@ -13,8 +13,10 @@ RUN npm ci --workspace=apps/web --include-workspace-root
 
 # Copy source code
 COPY apps/web ./apps/web
+COPY scripts/build-info.mjs ./scripts/build-info.mjs
 
 # Build the application
+ARG APP_COMMIT
 RUN npm run build --workspace=apps/web
 
 # Stage 2: Serve with Nginx

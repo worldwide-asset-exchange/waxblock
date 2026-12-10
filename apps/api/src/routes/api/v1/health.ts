@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { buildInfo } from "../../../../../../scripts/build-info.mjs";
 import { state } from "../../../state.js";
 import config from "../../../config/config.js";
 import { getPool } from "../../../services/roundRobin.js";
@@ -66,21 +67,18 @@ async function probeChain() {
   const pool = getPool(config.endpoints.default);
   const deadline = Date.now() + RPC_TIMEOUT_MS;
   const order = pool.order();
-  let result: Awaited<ReturnType<typeof probeOne>> & { provider?: string } = {
+  let result: Awaited<ReturnType<typeof probeOne>> = {
     ok: false,
     error: "no RPC provider configured",
   };
   for (const endpoint of order) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) break;
-    result = {
-      ...(await probeOne(endpoint, remaining)),
-      provider: new URL(endpoint).host,
-    };
+    result = await probeOne(endpoint, remaining);
     if (result.ok) break;
     pool.markFailed(endpoint);
   }
-  return { ...result, providers: order.length };
+  return result;
 }
 
 export default function health(app: FastifyInstance) {
@@ -99,12 +97,15 @@ export default function health(app: FastifyInstance) {
         (Array.isArray(cacheData?.tokens) && cacheData.tokens.length > 0),
     };
     const ok = last.result?.ok && caches.producers && caches.tokens;
-    return reply.code(ok ? 200 : 503).send({
-      status: ok ? "ok" : "unavailable",
-      network: config.network_type,
-      version: process.env.APP_VERSION || "dev",
-      chain: last.result,
-      caches,
-    });
+    return reply
+      .header("Cache-Control", "no-store")
+      .code(ok ? 200 : 503)
+      .send({
+        status: ok ? "ok" : "unavailable",
+        network: config.network_type,
+        ...buildInfo,
+        chain: last.result,
+        caches,
+      });
   });
 }

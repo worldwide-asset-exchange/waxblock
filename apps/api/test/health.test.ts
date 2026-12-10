@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createRequire } from "node:module";
 import {
   afterAll,
   afterEach,
@@ -14,6 +15,7 @@ import type ApiConfig from "../src/config/config.js";
 import type ApiApp from "../src/app.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
+const rootPackage = createRequire(import.meta.url)("../../../package.json");
 vi.mock("../src/state.js", () => ({
   state: {
     get cacheData() {
@@ -63,6 +65,8 @@ describe("GET /api/v1/health", function () {
     const body = res.json();
     expect(res.statusCode).to.equal(200);
     expect(body.status).to.equal("ok");
+    expect(body.version).to.equal(rootPackage.version);
+    expect(body).to.have.property("commit");
     expect(body.chain.head_block_num).to.equal(123);
   });
 
@@ -84,8 +88,6 @@ describe("GET /api/v1/health", function () {
     const body = res.json();
     expect(res.statusCode).to.equal(200);
     expect(body.chain.ok).to.equal(true);
-    expect(body.chain.provider).to.equal(new URL(rpcUrl).host);
-    expect(body.chain.providers).to.equal(2);
   });
 
   it("returns 503 when the chain RPC is unreachable", async function () {
