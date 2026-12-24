@@ -142,79 +142,10 @@ const Chain = () => {
             </div>
           </div>
         </div>
-        <div className="cont_sec acc_sec">
-          <div className="util_box">
-            <div className="util_block">
-              <div className="performance_box">
-                <h2>WAX Supply and Staking</h2>
-                <ul className="performance">
-                  <li>
-                    <span className="icon_box" />
-                    {currencyStats ? (
-                      Number(
-                        parseFloat(currencyStats[config.token_symbol].supply),
-                      ).toLocaleString(undefined, {
-                        minimumFractionDigits: 6,
-                        maximumFractionDigits: 6,
-                      })
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>TOTAL {config.token_symbol}</span>
-                  </li>
-                  <li>
-                    <span className="icon_box" />
-                    {currencyBalance ? (
-                      Number(parseFloat(currencyBalance[0])).toLocaleString(
-                        undefined,
-                        {
-                          minimumFractionDigits: 6,
-                          maximumFractionDigits: 6,
-                        },
-                      )
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>STAKED {config.token_symbol}</span>
-                  </li>
-                  <li>
-                    <span className="icon_box" />
-                    {currencyStats && currencyBalance ? (
-                      Number(
-                        parseFloat(currencyStats[config.token_symbol].supply) -
-                          parseFloat(currencyBalance[0]),
-                      ).toLocaleString(undefined, {
-                        minimumFractionDigits: 6,
-                        maximumFractionDigits: 6,
-                      })
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>CIRCULATING {config.token_symbol}</span>
-                  </li>
-                  <li>
-                    <span className="icon_box" />
-                    {currencyStats && currencyBalance ? (
-                      Number(
-                        parseFloat(currencyBalance[0]) /
-                          (parseFloat(
-                            currencyStats[config.token_symbol].supply,
-                          ) -
-                            parseFloat(currencyBalance[0])),
-                      ).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>STAKED TO CIRCULATION RATIO</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
+        <SupplyStats
+          currencyStats={currencyStats}
+          currencyBalance={currencyBalance}
+        />
         <div className="cont_sec acc_sec">
           <div className="util_box">
             <div className="util_block">
@@ -290,3 +221,79 @@ const Chain = () => {
 };
 
 export default Chain;
+
+function SupplyStats({ currencyStats, currencyBalance }) {
+  return (
+    <div className="cont_sec acc_sec">
+      <div className="util_box">
+        <div className="util_block">
+          <div className="performance_box">
+            <h2>WAX Supply and Staking</h2>
+            <ul className="performance">
+              <li>
+                <span className="icon_box" />
+                {currencyStats ? (
+                  Number(
+                    parseFloat(currencyStats[config.token_symbol].supply),
+                  ).toLocaleString(undefined, {
+                    minimumFractionDigits: 6,
+                    maximumFractionDigits: 6,
+                  })
+                ) : (
+                  <Skeleton />
+                )}
+                <span>TOTAL {config.token_symbol}</span>
+              </li>
+              <li>
+                <span className="icon_box" />
+                {currencyBalance ? (
+                  Number(parseFloat(currencyBalance[0])).toLocaleString(
+                    undefined,
+                    {
+                      minimumFractionDigits: 6,
+                      maximumFractionDigits: 6,
+                    },
+                  )
+                ) : (
+                  <Skeleton />
+                )}
+                <span>STAKED {config.token_symbol}</span>
+              </li>
+              <li>
+                <span className="icon_box" />
+                {currencyStats && currencyBalance ? (
+                  Number(
+                    parseFloat(currencyStats[config.token_symbol].supply) -
+                      parseFloat(currencyBalance[0]),
+                  ).toLocaleString(undefined, {
+                    minimumFractionDigits: 6,
+                    maximumFractionDigits: 6,
+                  })
+                ) : (
+                  <Skeleton />
+                )}
+                <span>CIRCULATING {config.token_symbol}</span>
+              </li>
+              <li>
+                <span className="icon_box" />
+                {currencyStats && currencyBalance ? (
+                  Number(
+                    parseFloat(currencyBalance[0]) /
+                      (parseFloat(currencyStats[config.token_symbol].supply) -
+                        parseFloat(currencyBalance[0])),
+                  ).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })
+                ) : (
+                  <Skeleton />
+                )}
+                <span>STAKED TO CIRCULATION RATIO</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

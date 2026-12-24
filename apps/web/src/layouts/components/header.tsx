@@ -265,9 +265,7 @@ const Header = () => {
             onClose={() => {
               setMobileMenuOpen(false);
             }}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) closeMobileMenu();
-            }}
+            closedby="any"
           >
             <div className="mobile_nav_header">
               <h2 id="mobile-nav-title">Menu</h2>

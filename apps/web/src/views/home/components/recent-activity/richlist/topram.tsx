@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import Skeleton from "react-loading-skeleton";
-import { Link } from "react-router";
 
 import BlockchainApiManager from "../../../../../app/services/blockchainApiManager";
 import { bytesFormat } from "../../../../../app/utilities/format";
+import Ranking from "./ranking";
 
 const TopRam = () => {
   const { error, data: topRamHolders } = useQuery({
@@ -11,63 +10,13 @@ const TopRam = () => {
     queryFn: () => BlockchainApiManager.getTopRamHolders(),
   });
 
-  if (error) {
-    return (
-      <>
-        <p>Error fetching</p>
-      </>
-    );
-  }
-
-  // if (isLoading) {
-  //   return (
-  //     <>
-  //       <p>Loading...</p>
-  //     </>
-  //   );
-  // }
-
+  if (error) return <p>Error fetching</p>;
   return (
-    <>
-      <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Account</th>
-            <th>Total RAM</th>
-          </tr>
-        </thead>
-        <tbody>
-          {!topRamHolders &&
-            [1, 2, 3, 4, 5].map((slot) => (
-              <tr key={slot}>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
-          {topRamHolders &&
-            topRamHolders.map((topRamHolder, index) => (
-              <tr key={topRamHolder[0]}>
-                <td>{index + 1}</td>
-                <td>
-                  <Link to={`/account/${topRamHolder[0]}`}>
-                    {topRamHolder[0]}
-                  </Link>
-                </td>
-                <td> {bytesFormat(topRamHolder[1], 2)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </>
+    <Ranking
+      rows={topRamHolders}
+      label="Total RAM"
+      format={(value) => bytesFormat(value, 2)}
+    />
   );
 };
-
 export default TopRam;

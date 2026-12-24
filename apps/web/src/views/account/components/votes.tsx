@@ -48,25 +48,7 @@ const Votes = ({ account }) => {
                 </p>
               ) : null}
 
-              {account.voter_info && account.voter_info.producers.length ? (
-                <p style={{ paddingBottom: "10px" }}>
-                  Voting for {account.voter_info.producers.length} Producers:
-                  <br />
-                  {account.voter_info.producers.map((producer) => (
-                    <span
-                      key={producer}
-                      style={{ display: "inline-block", width: "150px" }}
-                    >
-                      <Link
-                        to={`/account/${producer}`}
-                        style={{ color: "#7D70F6" }}
-                      >
-                        {producer}
-                      </Link>
-                    </span>
-                  ))}
-                </p>
-              ) : null}
+              <ProducerVotes account={account} />
             </>
           ) : (
             <>
@@ -85,3 +67,26 @@ const Votes = ({ account }) => {
 };
 
 export default Votes;
+
+function ProducerVotes({ account }) {
+  return (
+    <>
+      {account.voter_info && account.voter_info.producers.length ? (
+        <p style={{ paddingBottom: "10px" }}>
+          Voting for {account.voter_info.producers.length} Producers:
+          <br />
+          {account.voter_info.producers.map((producer) => (
+            <span
+              key={producer}
+              style={{ display: "inline-block", width: "150px" }}
+            >
+              <Link to={`/account/${producer}`} style={{ color: "#7D70F6" }}>
+                {producer}
+              </Link>
+            </span>
+          ))}
+        </p>
+      ) : null}
+    </>
+  );
+}

@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { use, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import { TableHead, LoadingRows } from "../../../app/components/table-parts";
 import Icon from "../../../app/components/ui/Icon";
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
@@ -30,6 +30,7 @@ const Producers = () => {
   }
 
   const voteProducers = editedVoteProducers ?? defaultVoteProducers;
+  const selected = new Set(voteProducers);
 
   const {
     //  isLoading,
@@ -77,7 +78,7 @@ const Producers = () => {
   };
 
   const handleClick = () => {
-    const voteProducersSorted = voteProducers.sort();
+    const voteProducersSorted = [...voteProducers].sort();
     console.log(voteProducersSorted);
 
     wallet.submitTransaction({
@@ -133,12 +134,14 @@ const Producers = () => {
             return (
               <span className="vote_name" data-vote="vote1" key={voteProducer}>
                 {voteProducer}
-                <span
+                <button
+                  type="button"
+                  aria-label={`Remove ${voteProducer}`}
                   className="close_vote"
                   onClick={() => removeVoteProducer(voteProducer)}
                 >
                   <Icon name="x" />
-                </span>
+                </button>
               </span>
             );
           })}
@@ -146,52 +149,36 @@ const Producers = () => {
 
         <div className="producers_inner">
           <table>
-            <thead>
-              <tr>
-                <th>Select</th>
-                <th>Rank</th>
-                <th>Account</th>
-                <th>Weighted Votes</th>
-                <th>Location</th>
-              </tr>
-            </thead>
+            <TableHead
+              columns={[
+                "Select",
+                "Rank",
+                "Account",
+                "Weighted Votes",
+                "Location",
+              ]}
+            />
             <tbody>
-              {!producers &&
-                [1, 2, 3, 4, 5].map((slot) => (
-                  <tr key={slot}>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                  </tr>
-                ))}
+              {!producers && <LoadingRows columns={5} />}
               {producers &&
                 producers.producers.map((producer) => (
                   <tr key={producer.owner}>
                     <td>
-                      <span
+                      <button
+                        type="button"
+                        aria-label={`Vote for ${producer.owner}`}
+                        aria-pressed={selected.has(producer.owner)}
                         className={`checkbox ${
-                          voteProducers.includes(producer.owner) ? "active" : ""
+                          selected.has(producer.owner) ? "active" : ""
                         }`}
                         onClick={() => {
-                          if (voteProducers.includes(producer.owner)) {
+                          if (selected.has(producer.owner)) {
                             removeVoteProducer(producer.owner);
                           } else {
                             addVoteProducer(producer.owner);
                           }
                         }}
-                      ></span>
+                      ></button>
                     </td>
                     <td>{producer.rank}</td>
                     <td>

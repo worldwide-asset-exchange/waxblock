@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import { LoadingRows } from "../../../app/components/table-parts";
 import Pagination from "../../../app/components/ui/Pagination";
 import config from "../../../app/config";
 import { formatTimestamp } from "../../../app/utilities/date";
@@ -54,23 +54,7 @@ const NameBidsTableBody = ({
         </tr>
       </thead>
       <tbody>
-        {!bids &&
-          [1, 2, 3, 4, 5].map((slot) => (
-            <tr key={slot}>
-              <td>
-                <Skeleton />
-              </td>
-              <td>
-                <Skeleton />
-              </td>
-              <td>
-                <Skeleton />
-              </td>
-              <td>
-                <Skeleton />
-              </td>
-            </tr>
-          ))}
+        {!bids && <LoadingRows columns={4} />}
         {visibleBids?.map((bid) => (
           <tr key={`${bid.newname}-${bid.high_bidder}-${bid.last_bid_time}`}>
             <td>{bid.newname}</td>
@@ -96,16 +80,15 @@ const NameBidsTableBody = ({
     <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
   ) : bids && visibleCount < bids.length ? (
     <div style={{ textAlign: "center" }}>
-      <a
-        href="#"
+      <button
+        type="button"
         className="more_btn"
-        onClick={(e) => {
-          e.preventDefault();
+        onClick={() => {
           setVisibleCount((count) => count + PAGE_SIZE);
         }}
       >
         view more
-      </a>
+      </button>
     </div>
   ) : null;
 

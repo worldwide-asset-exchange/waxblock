@@ -9,6 +9,7 @@ import {
   WalletContext,
   type WalletContextType,
 } from "../../app/contexts/wallet-context";
+import Msig from "./msig";
 import Advanced from "./permissions/advanced";
 import Basic from "./permissions/basic";
 import LinkAuth from "./permissions/link-auth";
@@ -16,6 +17,7 @@ import PowerUp from "./powerup";
 import Buy from "./ram/buy";
 import Ram from "./ram/ram";
 import Stake from "./resources/stake";
+import Unstake from "./resources/unstake/unstake";
 import FormatKeys from "./utilities/format-keys";
 import UploadContract from "./utilities/upload-contract";
 import Wallet from "./wallet";
@@ -26,6 +28,7 @@ vi.mock("./components/account-summary", () => ({
 }));
 vi.mock("../../app/services/blockchainApiManager", () => ({
   default: {
+    getInfo: async () => ({}),
     getTableRows: async () => ({}),
     getTableByScope: async () => ({}),
     getAbi: async () => ({}),
@@ -286,4 +289,55 @@ test("upload without files never opens a signing request", async () => {
     expect.objectContaining({ type: "error" }),
   );
   expect(submitTransaction).not.toHaveBeenCalled();
+});
+
+test("unstake selection survives a mouse press without native button focus", async () => {
+  await mount(<Unstake />, "/wallet/resources/unstake", {
+    ...wallet,
+    walletAccount: {
+      ...wallet.walletAccount,
+      delband: {
+        rows: [
+          {
+            to: "alice",
+            cpu_weight: "1.12345678 WAX",
+            net_weight: "0.00000001 WAX",
+          },
+        ],
+      },
+    },
+  });
+  const receiver = get("#wallet-receiver");
+  await act(async () => receiver.focus());
+  const option = get(".autocomplete-items button");
+  await act(async () => {
+    const press = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+    });
+    if (option.dispatchEvent(press)) receiver.blur();
+  });
+  await click(".autocomplete-items button");
+  expect(receiver.value).toBe("alice");
+  expect(get("#wallet-cpu").value).toBe("1.12345678");
+  expect(get("#wallet-net").value).toBe("0.00000001");
+  expect(submitTransaction).not.toHaveBeenCalled();
+});
+
+test("multisig fields keep their labels and values when an earlier action is removed", async () => {
+  await mount(<Msig />, "/wallet/msig", {
+    ...wallet,
+    multisig: { mode: false, walletTransaction: null },
+  });
+  await click(".add_action");
+  await click(".add_action");
+  const inputs = container.querySelectorAll<HTMLInputElement>(
+    '.action_row input[id$="-contract"]',
+  );
+  expect(inputs).toHaveLength(2);
+  expect(inputs[0].id).not.toBe(inputs[1].id);
+  await fill("#" + inputs[1].id, "eosio.token");
+  await click(".delete_act");
+  expect(get(".action_row label[for]").getAttribute("for")).toBe(inputs[1].id);
+  expect(get("#" + inputs[1].id).value).toBe("eosio.token");
 });

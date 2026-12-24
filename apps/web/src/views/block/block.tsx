@@ -9,6 +9,7 @@ import {
   Fact,
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
+import { TableHead } from "../../app/components/table-parts";
 import useBlockFinality from "../../app/hooks/useBlockFinality";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { formatTimestamp } from "../../app/utilities/date";
@@ -139,15 +140,15 @@ const Block = () => {
             <p>No transactions in this block.</p>
           ) : (
             <table>
-              <thead>
-                <tr>
-                  <th>TX ID</th>
-                  <th>Expiration</th>
-                  <th>CPU Usage</th>
-                  <th>NET Usage</th>
-                  <th>Number of Actions</th>
-                </tr>
-              </thead>
+              <TableHead
+                columns={[
+                  "TX ID",
+                  "Expiration",
+                  "CPU Usage",
+                  "NET Usage",
+                  "Number of Actions",
+                ]}
+              />
               <tbody>
                 {transactions.map((transaction) => (
                   <tr key={transaction.id ?? transaction.ordinal}>

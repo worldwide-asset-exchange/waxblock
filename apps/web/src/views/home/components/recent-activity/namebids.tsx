@@ -21,26 +21,24 @@ const Namebids = () => {
     <>
       <ul className="tabbbing">
         <li className={`${activeTab === "currentBids" ? "active" : ""}`}>
-          <a
-            href="#currentBids"
-            onClick={(e) => {
-              e.preventDefault();
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab("currentBids");
             }}
           >
             Current Bids
-          </a>
+          </button>
         </li>
         <li className={`${activeTab === "claimBids" ? "active" : ""}`}>
-          <a
-            href="#claimBids"
-            onClick={(e) => {
-              e.preventDefault();
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab("claimBids");
             }}
           >
             Bids to claim
-          </a>
+          </button>
         </li>
       </ul>
       <div

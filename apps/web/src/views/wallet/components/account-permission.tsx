@@ -46,23 +46,23 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
               {requiredAuthData.key ? (
                 <span style={authItemStyle}>
                   <span>+{requiredAuthData.weight}</span>
-                  <span
+                  <button
+                    type="button"
+                    aria-label="Toggle public key format"
                     style={{ cursor: "pointer" }}
                     onClick={() => {
-                      if (
-                        toggleFormatKeys[index] &&
-                        toggleFormatKeys[index] === requiredAuthData.key
-                      ) {
-                        delete toggleFormatKeys[index];
-                      } else {
-                        toggleFormatKeys[index] = requiredAuthData.key;
-                      }
-
-                      setToggleFormatKeys([...toggleFormatKeys]);
+                      setToggleFormatKeys((previous) => {
+                        const next = [...previous];
+                        next[index] =
+                          previous[index] === requiredAuthData.key
+                            ? null
+                            : requiredAuthData.key;
+                        return next;
+                      });
                     }}
                   >
                     <Icon name="key" />
-                  </span>
+                  </button>
                   <Link to={`/key/${requiredAuthData.key}`}>
                     {toggleFormatKeys[index] &&
                     toggleFormatKeys[index] === requiredAuthData.key

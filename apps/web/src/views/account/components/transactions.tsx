@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import { useParams, useSearchParams } from "react-router";
 
+import { TableHead } from "../../../app/components/table-parts";
 import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
 import HelpButton from "../../../app/components/ui/HelpButton";
 import Icon from "../../../app/components/ui/Icon";
@@ -126,6 +127,428 @@ const Transactions = ({ balances, compact }) => {
     actionWindowCacheRef.current = { queryKey: "", upperBounds: new Map() };
   };
 
+  const {
+    actions,
+    pageCount,
+    isPending,
+    isFetching,
+    refetch,
+    isError,
+    actionsQueryKey,
+  } = useActionHistory({
+    params,
+    filters,
+    actionWindowCacheRef,
+    page,
+    totalForQueryRef,
+    itemsPerPage,
+    stableTotalItems,
+    setStableTotalItems,
+  });
+
+  const { sortAction, filterAction } = historyFilters({
+    filters,
+    params,
+    settings,
+  });
+  const resetFilters = () => {
+    changeFilters(initialFilters);
+    setSettings(initialSettings);
+    setContractInput("");
+    setActionInput("");
+    setTokenFilterOpen(false);
+  };
+
+  const filterCount = [
+    ...Object.values(filters.actions),
+    filters.contract.code || filters.contract.action,
+    filters.date.start || filters.date.end,
+    filters.token && filters.token !== "all",
+    filters.hideSmallTransfers,
+    filters.hideSpam,
+    filters.search,
+  ].filter(Boolean).length;
+
+  const changePage = (next: number) => {
+    updatePageSearchParam(next);
+    historyStartRef.current?.scrollIntoView?.({ block: "start" });
+  };
+
+  const pagination = (
+    <HistoryPagination
+      pageCount={pageCount}
+      page={page}
+      actions={actions}
+      itemsPerPage={itemsPerPage}
+      compact={compact}
+      changePage={changePage}
+    />
+  );
+  const visibleActions =
+    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
+  const finality = useBlockFinality(
+    visibleActions.map((action) => action.trx_id && action.block_num),
+  );
+  const rows = visibleActions.map((action, index) => (
+    <ActivityRow
+      key={[
+        action.trx_id,
+        action.global_sequence ?? action.action_ordinal,
+        action.global_sequence == null ? index : "",
+      ].join("-")}
+      action={action}
+      accountName={params.account}
+      datesInUtc={settings.datesInUtc}
+      compact={compact}
+      status={
+        finality[index] !== "Irreversible" &&
+        finality[index] !== "Checking finality" ? (
+          <HelpButton
+            label="Transaction finality"
+            description={finality[index]}
+          >
+            {finality[index] === "Pending irreversibility" ? (
+              <Icon name="clock" color="#ffa724" />
+            ) : (
+              <Icon name="help" />
+            )}
+          </HelpButton>
+        ) : null
+      }
+    />
+  ));
+
+  return (
+    <>
+      <div className="filter_sec">
+        <div className="activity-controls">
+          {compact ? (
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="activity-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <Icon name="filter" /> Filters ({filterCount})
+            </button>
+          ) : (
+            <strong>Filters ({filterCount})</strong>
+          )}
+          {(!compact || filtersOpen) && (
+            <button
+              type="button"
+              aria-label="Reset filters"
+              onClick={resetFilters}
+            >
+              <Icon name="x" /> Reset
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Refresh actions"
+            aria-busy={isFetching}
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            <Icon name="refresh" /> Refresh
+          </button>
+        </div>
+        <div
+          className="filter_row"
+          id="activity-filters"
+          hidden={compact && !filtersOpen}
+        >
+          <details className="activity-help">
+            <summary>How filters work</summary>
+            Category, contract or action, date range and token filters search
+            the entire history. Search, Hide Spam and Hide Small Balances apply
+            to this page only. Hide Small Balances excludes incoming transfers
+            below {settings.smallTransfersThreshold}. Hide Spam is on by default
+            and counts as one filter.
+          </details>
+          <ActionFilters filters={filters} changeFilters={changeFilters} />
+          <ContractFilter
+            contractInput={contractInput}
+            setContractInput={setContractInput}
+            actionInput={actionInput}
+            setActionInput={setActionInput}
+            changeFilters={changeFilters}
+          />
+          <div className="filter_box">
+            <h4>Date Filter</h4>
+            <div className="date_filter">
+              <DateRangeFilter
+                key={[filters.date.start, filters.date.end].join("/")}
+                value={filters.date}
+                onChange={(date) =>
+                  changeFilters((filters) => ({
+                    ...filters,
+                    date,
+                  }))
+                }
+              />
+            </div>
+          </div>
+          <TokenFilter
+            tokenFilterOpen={tokenFilterOpen}
+            setTokenFilterOpen={setTokenFilterOpen}
+            filters={filters}
+            changeFilters={changeFilters}
+            balances={balances}
+          />
+          <DisplayFilters
+            settings={settings}
+            setSettings={setSettings}
+            filters={filters}
+            changeFilters={changeFilters}
+          />
+        </div>
+      </div>
+
+      <HistoryResults
+        historyStartRef={historyStartRef}
+        isFetching={isFetching}
+        compact={compact}
+        page={page}
+        pagination={pagination}
+        isError={isError}
+        isPending={isPending}
+        rows={rows}
+      />
+    </>
+  );
+};
+
+export default Transactions;
+
+function ActionFilters({ filters, changeFilters }) {
+  return (
+    <div className="filter_box">
+      <h4>Category Action Filter</h4>
+      <div className="cat_btns">
+        {Object.entries({
+          receive_token: "Receive Token",
+          send_token: "Send Token",
+          contract: "Contract",
+          account: "Account",
+          resource: "RAM / CPU / NET",
+          producer: "Producer",
+          vote: "Vote",
+        }).map(([key, label]) => (
+          <input
+            type="button"
+            key={key}
+            value={label}
+            aria-pressed={filters.actions[key]}
+            className={filters.actions[key] ? "active" : ""}
+            onClick={() =>
+              changeFilters((previous) => ({
+                ...previous,
+                actions: {
+                  ...(key === "receive_token" || key === "send_token"
+                    ? {
+                        contract: false,
+                        account: false,
+                        resource: false,
+                        producer: false,
+                        vote: false,
+                      }
+                    : previous.actions),
+                  receive_token: false,
+                  send_token: false,
+                  [key]: !previous.actions[key],
+                },
+              }))
+            }
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TokenFilter({
+  tokenFilterOpen,
+  setTokenFilterOpen,
+  filters,
+  changeFilters,
+  balances,
+}) {
+  return (
+    <div className="filter_box">
+      <h4>Token Filter</h4>
+      <div className="token_filter">
+        <button
+          type="button"
+          className="search_token_btn"
+          aria-expanded={tokenFilterOpen}
+          onClick={() => setTokenFilterOpen((open) => !open)}
+        >
+          <Icon name="filter" />
+          {!filters.token_balance
+            ? "All Tokens"
+            : `${filters.token_balance.currency} ${filters.token_balance.contract}`}
+        </button>
+        {tokenFilterOpen && (
+          <div className="search_box active">
+            <div className="autocomplete" style={{ width: "100%" }}>
+              <input
+                id="tokenInput"
+                aria-label="Find token"
+                type="text"
+                name="id"
+                autoComplete="off"
+                value={filters.token_search}
+                onChange={(e) => {
+                  changeFilters((filters) => ({
+                    ...filters,
+                    token_search: e.target.value.toLowerCase(),
+                  }));
+                }}
+              />
+              <div className="autocomplete-items">
+                <button
+                  type="button"
+                  onClick={() => {
+                    changeFilters((filters) => ({
+                      ...filters,
+                      token: "all",
+                      token_balance: null,
+                    }));
+                    setTokenFilterOpen(false);
+                  }}
+                >
+                  All Tokens
+                </button>
+                {balances &&
+                  balances.balances &&
+                  [...balances.balances]
+                    .sort((a, b) => (a.currency > b.currency ? 1 : -1))
+                    //.filter((balance) => balance.amount > 0)
+                    .filter((balance) => {
+                      if (
+                        [" ", balance.currency, balance.contract]
+                          .join(" ")
+                          .toLowerCase()
+                          .indexOf(filters.token_search.toLowerCase()) === -1
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map((balance) => (
+                      <button
+                        type="button"
+                        key={`${balance.contract}:${balance.currency}`}
+                        onClick={() => {
+                          changeFilters((filters) => ({
+                            ...filters,
+                            token: balance.contract,
+                            token_balance: balance,
+                          }));
+                          setTokenFilterOpen(false);
+                        }}
+                      >
+                        {balance.currency} {balance.contract}
+                      </button>
+                    ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
+  return (
+    <>
+      <div className="filter_box">
+        <h4>Action Settings</h4>
+        <div className="action_settings">
+          <div className="checkbox">
+            <input
+              type="checkbox"
+              className="check_input"
+              id="dates-in-utc"
+              checked={settings.datesInUtc}
+              onChange={(el) => {
+                setSettings({
+                  ...settings,
+                  datesInUtc: el.target.checked,
+                });
+              }}
+            />
+            <label className="check_label" htmlFor="dates-in-utc">
+              Dates in UTC
+            </label>
+          </div>
+          <div className="checkbox">
+            <input
+              type="checkbox"
+              className="check_input"
+              id="hide-small-balances"
+              checked={filters.hideSmallTransfers}
+              onChange={(el) => {
+                changeFilters((filters) => ({
+                  ...filters,
+                  hideSmallTransfers: el.target.checked,
+                }));
+              }}
+            />
+            <label className="check_label" htmlFor="hide-small-balances">
+              Hide Small Balances
+            </label>
+          </div>
+          <div className="checkbox">
+            <input
+              type="checkbox"
+              className="check_input"
+              id="hide-spam"
+              checked={filters.hideSpam}
+              onChange={(el) => {
+                changeFilters((filters) => ({
+                  ...filters,
+                  hideSpam: el.target.checked,
+                }));
+              }}
+            />
+            <label className="check_label" htmlFor="hide-spam">
+              Hide Spam
+            </label>
+          </div>
+        </div>
+      </div>
+      <div className="filter_box">
+        <div className="memo">
+          <input
+            type="search"
+            placeholder="Search this page"
+            aria-label="Search this page"
+            value={filters.search}
+            onChange={(el) => {
+              changeFilters((filters) => ({
+                ...filters,
+                search: el.target.value,
+              }));
+            }}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+function useActionHistory({
+  params,
+  filters,
+  actionWindowCacheRef,
+  page,
+  totalForQueryRef,
+  itemsPerPage,
+  stableTotalItems,
+  setStableTotalItems,
+}) {
   const actionsQueryKey = getActionsQueryKey(params.account, filters);
 
   const buildActionQueryParams = (
@@ -354,79 +777,25 @@ const Transactions = ({ balances, compact }) => {
   const totalItems =
     typeof totalCount === "number" ? totalCount : stableTotalItems;
   const pageCount = Math.ceil(totalItems / itemsPerPage);
-
-  const sortAction = (rowA, rowB) => {
-    return (
-      unixSeconds(rowB.timestamp || rowB["@timestamp"] || 0) -
-      unixSeconds(rowA.timestamp || rowA["@timestamp"] || 0)
-    );
+  return {
+    actions,
+    pageCount,
+    isPending,
+    isFetching,
+    refetch,
+    isError,
+    actionsQueryKey,
   };
+}
 
-  const filterAction = (action) => {
-    if (filters.actions.contract) {
-      const target = getContractUpdateAccount(action.act);
-      if (target && target !== params.account) return false;
-    }
-
-    //Search
-    if (filters.search) {
-      const text = getV2ActionSearchText(action);
-
-      if (text.toLowerCase().indexOf(filters.search.toLowerCase()) === -1) {
-        return false;
-      }
-    }
-    //Small transfers check
-    if (filters.hideSmallTransfers) {
-      if (
-        isV2SmallIncomingTransfer(
-          action,
-          params.account,
-          settings.smallTransfersThreshold,
-        )
-      ) {
-        return false;
-      }
-    }
-
-    //Spam check
-    if (filters.hideSpam) {
-      if (
-        !isV2ActionAllowedBySpamFilter(
-          action,
-          params.account,
-          settings.spamActions,
-        )
-      ) {
-        return false;
-      }
-    }
-    return true;
-  };
-
-  const resetFilters = () => {
-    changeFilters(initialFilters);
-    setSettings(initialSettings);
-    setContractInput("");
-    setActionInput("");
-    setTokenFilterOpen(false);
-  };
-
-  const filterCount = [
-    ...Object.values(filters.actions),
-    filters.contract.code || filters.contract.action,
-    filters.date.start || filters.date.end,
-    filters.token && filters.token !== "all",
-    filters.hideSmallTransfers,
-    filters.hideSpam,
-    filters.search,
-  ].filter(Boolean).length;
-
-  const changePage = (next: number) => {
-    updatePageSearchParam(next);
-    historyStartRef.current?.scrollIntoView?.({ block: "start" });
-  };
-
+function HistoryPagination({
+  pageCount,
+  page,
+  actions,
+  itemsPerPage,
+  compact,
+  changePage,
+}) {
   const unknownTotal =
     !pageCount && (page > 0 || actions?.actions.length === itemsPerPage);
   const lastPage = unknownTotal
@@ -477,478 +846,156 @@ const Transactions = ({ balances, compact }) => {
     ) : (
       <Pagination onPageChange={changePage} pageCount={pageCount} page={page} />
     ));
+  return pagination;
+}
 
-  const visibleActions =
-    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
-  const finality = useBlockFinality(
-    visibleActions.map((action) => action.trx_id && action.block_num),
-  );
-  const rows = visibleActions.map((action, index) => (
-    <ActivityRow
-      key={[
-        action.trx_id,
-        action.global_sequence ?? action.action_ordinal,
-        action.global_sequence == null ? index : "",
-      ].join("-")}
-      action={action}
-      accountName={params.account}
-      datesInUtc={settings.datesInUtc}
-      compact={compact}
-      status={
-        finality[index] !== "Irreversible" &&
-        finality[index] !== "Checking finality" ? (
-          <HelpButton
-            label="Transaction finality"
-            description={finality[index]}
-          >
-            {finality[index] === "Pending irreversibility" ? (
-              <Icon name="clock" color="#ffa724" />
-            ) : (
-              <Icon name="help" />
-            )}
-          </HelpButton>
-        ) : null
+function historyFilters({ filters, params, settings }) {
+  const sortAction = (rowA, rowB) => {
+    return (
+      unixSeconds(rowB.timestamp || rowB["@timestamp"] || 0) -
+      unixSeconds(rowA.timestamp || rowA["@timestamp"] || 0)
+    );
+  };
+
+  const filterAction = (action) => {
+    if (filters.actions.contract) {
+      const target = getContractUpdateAccount(action.act);
+      if (target && target !== params.account) return false;
+    }
+
+    //Search
+    if (filters.search) {
+      const text = getV2ActionSearchText(action);
+
+      if (text.toLowerCase().indexOf(filters.search.toLowerCase()) === -1) {
+        return false;
       }
-    />
-  ));
+    }
+    //Small transfers check
+    if (filters.hideSmallTransfers) {
+      if (
+        isV2SmallIncomingTransfer(
+          action,
+          params.account,
+          settings.smallTransfersThreshold,
+        )
+      ) {
+        return false;
+      }
+    }
 
+    //Spam check
+    if (filters.hideSpam) {
+      if (
+        !isV2ActionAllowedBySpamFilter(
+          action,
+          params.account,
+          settings.spamActions,
+        )
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+  return { sortAction, filterAction };
+}
+
+function HistoryResults({
+  historyStartRef,
+  isFetching,
+  compact,
+  page,
+  pagination,
+  isError,
+  isPending,
+  rows,
+}) {
   return (
-    <>
-      <div className="filter_sec">
-        <div className="activity-controls">
-          {compact ? (
-            <button
-              type="button"
-              aria-expanded={filtersOpen}
-              aria-controls="activity-filters"
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <Icon name="filter" /> Filters ({filterCount})
-            </button>
-          ) : (
-            <strong>Filters ({filterCount})</strong>
-          )}
-          {(!compact || filtersOpen) && (
-            <button
-              type="button"
-              aria-label="Reset filters"
-              onClick={resetFilters}
-            >
-              <Icon name="x" /> Reset
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Refresh actions"
-            aria-busy={isFetching}
-            disabled={isFetching}
-            onClick={() => void refetch()}
-          >
-            <Icon name="refresh" /> Refresh
-          </button>
-        </div>
-        <div
-          className="filter_row"
-          id="activity-filters"
-          hidden={compact && !filtersOpen}
-        >
-          <details className="activity-help">
-            <summary>How filters work</summary>
-            Category, contract or action, date range and token filters search
-            the entire history. Search, Hide Spam and Hide Small Balances apply
-            to this page only. Hide Small Balances excludes incoming transfers
-            below {settings.smallTransfersThreshold}. Hide Spam is on by default
-            and counts as one filter.
-          </details>
-          <div className="filter_box">
-            <h4>Category Action Filter</h4>
-            <div className="cat_btns">
-              <input
-                type="button"
-                defaultValue="Receive Token"
-                aria-pressed={filters.actions.receive_token}
-                className={`${filters.actions.receive_token ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      receive_token: !filters.actions.receive_token,
-                      send_token: false,
-                      contract: false,
-                      account: false,
-                      resource: false,
-                      producer: false,
-                      vote: false,
-                    },
-                  }));
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="Send Token"
-                aria-pressed={filters.actions.send_token}
-                className={`${filters.actions.send_token ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      send_token: !filters.actions.send_token,
-                      receive_token: false,
-                      contract: false,
-                      account: false,
-                      resource: false,
-                      producer: false,
-                      vote: false,
-                    },
-                  }));
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="Contract"
-                aria-pressed={filters.actions.contract}
-                className={`${filters.actions.contract ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      ...filters.actions,
-                      receive_token: false,
-                      send_token: false,
-                      contract: !filters.actions.contract,
-                    },
-                  }));
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="Account"
-                aria-pressed={filters.actions.account}
-                className={`${filters.actions.account ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      ...filters.actions,
-                      receive_token: false,
-                      send_token: false,
-                      account: !filters.actions.account,
-                    },
-                  }));
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="RAM / CPU / NET"
-                aria-pressed={filters.actions.resource}
-                className={`${filters.actions.resource ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      ...filters.actions,
-                      receive_token: false,
-                      send_token: false,
-                      resource: !filters.actions.resource,
-                    },
-                  }));
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="Producer"
-                aria-pressed={filters.actions.producer}
-                className={`${filters.actions.producer ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      ...filters.actions,
-                      receive_token: false,
-                      send_token: false,
-                      producer: !filters.actions.producer,
-                    },
-                  }));
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="Vote"
-                aria-pressed={filters.actions.vote}
-                className={`${filters.actions.vote ? "active" : ""}`}
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    actions: {
-                      ...filters.actions,
-                      receive_token: false,
-                      send_token: false,
-                      vote: !filters.actions.vote,
-                    },
-                  }));
-                }}
-              />
-            </div>
-          </div>
-          <div className="filter_box">
-            <h4>Contract/Action Filter</h4>
-            <div className="cont_filter">
-              <input
-                type="text"
-                name="contract_code"
-                aria-label="Contract name"
-                placeholder="Contract name"
-                value={contractInput}
-                onChange={(el) => {
-                  setContractInput(el.target.value.toLowerCase());
-                }}
-              />
-              <input
-                type="text"
-                name="contract_action"
-                aria-label="Action name"
-                placeholder="Action name"
-                value={actionInput}
-                onChange={(el) => {
-                  setActionInput(el.target.value.toLowerCase());
-                }}
-              />
-              <input
-                type="button"
-                defaultValue="Filter"
-                onClick={() => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    contract: {
-                      ...filters.contract,
-                      code: contractInput,
-                      action: actionInput,
-                    },
-                  }));
-                }}
-              />
-            </div>
-          </div>
-          <div className="filter_box">
-            <h4>Date Filter</h4>
-            <div className="date_filter">
-              <DateRangeFilter
-                key={[filters.date.start, filters.date.end].join("/")}
-                value={filters.date}
-                onChange={(date) =>
-                  changeFilters((filters) => ({
-                    ...filters,
-                    date,
-                  }))
-                }
-              />
-            </div>
-          </div>
-          <div className="filter_box">
-            <h4>Token Filter</h4>
-            <div className="token_filter">
-              <button
-                type="button"
-                className="search_token_btn"
-                aria-expanded={tokenFilterOpen}
-                onClick={() => setTokenFilterOpen((open) => !open)}
-              >
-                <Icon name="filter" />
-                {!filters.token_balance
-                  ? "All Tokens"
-                  : `${filters.token_balance.currency} ${filters.token_balance.contract}`}
-              </button>
-              {tokenFilterOpen && (
-                <div className="search_box active">
-                  <div className="autocomplete" style={{ width: "100%" }}>
-                    <input
-                      id="tokenInput"
-                      aria-label="Find token"
-                      type="text"
-                      name="id"
-                      autoComplete="off"
-                      value={filters.token_search}
-                      onChange={(e) => {
-                        changeFilters((filters) => ({
-                          ...filters,
-                          token_search: e.target.value.toLowerCase(),
-                        }));
-                      }}
-                    />
-                    <div className="autocomplete-items">
-                      <div
-                        onClick={(e) => {
-                          e.preventDefault();
-                          changeFilters((filters) => ({
-                            ...filters,
-                            token: "all",
-                            token_balance: null,
-                          }));
-                          setTokenFilterOpen(false);
-                        }}
-                      >
-                        <a href="#">All Tokens</a>
-                      </div>
-                      {balances &&
-                        balances.balances &&
-                        [...balances.balances]
-                          .sort((a, b) => (a.currency > b.currency ? 1 : -1))
-                          //.filter((balance) => balance.amount > 0)
-                          .filter((balance) => {
-                            if (
-                              [" ", balance.currency, balance.contract]
-                                .join(" ")
-                                .toLowerCase()
-                                .indexOf(filters.token_search.toLowerCase()) ===
-                              -1
-                            ) {
-                              return false;
-                            }
-                            return true;
-                          })
-                          .map((balance) => (
-                            <div
-                              key={`${balance.contract}:${balance.currency}`}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                changeFilters((filters) => ({
-                                  ...filters,
-                                  token: balance.contract,
-                                  token_balance: balance,
-                                }));
-                                setTokenFilterOpen(false);
-                              }}
-                            >
-                              <a href="#">
-                                {balance.currency} {balance.contract}
-                              </a>
-                            </div>
-                          ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="filter_box">
-            <h4>Action Settings</h4>
-            <div className="action_settings">
-              <div className="checkbox">
-                <input
-                  type="checkbox"
-                  className="check_input"
-                  id="dates-in-utc"
-                  checked={settings.datesInUtc}
-                  onChange={(el) => {
-                    setSettings({
-                      ...settings,
-                      datesInUtc: el.target.checked,
-                    });
-                  }}
-                />
-                <label className="check_label" htmlFor="dates-in-utc">
-                  Dates in UTC
-                </label>
-              </div>
-              <div className="checkbox">
-                <input
-                  type="checkbox"
-                  className="check_input"
-                  id="hide-small-balances"
-                  checked={filters.hideSmallTransfers}
-                  onChange={(el) => {
-                    changeFilters((filters) => ({
-                      ...filters,
-                      hideSmallTransfers: el.target.checked,
-                    }));
-                  }}
-                />
-                <label className="check_label" htmlFor="hide-small-balances">
-                  Hide Small Balances
-                </label>
-              </div>
-              <div className="checkbox">
-                <input
-                  type="checkbox"
-                  className="check_input"
-                  id="hide-spam"
-                  checked={filters.hideSpam}
-                  onChange={(el) => {
-                    changeFilters((filters) => ({
-                      ...filters,
-                      hideSpam: el.target.checked,
-                    }));
-                  }}
-                />
-                <label className="check_label" htmlFor="hide-spam">
-                  Hide Spam
-                </label>
-              </div>
-            </div>
-          </div>
-          <div className="filter_box">
-            <div className="memo">
-              <input
-                type="search"
-                placeholder="Search this page"
-                aria-label="Search this page"
-                value={filters.search}
-                onChange={(el) => {
-                  changeFilters((filters) => ({
-                    ...filters,
-                    search: el.target.value,
-                  }));
-                }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div
-        ref={historyStartRef}
-        className="activity-results"
-        aria-busy={isFetching}
-      >
-        {(!compact || page > 0) && pagination}
-        {isError && (
-          <p role="alert">Unable to load activity. Use Refresh to try again.</p>
-        )}
-        {isPending ? (
-          <Skeleton count={5} height={40} />
-        ) : rows.length ? (
-          compact ? (
-            <ul className="activity-list" aria-label="Transactions">
-              {rows}
-            </ul>
-          ) : (
-            <div className="table_row">
-              <div className="table_row_inner">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>TX ID</th>
-                      <th>Date</th>
-                      <th>Action</th>
-                      <th>Data</th>
-                    </tr>
-                  </thead>
-                  <tbody>{rows}</tbody>
-                </table>
-              </div>
-            </div>
-          )
+    <div
+      ref={historyStartRef}
+      className="activity-results"
+      aria-busy={isFetching}
+    >
+      {(!compact || page > 0) && pagination}
+      {isError && (
+        <p role="alert">Unable to load activity. Use Refresh to try again.</p>
+      )}
+      {isPending ? (
+        <Skeleton count={5} height={40} />
+      ) : rows.length ? (
+        compact ? (
+          <ul className="activity-list" aria-label="Transactions">
+            {rows}
+          </ul>
         ) : (
-          !isError && (
-            <p role="status">
-              No actions found. Check filters or try another page.
-            </p>
-          )
-        )}
-        {pagination}
-      </div>
-    </>
+          <div className="table_row">
+            <div className="table_row_inner">
+              <table>
+                <TableHead columns={["TX ID", "Date", "Action", "Data"]} />
+                <tbody>{rows}</tbody>
+              </table>
+            </div>
+          </div>
+        )
+      ) : (
+        !isError && (
+          <p role="status">
+            No actions found. Check filters or try another page.
+          </p>
+        )
+      )}
+      {pagination}
+    </div>
   );
-};
+}
 
-export default Transactions;
+function ContractFilter({
+  contractInput,
+  setContractInput,
+  actionInput,
+  setActionInput,
+  changeFilters,
+}) {
+  return (
+    <div className="filter_box">
+      <h4>Contract/Action Filter</h4>
+      <div className="cont_filter">
+        <input
+          type="text"
+          name="contract_code"
+          aria-label="Contract name"
+          placeholder="Contract name"
+          value={contractInput}
+          onChange={(el) => {
+            setContractInput(el.target.value.toLowerCase());
+          }}
+        />
+        <input
+          type="text"
+          name="contract_action"
+          aria-label="Action name"
+          placeholder="Action name"
+          value={actionInput}
+          onChange={(el) => {
+            setActionInput(el.target.value.toLowerCase());
+          }}
+        />
+        <input
+          type="button"
+          value="Filter"
+          onClick={() => {
+            changeFilters((filters) => ({
+              ...filters,
+              contract: {
+                ...filters.contract,
+                code: contractInput,
+                action: actionInput,
+              },
+            }));
+          }}
+        />
+      </div>
+    </div>
+  );
+}

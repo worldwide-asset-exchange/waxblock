@@ -24,6 +24,8 @@
     "build": "npm run build --workspace=apps/api && npm run build --workspace=apps/web",
     "preview": "npm run preview --workspace=apps/web",
     "lint": "eslint .",
+    "lint:react": "react-doctor --yes --no-score --no-supply-chain --blocking warning",
+    "verify": "npm run lint && npm run lint:react && npm run format:check && npm test && npm run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test:web && npm run test:api",
@@ -43,6 +45,7 @@
     "eslint-plugin-react-you-might-not-need-an-effect": "1.4.1",
     "globals": "17.15.1",
     "prettier": "3.10.3",
+    "react-doctor": "0.9.23",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vitest": "5.1.2"

@@ -871,7 +871,7 @@
         margin: 0 0 20px 15px;
     }
 
-    .body_cont .tab_sec ul.tabbbing li a {
+    .body_cont .tab_sec ul.tabbbing li :is(a,button) {
         font-size: 12px;
         line-height: 14px;
     }

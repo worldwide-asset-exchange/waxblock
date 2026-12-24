@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { use, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import { TableHead, LoadingRows } from "../../../app/components/table-parts";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import ApiManager from "../../../app/services/apiManager";
 import { getMediaUrl } from "../../../app/utilities/media";
@@ -99,40 +99,18 @@ const Proxies = () => {
 
         <div className="proxies_inner">
           <table>
-            <thead>
-              <tr>
-                <th>Select</th>
-                <th>Rank</th>
-                <th>Account</th>
-                <th>Total WAX</th>
-                <th>Proxied Accounts</th>
-                <th>Voting For</th>
-              </tr>
-            </thead>
+            <TableHead
+              columns={[
+                "Select",
+                "Rank",
+                "Account",
+                "Total WAX",
+                "Proxied Accounts",
+                "Voting For",
+              ]}
+            />
             <tbody>
-              {!proxies &&
-                [1, 2, 3, 4, 5].map((slot) => (
-                  <tr key={slot}>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                  </tr>
-                ))}
+              {!proxies && <LoadingRows columns={6} />}
               {currentItems.map((proxy) => (
                 <tr key={proxy.account}>
                   <td>
@@ -142,7 +120,7 @@ const Proxies = () => {
                         name="voterProxy"
                         id={proxy.account}
                         checked={voteProxy === proxy.account ? true : false}
-                        onClick={() => setEditedVoteProxy(proxy.account)}
+                        onChange={() => setEditedVoteProxy(proxy.account)}
                       />
                       <label htmlFor={proxy.account}>Proxy</label>
                     </span>
@@ -175,16 +153,15 @@ const Proxies = () => {
           </table>
           {page + 1 <= pageCount ? (
             <div style={{ textAlign: "center" }}>
-              <a
-                href="#"
+              <button
+                type="button"
                 className="more_btn"
-                onClick={(e) => {
-                  e.preventDefault();
+                onClick={() => {
                   handlePageClick(page + 1);
                 }}
               >
                 view more
-              </a>
+              </button>
             </div>
           ) : null}
         </div>

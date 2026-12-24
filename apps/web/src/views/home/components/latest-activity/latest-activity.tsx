@@ -27,24 +27,8 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
   const price = Number(market?.current_price?.usd);
   const marketCap = Number(market?.market_cap?.usd);
   const change = market?.price_change_percentage_24h;
-  const providerAccounts = count(statistics?.total_accounts);
-  const needsAccounts =
-    connection === "Connected" && statistics !== undefined && !providerAccounts;
-  const fallback = useQuery({
-    queryKey: ["usercount", config.network],
-    enabled: needsAccounts,
-    queryFn: async ({ signal }) => {
-      const total = await FetchManager.get(config.endpoints.lightapi, {
-        path: `/api/usercount/${config.network}`,
-        signal,
-      });
-      return count(total);
-    },
-    staleTime: 5 * 60_000,
-    refetchInterval: 5 * 60_000,
-    retry: 1,
-  });
-  const accounts = providerAccounts || (needsAccounts && fallback.data);
+  const { providerAccounts, needsAccounts, fallback, accounts } =
+    useAccountCount({ statistics, connection });
   const added = count(statistics?.total_accounts_change);
   const assets = count(statistics?.atomicassets?.assets_count);
   const transfers = count(statistics?.atomicassets?.transfers_24h);
@@ -67,97 +51,171 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
           </span>
         )}
       </div>
-      <dl className="home-metrics">
-        {blocks.map(([label, block]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              {block !== null ? (
-                <Link to={`/block/${block}`}>{numberFormat(block)}</Link>
-              ) : (
-                missing
-              )}
-            </dd>
-          </div>
-        ))}
-        <div>
-          <dt>Block producer</dt>
-          <dd>
-            {producer ? (
-              <Link to={`/account/${producer}`}>{producer}</Link>
-            ) : (
-              missing
-            )}
-          </dd>
-        </div>
-        {!local && (
-          <>
-            <div>
-              <dt>Transactions / sec</dt>
-              <dd>
-                {tps ? (
-                  numberFormat(tps.value)
-                ) : pending && tps === undefined ? (
-                  <Skeleton />
-                ) : (
-                  "—"
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt>WAX price</dt>
-              <dd>
-                {price > 0 && Number.isFinite(price)
-                  ? `$${currencyFormat(price, 3)}`
-                  : noStats}
-                {price > 0 && Number.isFinite(change) && (
-                  <small data-trend={change < 0 ? "down" : "up"}>
-                    {change > 0 ? "+" : ""}
-                    {currencyFormat(change)}% (24h)
-                  </small>
-                )}
-              </dd>
-            </div>
-          </>
-        )}
-      </dl>
+      <ChainStats
+        blocks={blocks}
+        missing={missing}
+        producer={producer}
+        local={local}
+        tps={tps}
+        pending={pending}
+        price={price}
+        noStats={noStats}
+        change={change}
+      />
       {!local && (
-        <dl className="home-totals">
-          <div>
-            <dt>Market cap</dt>
-            <dd>
-              {marketCap > 0 && Number.isFinite(marketCap)
-                ? `$${shortNumberFormat(marketCap)}`
-                : noStats}
-            </dd>
-          </div>
-          <div>
-            <dt>Accounts</dt>
-            <dd>
-              {accounts ? (
-                numberFormat(accounts)
-              ) : needsAccounts && fallback.isLoading ? (
-                <Skeleton />
-              ) : (
-                noStats
-              )}
-              {providerAccounts > 0 && added > 0 && (
-                <small data-trend="up">+{numberFormat(added)} (24h)</small>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>NFTs created</dt>
-            <dd>{assets ? numberFormat(assets) : noStats}</dd>
-          </div>
-          <div>
-            <dt>NFT transfers (24h)</dt>
-            <dd>{transfers !== null ? numberFormat(transfers) : noStats}</dd>
-          </div>
-        </dl>
+        <AccountStats
+          marketCap={marketCap}
+          noStats={noStats}
+          accounts={accounts}
+          needsAccounts={needsAccounts}
+          fallback={fallback}
+          providerAccounts={providerAccounts}
+          added={added}
+          assets={assets}
+          transfers={transfers}
+        />
       )}
     </>
   );
 };
 
 export default LatestActivity;
+
+function AccountStats({
+  marketCap,
+  noStats,
+  accounts,
+  needsAccounts,
+  fallback,
+  providerAccounts,
+  added,
+  assets,
+  transfers,
+}) {
+  return (
+    <dl className="home-totals">
+      <div>
+        <dt>Market cap</dt>
+        <dd>
+          {marketCap > 0 && Number.isFinite(marketCap)
+            ? `$${shortNumberFormat(marketCap)}`
+            : noStats}
+        </dd>
+      </div>
+      <div>
+        <dt>Accounts</dt>
+        <dd>
+          {accounts ? (
+            numberFormat(accounts)
+          ) : needsAccounts && fallback.isLoading ? (
+            <Skeleton />
+          ) : (
+            noStats
+          )}
+          {providerAccounts > 0 && added > 0 && (
+            <small data-trend="up">+{numberFormat(added)} (24h)</small>
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>NFTs created</dt>
+        <dd>{assets ? numberFormat(assets) : noStats}</dd>
+      </div>
+      <div>
+        <dt>NFT transfers (24h)</dt>
+        <dd>{transfers !== null ? numberFormat(transfers) : noStats}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function ChainStats({
+  blocks,
+  missing,
+  producer,
+  local,
+  tps,
+  pending,
+  price,
+  noStats,
+  change,
+}) {
+  return (
+    <dl className="home-metrics">
+      {blocks.map(([label, block]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {block !== null ? (
+              <Link to={`/block/${block}`}>{numberFormat(block)}</Link>
+            ) : (
+              missing
+            )}
+          </dd>
+        </div>
+      ))}
+      <div>
+        <dt>Block producer</dt>
+        <dd>
+          {producer ? (
+            <Link to={`/account/${producer}`}>{producer}</Link>
+          ) : (
+            missing
+          )}
+        </dd>
+      </div>
+      {!local && (
+        <>
+          <div>
+            <dt>Transactions / sec</dt>
+            <dd>
+              {tps ? (
+                numberFormat(tps.value)
+              ) : pending && tps === undefined ? (
+                <Skeleton />
+              ) : (
+                "—"
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>WAX price</dt>
+            <dd>
+              {price > 0 && Number.isFinite(price)
+                ? `$${currencyFormat(price, 3)}`
+                : noStats}
+              {price > 0 && Number.isFinite(change) && (
+                <small data-trend={change < 0 ? "down" : "up"}>
+                  {change > 0 ? "+" : ""}
+                  {currencyFormat(change)}% (24h)
+                </small>
+              )}
+            </dd>
+          </div>
+        </>
+      )}
+    </dl>
+  );
+}
+
+function useAccountCount({ statistics, connection }) {
+  const providerAccounts = count(statistics?.total_accounts);
+  const needsAccounts =
+    connection === "Connected" && statistics !== undefined && !providerAccounts;
+  const fallback = useQuery({
+    queryKey: ["usercount", config.network],
+    enabled: needsAccounts,
+    queryFn: async ({ signal }) => {
+      const total = await FetchManager.get(config.endpoints.lightapi, {
+        path: `/api/usercount/${config.network}`,
+        signal,
+      });
+      return count(total);
+    },
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
+    retry: 1,
+  });
+  const accounts = providerAccounts || (needsAccounts && fallback.data);
+  return { providerAccounts, needsAccounts, fallback, accounts };
+}

@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import Skeleton from "react-loading-skeleton";
-import { Link } from "react-router";
 
 import BlockchainApiManager from "../../../../../app/services/blockchainApiManager";
 import { tokenFormat } from "../../../../../app/utilities/format";
+import Ranking from "./ranking";
 
 const TopHolders = () => {
   const { error, data: topHolders } = useQuery({
@@ -11,61 +10,13 @@ const TopHolders = () => {
     queryFn: () => BlockchainApiManager.getTopHolders(),
   });
 
-  if (error) {
-    return (
-      <>
-        <p>Error fetching</p>
-      </>
-    );
-  }
-
-  // if (isLoading) {
-  //   return (
-  //     <>
-  //       <p>Loading...</p>
-  //     </>
-  //   );
-  // }
-
+  if (error) return <p>Error fetching</p>;
   return (
-    <>
-      <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Account</th>
-            <th>Total WAX</th>
-          </tr>
-        </thead>
-        <tbody>
-          {!topHolders &&
-            [1, 2, 3, 4, 5].map((slot) => (
-              <tr key={slot}>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
-          {topHolders &&
-            topHolders.map((topHolder, index) => (
-              <tr key={topHolder[0]}>
-                <td>{index + 1}</td>
-                <td>
-                  <Link to={`/account/${topHolder[0]}`}>{topHolder[0]}</Link>
-                </td>
-                <td> {tokenFormat(topHolder[1], 0)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </>
+    <Ranking
+      rows={topHolders}
+      label="Total WAX"
+      format={(value) => tokenFormat(value, 0)}
+    />
   );
 };
-
 export default TopHolders;

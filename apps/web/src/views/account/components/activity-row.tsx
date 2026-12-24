@@ -82,77 +82,21 @@ const ActivityRow = ({
     "MMM dd yyyy, HH:mm:ss",
     datesInUtc,
   );
-  const isTransfer = act?.name === "transfer" && act.data;
+  const isTransfer = act?.name === "transfer" && Boolean(act.data);
   const transfer = compact && isTransfer && parseTransfer(account, act.data);
-  const transaction = id ? (
-    <span className="activity-id">
-      <Link to={`/transaction/${id}`} title={id}>
-        {getShortTrxId(id)}
-      </Link>
-      <button
-        type="button"
-        aria-label={`Copy transaction ID ${getShortTrxId(id)}`}
-        title="Copy transaction ID"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(id);
-            setCopyStatus("copied");
-          } catch {
-            setCopyStatus("failed");
-          }
-        }}
-      >
-        <Icon name={copyStatus === "copied" ? "check" : "clipboard"} />
-      </button>
-      {status}
-      <span role="status">
-        {copyStatus === "copied"
-          ? "Copied"
-          : copyStatus === "failed"
-            ? "Copy unavailable. Select the ID below."
-            : ""}
-      </span>
-      {copyStatus === "failed" && <code>{id}</code>}
-    </span>
-  ) : (
-    "ID unavailable"
-  );
-  const actionType = (
-    <>
-      {account && (
-        <Link to={`/account/${account}`}>
-          <span className="type">{account}</span>
-        </Link>
-      )}{" "}
-      <span className="type">{act?.name || "Unknown action"}</span>
-    </>
-  );
-  const timestamp = date ? (
-    <time>
-      {date}
-      {datesInUtc && " UTC"}
-    </time>
-  ) : (
-    "Time unavailable"
-  );
-  const rawData = <RawData data={act?.data} />;
-  const data =
-    !act?.data ||
-    !act.account ||
-    !act.name ||
-    (isTransfer &&
-      act.account === "eosio.token" &&
-      (!act.data.quantity || !act.data.from || !act.data.to)) ? (
-      rawData
-    ) : (
-      <ErrorBoundary fallback={rawData} resetKeys={[act]}>
-        <DisplayActionData
-          action={{ account: act.account, name: act.name, data: act.data }}
-          account_name={accountName}
-        />
-      </ErrorBoundary>
-    );
-
+  const transaction = transactionLink({
+    id,
+    setCopyStatus,
+    copyStatus,
+    status,
+  });
+  const { actionType, timestamp } = activityMetadata({
+    account,
+    act,
+    date,
+    datesInUtc,
+  });
+  const { rawData, data } = activityData({ act, isTransfer, accountName });
   if (!compact) {
     return (
       <tr>
@@ -189,20 +133,158 @@ const ActivityRow = ({
         {timestamp}
       </div>
       {expanded && (
-        <div className="activity-data">
-          {transfer && account === "eosio.token" && <div>{actionType}</div>}
-          {id && <code>{id}</code>}
-          {transfer ? (
-            <TransferDetails transfer={transfer} />
-          ) : isTransfer ? (
-            rawData
-          ) : (
-            data
-          )}
-        </div>
+        <ExpandedActivity
+          transfer={transfer}
+          account={account}
+          actionType={actionType}
+          id={id}
+          isTransfer={isTransfer}
+          rawData={rawData}
+          data={data}
+        />
       )}
     </li>
   );
 };
 
 export default ActivityRow;
+
+function transactionLink({
+  id,
+  setCopyStatus,
+  copyStatus,
+  status,
+}: {
+  id: string;
+  copyStatus: "copied" | "failed" | null;
+  setCopyStatus: (status: "copied" | "failed") => void;
+  status: ReactNode;
+}) {
+  const transaction = id ? (
+    <span className="activity-id">
+      <Link to={`/transaction/${id}`} title={id}>
+        {getShortTrxId(id)}
+      </Link>
+      <button
+        type="button"
+        aria-label={`Copy transaction ID ${getShortTrxId(id)}`}
+        title="Copy transaction ID"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(id);
+            setCopyStatus("copied");
+          } catch {
+            setCopyStatus("failed");
+          }
+        }}
+      >
+        <Icon name={copyStatus === "copied" ? "check" : "clipboard"} />
+      </button>
+      {status}
+      <span role="status">
+        {copyStatus === "copied"
+          ? "Copied"
+          : copyStatus === "failed"
+            ? "Copy unavailable. Select the ID below."
+            : ""}
+      </span>
+      {copyStatus === "failed" && <code>{id}</code>}
+    </span>
+  ) : (
+    "ID unavailable"
+  );
+  return transaction;
+}
+
+function activityData({
+  act,
+  isTransfer,
+  accountName,
+}: {
+  act: HyperionAction["act"];
+  isTransfer: boolean;
+  accountName: string;
+}) {
+  const rawData = <RawData data={act?.data} />;
+  const data =
+    !act?.data ||
+    !act.account ||
+    !act.name ||
+    (isTransfer &&
+      act.account === "eosio.token" &&
+      (!act.data.quantity || !act.data.from || !act.data.to)) ? (
+      rawData
+    ) : (
+      <ErrorBoundary fallback={rawData} resetKeys={[act]}>
+        <DisplayActionData
+          action={{ account: act.account, name: act.name, data: act.data }}
+          account_name={accountName}
+        />
+      </ErrorBoundary>
+    );
+  return { rawData, data };
+}
+
+function activityMetadata({
+  account,
+  act,
+  date,
+  datesInUtc,
+}: {
+  account: string;
+  act: HyperionAction["act"];
+  date: string;
+  datesInUtc: boolean;
+}) {
+  const actionType = (
+    <>
+      {account && (
+        <Link to={`/account/${account}`}>
+          <span className="type">{account}</span>
+        </Link>
+      )}{" "}
+      <span className="type">{act?.name || "Unknown action"}</span>
+    </>
+  );
+  const timestamp = date ? (
+    <time>
+      {date}
+      {datesInUtc && " UTC"}
+    </time>
+  ) : (
+    "Time unavailable"
+  );
+  return { actionType, timestamp };
+}
+
+function ExpandedActivity({
+  transfer,
+  account,
+  actionType,
+  id,
+  isTransfer,
+  rawData,
+  data,
+}: {
+  transfer: Transfer | false | null;
+  account: string;
+  actionType: ReactNode;
+  id: string;
+  isTransfer: boolean;
+  rawData: ReactNode;
+  data: ReactNode;
+}) {
+  return (
+    <div className="activity-data">
+      {transfer && account === "eosio.token" && <div>{actionType}</div>}
+      {id && <code>{id}</code>}
+      {transfer ? (
+        <TransferDetails transfer={transfer} />
+      ) : isTransfer ? (
+        rawData
+      ) : (
+        data
+      )}
+    </div>
+  );
+}

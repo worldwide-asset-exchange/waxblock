@@ -90,29 +90,11 @@ const Transaction = () => {
           </>
         }
       >
-        <dl className="chain-facts">
-          <Fact label="Execution">
-            {status === "executed" ? (
-              <span className="chain-success">Executed</span>
-            ) : status === "unknown" || !status ? (
-              "Unknown"
-            ) : (
-              <span className="chain-failure">
-                {status[0].toUpperCase() + status.slice(1).replace(/_/g, " ")}
-              </span>
-            )}
-          </Fact>
-          <Fact label="Finality">
-            {transaction.block_num ? finality : null}
-          </Fact>
-          <Fact label="Block">
-            {transaction.block_num ? (
-              <Link to={`/block/${transaction.block_num}`}>
-                {transaction.block_num.toLocaleString()}
-              </Link>
-            ) : null}
-          </Fact>
-        </dl>
+        <TransactionStats
+          status={status}
+          transaction={transaction}
+          finality={finality}
+        />
       </DetailSummary>
       <div className="cont_sec tab_sec block_detail">
         <div className="chain-heading">
@@ -123,34 +105,10 @@ const Transaction = () => {
             </button>
           )}
         </div>
-        <ul className="tabbbing transaction-tabs">
-          <li className={`${activeTab === "actions" ? "active" : ""}`}>
-            <a
-              href="#actions"
-              onClick={() => setSearchParams({ tab: "actions" })}
-            >
-              Actions
-            </a>
-          </li>
-          <li className={`${activeTab === "traces" ? "active" : ""}`}>
-            <a
-              href="#traces"
-              onClick={() => setSearchParams({ tab: "traces" })}
-            >
-              Traces
-            </a>
-          </li>
-          <li className={`${activeTab === "ram" ? "active" : ""}`}>
-            <a href="#ram" onClick={() => setSearchParams({ tab: "ram" })}>
-              RAM Deltas
-            </a>
-          </li>
-          <li className={`${activeTab === "raw" ? "active" : ""}`}>
-            <a href="#raw" onClick={() => setSearchParams({ tab: "raw" })}>
-              Raw
-            </a>
-          </li>
-        </ul>
+        <TransactionTabs
+          activeTab={activeTab}
+          setSearchParams={setSearchParams}
+        />
         <div
           className={`tab actions ${activeTab === "actions" ? "active" : ""}`}
           id="actions"
@@ -165,37 +123,7 @@ const Transaction = () => {
             <TransactionTraces transactionTraces={transactionTraces} />
           )}
         </div>
-        <div
-          className={`tab ram ${activeTab === "ram" ? "active" : ""}`}
-          id="ram"
-        >
-          {activeTab === "ram" && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Account</th>
-                  <th>Change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ramDeltas.map((delta) => (
-                  <tr key={delta.account}>
-                    <td>{delta.account}</td>
-                    <td>
-                      {delta.delta > 0 ? "Consumed" : "Released"}{" "}
-                      {Math.abs(delta.delta)} Bytes
-                    </td>
-                  </tr>
-                ))}
-                {!ramDeltas.length && (
-                  <tr>
-                    <td colSpan={2}>No RAM Deltas for this transaction</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
+        <RamDeltas activeTab={activeTab} ramDeltas={ramDeltas} />
         <div
           className={`tab raw ${activeTab === "raw" ? "active" : ""}`}
           id="raw"
@@ -210,3 +138,89 @@ const Transaction = () => {
 };
 
 export default Transaction;
+
+function TransactionStats({ status, transaction, finality }) {
+  return (
+    <dl className="chain-facts">
+      <Fact label="Execution">
+        {status === "executed" ? (
+          <span className="chain-success">Executed</span>
+        ) : status === "unknown" || !status ? (
+          "Unknown"
+        ) : (
+          <span className="chain-failure">
+            {status[0].toUpperCase() + status.slice(1).replace(/_/g, " ")}
+          </span>
+        )}
+      </Fact>
+      <Fact label="Finality">{transaction.block_num ? finality : null}</Fact>
+      <Fact label="Block">
+        {transaction.block_num ? (
+          <Link to={`/block/${transaction.block_num}`}>
+            {transaction.block_num.toLocaleString()}
+          </Link>
+        ) : null}
+      </Fact>
+    </dl>
+  );
+}
+
+function RamDeltas({ activeTab, ramDeltas }) {
+  return (
+    <div className={`tab ram ${activeTab === "ram" ? "active" : ""}`} id="ram">
+      {activeTab === "ram" && (
+        <table>
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ramDeltas.map((delta) => (
+              <tr key={delta.account}>
+                <td>{delta.account}</td>
+                <td>
+                  {delta.delta > 0 ? "Consumed" : "Released"}{" "}
+                  {Math.abs(delta.delta)} Bytes
+                </td>
+              </tr>
+            ))}
+            {!ramDeltas.length && (
+              <tr>
+                <td colSpan={2}>No RAM Deltas for this transaction</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+function TransactionTabs({ activeTab, setSearchParams }) {
+  return (
+    <ul className="tabbbing transaction-tabs">
+      <li className={`${activeTab === "actions" ? "active" : ""}`}>
+        <a href="#actions" onClick={() => setSearchParams({ tab: "actions" })}>
+          Actions
+        </a>
+      </li>
+      <li className={`${activeTab === "traces" ? "active" : ""}`}>
+        <a href="#traces" onClick={() => setSearchParams({ tab: "traces" })}>
+          Traces
+        </a>
+      </li>
+      <li className={`${activeTab === "ram" ? "active" : ""}`}>
+        <a href="#ram" onClick={() => setSearchParams({ tab: "ram" })}>
+          RAM Deltas
+        </a>
+      </li>
+      <li className={`${activeTab === "raw" ? "active" : ""}`}>
+        <a href="#raw" onClick={() => setSearchParams({ tab: "raw" })}>
+          Raw
+        </a>
+      </li>
+    </ul>
+  );
+}

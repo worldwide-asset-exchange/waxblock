@@ -89,7 +89,8 @@ const ContractTables = ({ accountAbi }) => {
     <>
       <h3>Select Table</h3>
       {accountAbi.abi.tables.map((table) => (
-        <a
+        <button
+          type="button"
           className={`more_btn ${
             activeTable?.name === table.name ? "active" : ""
           }`}
@@ -115,7 +116,7 @@ const ContractTables = ({ accountAbi }) => {
           }}
         >
           {table.name}
-        </a>
+        </button>
       ))}
       <div className="mid_sec">
         <div className="form_sec" style={{ width: "100%" }}>
@@ -124,7 +125,9 @@ const ContractTables = ({ accountAbi }) => {
             <form>
               <div className="field_row">
                 <div className="field_col">
-                  <label>Scope</label>
+                  <label htmlFor="dropdownContractTablesScopeSearch">
+                    Scope
+                  </label>
                   <AutocompleteInput
                     id="dropdownContractTablesScopeSearch"
                     name="dropdownContractTablesScopeSearch"
@@ -148,8 +151,9 @@ const ContractTables = ({ accountAbi }) => {
                   />
                 </div>
                 <div className="field_col">
-                  <label>Lower Bound</label>
+                  <label htmlFor="lower-bound">Lower Bound</label>
                   <input
+                    id="lower-bound"
                     type="text"
                     placeholder="Lower Bound"
                     value={tableParams.lower_bound}
@@ -164,8 +168,9 @@ const ContractTables = ({ accountAbi }) => {
               </div>
               <div className="field_row">
                 <div className="field_col">
-                  <label>Upper Bound</label>
+                  <label htmlFor="upper-bound">Upper Bound</label>
                   <input
+                    id="upper-bound"
                     type="text"
                     placeholder="Upper Bound"
                     value={tableParams.upper_bound}
@@ -178,8 +183,9 @@ const ContractTables = ({ accountAbi }) => {
                   />
                 </div>
                 <div className="field_col">
-                  <label>Limit</label>
+                  <label htmlFor="limit">Limit</label>
                   <input
+                    id="limit"
                     type="text"
                     placeholder="Limit"
                     value={tableParams.limit}
@@ -264,16 +270,15 @@ const ContractTables = ({ accountAbi }) => {
                 </div>
                 {hasNextPage ? (
                   <div style={{ textAlign: "center", marginTop: "10px" }}>
-                    <a
-                      href="#"
+                    <button
+                      type="button"
                       className="more_btn"
-                      onClick={(e) => {
-                        e.preventDefault();
+                      onClick={() => {
                         if (!isFetching) void fetchNextPage();
                       }}
                     >
                       view more
-                    </a>
+                    </button>
                   </div>
                 ) : null}
               </>

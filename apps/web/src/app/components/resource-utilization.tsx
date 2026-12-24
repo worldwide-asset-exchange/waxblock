@@ -69,15 +69,15 @@ const ResourceUtilization = ({
                 <strong className="resource-value">{label}</strong>
               </div>
               {percent !== null && (
-                <div
-                  className="resource-track"
-                  role="meter"
-                  aria-label={`${name} usage`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.min(100, percent)}
-                  aria-valuetext={`${label} used, ${amount}${limiting ? ", limiting resource" : ""}`}
-                >
+                <div className="resource-track">
+                  <meter
+                    className="visually-hidden"
+                    aria-label={`${name} usage`}
+                    min={0}
+                    max={100}
+                    value={Math.min(100, percent)}
+                    aria-valuetext={`${label} used, ${amount}${limiting ? ", limiting resource" : ""}`}
+                  />
                   <div style={{ width: `${Math.min(100, percent)}%` }} />
                 </div>
               )}

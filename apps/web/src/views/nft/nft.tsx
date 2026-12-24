@@ -37,19 +37,7 @@ const Nft = () => {
   return (
     <>
       <div className="row">
-        <div className="col-md-2">
-          {isLoading ? <Skeleton /> : null}
-
-          {nft && getImage(nft) ? (
-            <ImageLoader src={getImage(nft)} style={{ width: "150px" }} />
-          ) : // <img src={getImage(nft)} alt="" style={{ width: "150px" }} onError={(e)=>{e.target.onerror = null; e.target.src="/no-image.png"}} />
-          null}
-          {nft && !getImage(nft) && getVideo(nft) ? (
-            <video controls style={{ width: "150px" }}>
-              <source src={getVideo(nft)} type="video/mp4" />
-            </video>
-          ) : null}
-        </div>
+        <AssetMedia isLoading={isLoading} nft={nft} />
         <div className="col-md-10">
           <h5 className="card-title">{getName(nft)}</h5>
           <ul>
@@ -82,45 +70,69 @@ const Nft = () => {
           ) : null}
         </div>
       </div>
-      <div className="row">
-        {nft && getImmutableData(nft) ? (
-          <div className="col-md-6">
-            <h5>Immutable Properties</h5>
-            <table>
-              <tbody>
-                {nft &&
-                  getImmutableData(nft) &&
-                  Object.keys(getImmutableData(nft)).map((idataKey) => (
-                    <tr key={idataKey}>
-                      <td>{idataKey}</td>
-                      <td>{getImmutableData(nft)[idataKey]}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-
-        {nft && getMutableData(nft) ? (
-          <div className="col-md-6">
-            <h5>Mutable Properties</h5>
-            <table>
-              <tbody>
-                {nft &&
-                  getMutableData(nft) &&
-                  Object.keys(getMutableData(nft)).map((mdataKey) => (
-                    <tr key={mdataKey}>
-                      <td>{mdataKey}</td>
-                      <td>{getMutableData(nft)[mdataKey]}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </div>
+      <AssetData nft={nft} />
     </>
   );
 };
 
 export default Nft;
+
+function AssetData({ nft }) {
+  return (
+    <div className="row">
+      {nft && getImmutableData(nft) ? (
+        <div className="col-md-6">
+          <h5>Immutable Properties</h5>
+          <table>
+            <tbody>
+              {nft &&
+                getImmutableData(nft) &&
+                Object.keys(getImmutableData(nft)).map((idataKey) => (
+                  <tr key={idataKey}>
+                    <td>{idataKey}</td>
+                    <td>{getImmutableData(nft)[idataKey]}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      {nft && getMutableData(nft) ? (
+        <div className="col-md-6">
+          <h5>Mutable Properties</h5>
+          <table>
+            <tbody>
+              {nft &&
+                getMutableData(nft) &&
+                Object.keys(getMutableData(nft)).map((mdataKey) => (
+                  <tr key={mdataKey}>
+                    <td>{mdataKey}</td>
+                    <td>{getMutableData(nft)[mdataKey]}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function AssetMedia({ isLoading, nft }) {
+  return (
+    <div className="col-md-2">
+      {isLoading ? <Skeleton /> : null}
+
+      {nft && getImage(nft) ? (
+        <ImageLoader src={getImage(nft)} style={{ width: "150px" }} />
+      ) : // <img src={getImage(nft)} alt="" style={{ width: "150px" }} onError={(e)=>{e.target.onerror = null; e.target.src="/no-image.png"}} />
+      null}
+      {nft && !getImage(nft) && getVideo(nft) ? (
+        <video controls style={{ width: "150px" }}>
+          <source src={getVideo(nft)} type="video/mp4" />
+        </video>
+      ) : null}
+    </div>
+  );
+}

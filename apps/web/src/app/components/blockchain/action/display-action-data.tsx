@@ -40,43 +40,15 @@ const DisplayActionData = ({
   action: DisplayAction;
   account_name?: string;
 }) => {
-  const [toggleLargeData, setToggleLargeData] = useState<
-    Record<string, boolean>
-  >({});
-  const contractAccount = getContractUpdateAccount(action);
-
-  const downloadAbi = async (action: DisplayAction) => {
-    const abi = `"${action.data.abi}"`;
-
-    const blob = new Blob([abi], { type: "octet/stream" });
-    const url = window.URL.createObjectURL(blob);
-    //window.location.assign(url);
-
-    const a = document.createElement("a");
-    document.body.appendChild(a);
-    a.style = "display: none";
-    a.href = url;
-    a.download = contractAccount + ".abi";
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
-
-  const downloadWasm = async (action: DisplayAction) => {
-    const wasm = `${action.data.code}`;
-
-    const blob = new Blob([wasm], { type: "octet/stream" });
-    const url = window.URL.createObjectURL(blob);
-    //window.location.assign(url);
-
-    const a = document.createElement("a");
-    document.body.appendChild(a);
-    a.style = "display: none";
-    a.href = url;
-    a.download = contractAccount + ".wasm";
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
-
+  return (
+    renderResources(action) ??
+    renderVotesAndTransfers(action, account_name) ??
+    renderContractUpdate(action) ??
+    renderAccountAction(action) ??
+    renderMultisig(action) ?? <ActionFields action={action} />
+  );
+};
+function renderResources(action: DisplayAction) {
   if (
     action.account === "eosio" &&
     action.name === "buyram" &&
@@ -185,7 +157,8 @@ const DisplayActionData = ({
       </>
     );
   }
-
+}
+function renderVotesAndTransfers(action: DisplayAction, account_name?: string) {
   if (
     action.account === "eosio" &&
     action.name === "voteproducer" &&
@@ -251,22 +224,55 @@ const DisplayActionData = ({
       );
     }
   }
+}
+function renderContractUpdate(action: DisplayAction) {
+  const contractAccount = getContractUpdateAccount(action);
 
+  const downloadAbi = async (action: DisplayAction) => {
+    const abi = `"${action.data.abi}"`;
+
+    const blob = new Blob([abi], { type: "octet/stream" });
+    const url = window.URL.createObjectURL(blob);
+    //window.location.assign(url);
+
+    const a = document.createElement("a");
+    document.body.appendChild(a);
+    a.style = "display: none";
+    a.href = url;
+    a.download = contractAccount + ".abi";
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const downloadWasm = async (action: DisplayAction) => {
+    const wasm = `${action.data.code}`;
+
+    const blob = new Blob([wasm], { type: "octet/stream" });
+    const url = window.URL.createObjectURL(blob);
+    //window.location.assign(url);
+
+    const a = document.createElement("a");
+    document.body.appendChild(a);
+    a.style = "display: none";
+    a.href = url;
+    a.download = contractAccount + ".wasm";
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
   if (contractAccount && action.name === "setabi") {
     return (
       <>
         <div>The ABI for {contractAccount} was updated. </div>
         <div>SHA256: {sha256(`"${action.data.abi}"`)}</div>
         <br />
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
+        <button
+          type="button"
+          onClick={() => {
             downloadAbi(action);
           }}
         >
           Download ABI
-        </a>
+        </button>
       </>
     );
   }
@@ -279,19 +285,19 @@ const DisplayActionData = ({
           SHA256: {action.data ? sha256(hexToString(action.data.code)) : null}
         </div>
         <br />
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
+        <button
+          type="button"
+          onClick={() => {
             downloadWasm(action);
           }}
         >
           Download WASM
-        </a>
+        </button>
       </>
     );
   }
-
+}
+function renderAccountAction(action: DisplayAction) {
   if (
     action.account === "delphioracle" &&
     action.name === "write" &&
@@ -367,7 +373,8 @@ const DisplayActionData = ({
       </>
     );
   }
-
+}
+function renderMultisig(action: DisplayAction) {
   if (
     action.account === "eosio.msig" &&
     action.name === "approve" &&
@@ -412,7 +419,32 @@ const DisplayActionData = ({
       </>
     );
   }
-
+  if (
+    action.account === "eosio.msig" &&
+    action.name === "cancel" &&
+    hasScalarFields(action.data, "canceler", "proposer", "proposal_name")
+  ) {
+    return (
+      <>
+        <Link to={`/account/${action.data.canceler}`}>
+          {action.data.canceler}
+        </Link>{" "}
+        cancelled proposal{" "}
+        <Link to={`/msig/${action.data.proposer}/${action.data.proposal_name}`}>
+          {action.data.proposal_name}
+        </Link>{" "}
+        from{" "}
+        <Link to={`/account/${action.data.proposer}`}>
+          {action.data.proposer}
+        </Link>
+      </>
+    );
+  }
+}
+function ActionFields({ action }: { action: DisplayAction }) {
+  const [toggleLargeData, setToggleLargeData] = useState<
+    Record<string, boolean>
+  >({});
   if (
     action.account === "eosio.msig" &&
     action.name === "propose" &&
@@ -455,10 +487,10 @@ const DisplayActionData = ({
           : null}
         {typeof toggleLargeData[dataKey] === "boolean" ? (
           <span style={{ paddingLeft: 0 }}>
-            <span
+            <button
+              type="button"
               style={{ cursor: "pointer", color: "#7D70F6" }}
-              onClick={(e) => {
-                e.preventDefault();
+              onClick={() => {
                 setToggleLargeData({
                   ...toggleLargeData,
                   [dataKey]: toggleLargeData[dataKey] ? false : true,
@@ -470,35 +502,12 @@ const DisplayActionData = ({
                 ? "Hide Transaction"
                 : "View Transaction"}
               )
-            </span>
+            </button>
           </span>
         ) : null}
       </>
     );
   }
-
-  if (
-    action.account === "eosio.msig" &&
-    action.name === "cancel" &&
-    hasScalarFields(action.data, "canceler", "proposer", "proposal_name")
-  ) {
-    return (
-      <>
-        <Link to={`/account/${action.data.canceler}`}>
-          {action.data.canceler}
-        </Link>{" "}
-        cancelled proposal{" "}
-        <Link to={`/msig/${action.data.proposer}/${action.data.proposal_name}`}>
-          {action.data.proposal_name}
-        </Link>{" "}
-        from{" "}
-        <Link to={`/account/${action.data.proposer}`}>
-          {action.data.proposer}
-        </Link>
-      </>
-    );
-  }
-
   const renderItem = (key: string, item: unknown, level: number) => {
     if (item == null) return null;
     if (typeof item !== "object") return <span>{String(item)}</span>;
@@ -558,10 +567,10 @@ const DisplayActionData = ({
               <>
                 {value.length > 15 ? (
                   <span style={{ paddingLeft: 0 }}>
-                    <span
+                    <button
+                      type="button"
                       style={{ cursor: "pointer", color: "#7D70F6" }}
-                      onClick={(e) => {
-                        e.preventDefault();
+                      onClick={() => {
                         setToggleLargeData({
                           ...toggleLargeData,
                           [dataKey]: toggleLargeData[dataKey] ? false : true,
@@ -573,7 +582,7 @@ const DisplayActionData = ({
                         ? "Collapse to hide large data"
                         : "Expand to show large data"}
                       )
-                    </span>
+                    </button>
                   </span>
                 ) : null}
                 <div
@@ -634,6 +643,5 @@ const DisplayActionData = ({
   };
 
   return <>{renderData(action.data)}</>;
-};
-
+}
 export default DisplayActionData;

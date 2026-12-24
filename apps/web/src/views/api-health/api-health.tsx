@@ -76,50 +76,7 @@ function BackendHealth({
         </p>
         <span className="api-health-url">{endpoint}</span>
       </div>
-      {report && (
-        <dl>
-          <dt>Network</dt>
-          <dd>{report.network}</dd>
-          <dt>Version</dt>
-          <dd>{report.version}</dd>
-          <dt>Revision</dt>
-          <dd>
-            {typeof report.commit === "string" ? (
-              <code>{report.commit}</code>
-            ) : (
-              "Unknown"
-            )}
-          </dd>
-          <dt>Chain RPC</dt>
-          <dd>{report.chain.ok ? "Healthy" : "Unhealthy"}</dd>
-          {typeof report.chain.head_block_num === "number" && (
-            <>
-              <dt>Head block</dt>
-              <dd>{report.chain.head_block_num.toLocaleString()}</dd>
-            </>
-          )}
-          {typeof report.chain.head_block_age_seconds === "number" && (
-            <>
-              <dt>Head block age</dt>
-              <dd>{report.chain.head_block_age_seconds} s</dd>
-            </>
-          )}
-          {typeof report.chain.latency_ms === "number" && (
-            <>
-              <dt>RPC latency</dt>
-              <dd>{report.chain.latency_ms} ms</dd>
-            </>
-          )}
-          <dt>Producers cache</dt>
-          <dd>{report.caches.producers ? "Ready" : "Empty"}</dd>
-          {report.network === "mainnet" && (
-            <>
-              <dt>Tokens cache</dt>
-              <dd>{report.caches.tokens ? "Ready" : "Empty"}</dd>
-            </>
-          )}
-        </dl>
-      )}
+      {report && <HealthDetails report={report} />}
     </section>
   );
 }
@@ -150,5 +107,52 @@ export default function ApiHealth() {
         )}
       </section>
     </div>
+  );
+}
+
+function HealthDetails({ report }: { report: HealthReport }) {
+  return (
+    <dl>
+      <dt>Network</dt>
+      <dd>{report.network}</dd>
+      <dt>Version</dt>
+      <dd>{report.version}</dd>
+      <dt>Revision</dt>
+      <dd>
+        {typeof report.commit === "string" ? (
+          <code>{report.commit}</code>
+        ) : (
+          "Unknown"
+        )}
+      </dd>
+      <dt>Chain RPC</dt>
+      <dd>{report.chain.ok ? "Healthy" : "Unhealthy"}</dd>
+      {typeof report.chain.head_block_num === "number" && (
+        <>
+          <dt>Head block</dt>
+          <dd>{report.chain.head_block_num.toLocaleString()}</dd>
+        </>
+      )}
+      {typeof report.chain.head_block_age_seconds === "number" && (
+        <>
+          <dt>Head block age</dt>
+          <dd>{report.chain.head_block_age_seconds} s</dd>
+        </>
+      )}
+      {typeof report.chain.latency_ms === "number" && (
+        <>
+          <dt>RPC latency</dt>
+          <dd>{report.chain.latency_ms} ms</dd>
+        </>
+      )}
+      <dt>Producers cache</dt>
+      <dd>{report.caches.producers ? "Ready" : "Empty"}</dd>
+      {report.network === "mainnet" && (
+        <>
+          <dt>Tokens cache</dt>
+          <dd>{report.caches.tokens ? "Ready" : "Empty"}</dd>
+        </>
+      )}
+    </dl>
   );
 }

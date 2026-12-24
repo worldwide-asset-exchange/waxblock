@@ -15,7 +15,9 @@ import {
 
 const NftAssets = () => {
   const params = useParams();
-  const [filterCollections, setFilterCollections] = useState([]);
+  const [filterCollections, setFilterCollections] = useState(
+    () => new Set<string>(),
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   const [nfts, setNfts] = useState(null);
@@ -71,9 +73,7 @@ const NftAssets = () => {
         nft.contract === "atomicassets"
           ? nft.collection.collection_name
           : nft.category;
-      return filterCollections.length
-        ? filterCollections.includes(collection)
-        : true;
+      return filterCollections.size ? filterCollections.has(collection) : true;
     });
   }, [nfts, filterCollections]);
 
@@ -106,17 +106,18 @@ const NftAssets = () => {
             {numberFormat(nfts.total)} NFTs
           </h3>
 
-          {filterCollections.length ? (
+          {filterCollections.size ? (
             <>
               <h3>Filtered collections</h3>
-              <p>{filterCollections.join(", ")}</p>
+              <p>{[...filterCollections].join(", ")}</p>
             </>
           ) : null}
           <h3>Filter by Collection</h3>
           {collections.map((collection) => (
-            <a
+            <button
+              type="button"
               className={`more_btn ${
-                filterCollections.includes(collection) ? "active" : ""
+                filterCollections.has(collection) ? "active" : ""
               }`}
               style={{
                 marginBottom: "10px",
@@ -126,26 +127,22 @@ const NftAssets = () => {
                 marginRight: "10px",
                 fontSize: "12px",
                 lineHeight: "14px",
-                background: filterCollections.includes(collection)
+                background: filterCollections.has(collection)
                   ? "#7D70F6"
                   : "#404047",
               }}
               key={collection}
               onClick={() => {
                 setFilterCollections((filterCollections) => {
-                  if (filterCollections.includes(collection)) {
-                    return filterCollections.filter(
-                      (filterCollection) => filterCollection !== collection,
-                    );
-                  }
-
-                  return [...filterCollections, collection];
+                  const next = new Set(filterCollections);
+                  if (!next.delete(collection)) next.add(collection);
+                  return next;
                 });
                 setPage(1);
               }}
             >
               {collection}
-            </a>
+            </button>
           ))}
 
           <div className="assets_tiles">
@@ -228,16 +225,15 @@ const NftAssets = () => {
           </div>
           {page + 1 <= pageCount ? (
             <div style={{ textAlign: "center" }}>
-              <a
-                href="#"
+              <button
+                type="button"
                 className="more_btn"
-                onClick={(e) => {
-                  e.preventDefault();
+                onClick={() => {
                   handlePageClick(page + 1);
                 }}
               >
                 view more
-              </a>
+              </button>
             </div>
           ) : null}
         </>

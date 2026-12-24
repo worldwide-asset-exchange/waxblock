@@ -130,9 +130,7 @@ test("compact account keeps all tabs, filters and query parameters available", a
   );
   await click(".account-resources");
   expect(container.textContent).toContain("Total staked");
-  expect(find('[aria-label="RAM usage"]').getAttribute("aria-valuenow")).toBe(
-    "99.6",
-  );
+  expect(find('[aria-label="RAM usage"]').getAttribute("value")).toBe("99.6");
   expect(find("#activity-filters").hidden).toBe(true);
   const toggle = ".activity-controls [aria-controls]";
   expect(find(toggle).textContent).toContain("Filters (1)");

@@ -11,37 +11,34 @@ const Richlist = () => {
     <>
       <ul className="tabbbing">
         <li className={`${activeTab === "topStake" ? "active" : ""}`}>
-          <a
-            href="#topStake"
-            onClick={(e) => {
-              e.preventDefault();
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab("topStake");
             }}
           >
             Top Stake
-          </a>
+          </button>
         </li>
         <li className={`${activeTab === "topHolders" ? "active" : ""}`}>
-          <a
-            href="#topHolders"
-            onClick={(e) => {
-              e.preventDefault();
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab("topHolders");
             }}
           >
             Top Holders
-          </a>
+          </button>
         </li>
         <li className={`${activeTab === "topRam" ? "active" : ""}`}>
-          <a
-            href="#topRam"
-            onClick={(e) => {
-              e.preventDefault();
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab("topRam");
             }}
           >
             Top RAM
-          </a>
+          </button>
         </li>
       </ul>
       <div

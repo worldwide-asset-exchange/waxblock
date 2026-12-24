@@ -5,6 +5,7 @@ import Skeleton from "react-loading-skeleton";
 import { Link, useNavigate, useParams } from "react-router";
 
 import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
+import { TableHead } from "../../app/components/table-parts";
 import JsonViewer from "../../app/components/ui/JsonViewer";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
@@ -81,9 +82,7 @@ const Msig = () => {
     }
   }, [approvals2, params.name]);
 
-  const approve = (e) => {
-    e.preventDefault();
-
+  const approve = () => {
     wallet.submitTransaction({
       type: "approve",
       actions: [
@@ -103,9 +102,7 @@ const Msig = () => {
     });
   };
 
-  const execute = (e) => {
-    e.preventDefault();
-
+  const execute = () => {
     wallet.submitTransaction({
       type: "execute",
       actions: [
@@ -122,9 +119,7 @@ const Msig = () => {
     });
   };
 
-  const cancel = (e) => {
-    e.preventDefault();
-
+  const cancel = () => {
     wallet.submitTransaction({
       type: "cancel",
       actions: [
@@ -141,8 +136,7 @@ const Msig = () => {
     });
   };
 
-  const copyAsMsig = (e) => {
-    e.preventDefault();
+  const copyAsMsig = () => {
     if (!transaction) return;
 
     setMultisig((multisig) => ({
@@ -171,25 +165,14 @@ const Msig = () => {
         <title>MSIG | Block - WAX Explorer</title>
       </Helmet>
 
-      {approvalsLoadFailed || proposalLoadFailed || proposalDecodeFailed ? (
-        <p className="cont_sec" role="alert">
-          {proposalLoadFailed
-            ? "Unable to load this proposal."
-            : proposalDecodeFailed
-              ? "Unable to decode this proposal."
-              : "Unable to load the proposal approvals."}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              if (approvalsLoadFailed) void retryApprovalsLoad();
-              if (proposalLoadFailed) void retryProposalLoad();
-              if (proposalDecodeFailed) void retryProposalDecode();
-            }}
-          >
-            Retry
-          </button>
-        </p>
-      ) : null}
+      <ProposalError
+        approvalsLoadFailed={approvalsLoadFailed}
+        proposalLoadFailed={proposalLoadFailed}
+        proposalDecodeFailed={proposalDecodeFailed}
+        retryApprovalsLoad={retryApprovalsLoad}
+        retryProposalLoad={retryProposalLoad}
+        retryProposalDecode={retryProposalDecode}
+      />
 
       {approvals2 && !approval ? (
         <div className="block_detail_sec">
@@ -204,166 +187,21 @@ const Msig = () => {
 
       {approvals2 && approval ? (
         <>
-          <div className="block_detail_sec">
-            <div className="cont_sec acc_sec">
-              <h2>MSIG Details</h2>
-              <div className="util_box">
-                <div className="util_block">
-                  <div className="performance_box">
-                    <ul className="performance">
-                      <li>
-                        {params.scope}
-                        <span>Proposer</span>
-                      </li>
-                      <li>
-                        {params.name}
-                        <span>Proposal name</span>
-                      </li>
-                      <li>
-                        {approval ? (
-                          <>
-                            {approval.provided_approvals.length}/
-                            {
-                              [
-                                ...approval.provided_approvals,
-                                ...approval.requested_approvals,
-                              ].length
-                            }
-                          </>
-                        ) : (
-                          <Skeleton />
-                        )}
-                        <span>Approval status</span>
-                      </li>
-                    </ul>
-                  </div>
-                  <a
-                    href="#"
-                    className="more_btn"
-                    style={{ display: "inline-block" }}
-                    onClick={approve}
-                  >
-                    Approve
-                  </a>
-                  <a
-                    href="#"
-                    className="more_btn"
-                    style={{ display: "inline-block", marginLeft: "10px" }}
-                    onClick={execute}
-                  >
-                    Execute
-                  </a>
-                  {session && session.actor.toString() === params.scope ? (
-                    <a
-                      href="#"
-                      className="more_btn"
-                      style={{
-                        display: "inline-block",
-                        marginLeft: "10px",
-                        background: "#f00",
-                      }}
-                      onClick={cancel}
-                    >
-                      Cancel
-                    </a>
-                  ) : null}
-                  {transaction ? (
-                    <a
-                      href="#"
-                      className="more_btn"
-                      style={{ display: "inline-block", marginLeft: "10px" }}
-                      onClick={copyAsMsig}
-                    >
-                      Copy
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="cont_sec tab_sec">
-            <h2 style={{ paddingBottom: "10px" }}>Multisig TX</h2>
-
-            <h4>
-              Expiration:{" "}
-              {transaction
-                ? formatTimestamp(
-                    transaction.expiration,
-                    "MMM dd yyyy, HH:mm:ss",
-                  )
-                : null}
-            </h4>
-            <br />
-            <div className="tab active">
-              <table>
-                <thead>
-                  <tr>
-                    <th style={{ width: "20%" }}>Authorization</th>
-                    <th style={{ width: "20%" }}>Action</th>
-                    <th style={{ width: "60%" }}>Data</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(isLoadingProposal || isDecodingProposal) &&
-                    [1, 2, 3, 4, 5].map((slot) => (
-                      <tr key={slot}>
-                        <td style={{ width: "20%" }}>
-                          <Skeleton />
-                        </td>
-                        <td style={{ width: "20%" }}>
-                          <Skeleton />
-                        </td>
-                        <td style={{ width: "60%" }}>
-                          <Skeleton />
-                        </td>
-                      </tr>
-                    ))}
-                  {transaction &&
-                    Array.from(transaction.actions.entries()).map(
-                      ([ordinal, action]) => (
-                        <tr key={ordinal}>
-                          <td style={{ width: "20%", whiteSpace: "nowrap" }}>
-                            {action.authorization.map((authorization) => (
-                              <div
-                                key={`${authorization.actor}@${authorization.permission}`}
-                                style={{ marginBottom: "5px" }}
-                              >
-                                <Link to={`/account/${authorization.actor}`}>
-                                  <span className="type">
-                                    {authorization.actor}
-                                  </span>
-                                </Link>
-                                &nbsp;
-                                <span className="type">
-                                  {authorization.permission}
-                                </span>
-                              </div>
-                            ))}
-                          </td>
-                          <td style={{ width: "20%", whiteSpace: "nowrap" }}>
-                            <Link to={`/account/${action.account}`}>
-                              <span className="type">{action.account}</span>
-                            </Link>
-                            &nbsp;
-                            <span className="type">{action.name}</span>
-                          </td>
-                          <td
-                            style={{ width: "60%" /*,wordBreak:'break-all'*/ }}
-                          >
-                            <DisplayActionData
-                              action={action}
-                              //account_name={params.account}
-                            />
-                            {/* <br/>
-                    {JSON.stringify(action.action_trace.act.data)} */}
-                          </td>
-                        </tr>
-                      ),
-                    )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <ProposalSummary
+            params={params}
+            approval={approval}
+            approve={approve}
+            execute={execute}
+            session={session}
+            cancel={cancel}
+            transaction={transaction}
+            copyAsMsig={copyAsMsig}
+          />
+          <ProposalActions
+            transaction={transaction}
+            isLoadingProposal={isLoadingProposal}
+            isDecodingProposal={isDecodingProposal}
+          />
           <div className="cont_sec tab_sec block_detail">
             <ul className="tabbbing">
               <li className="active">
@@ -378,14 +216,7 @@ const Msig = () => {
               id="requestedApprovals"
             >
               <table>
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Actor</th>
-                    <th>Permission</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
+                <TableHead columns={["#", "Actor", "Permission", "Status"]} />
                 <tbody>
                   {approval &&
                     [
@@ -427,3 +258,212 @@ const Msig = () => {
 };
 
 export default Msig;
+
+function ProposalSummary({
+  params,
+  approval,
+  approve,
+  execute,
+  session,
+  cancel,
+  transaction,
+  copyAsMsig,
+}) {
+  return (
+    <div className="block_detail_sec">
+      <div className="cont_sec acc_sec">
+        <h2>MSIG Details</h2>
+        <div className="util_box">
+          <div className="util_block">
+            <div className="performance_box">
+              <ul className="performance">
+                <li>
+                  {params.scope}
+                  <span>Proposer</span>
+                </li>
+                <li>
+                  {params.name}
+                  <span>Proposal name</span>
+                </li>
+                <li>
+                  {approval ? (
+                    <>
+                      {approval.provided_approvals.length}/
+                      {
+                        [
+                          ...approval.provided_approvals,
+                          ...approval.requested_approvals,
+                        ].length
+                      }
+                    </>
+                  ) : (
+                    <Skeleton />
+                  )}
+                  <span>Approval status</span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              className="more_btn"
+              style={{ display: "inline-block" }}
+              onClick={approve}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              className="more_btn"
+              style={{ display: "inline-block", marginLeft: "10px" }}
+              onClick={execute}
+            >
+              Execute
+            </button>
+            {session && session.actor.toString() === params.scope ? (
+              <button
+                type="button"
+                className="more_btn"
+                style={{
+                  display: "inline-block",
+                  marginLeft: "10px",
+                  background: "#f00",
+                }}
+                onClick={cancel}
+              >
+                Cancel
+              </button>
+            ) : null}
+            {transaction ? (
+              <button
+                type="button"
+                className="more_btn"
+                style={{ display: "inline-block", marginLeft: "10px" }}
+                onClick={copyAsMsig}
+              >
+                Copy
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProposalActions({
+  transaction,
+  isLoadingProposal,
+  isDecodingProposal,
+}) {
+  return (
+    <div className="cont_sec tab_sec">
+      <h2 style={{ paddingBottom: "10px" }}>Multisig TX</h2>
+
+      <h4>
+        Expiration:{" "}
+        {transaction
+          ? formatTimestamp(transaction.expiration, "MMM dd yyyy, HH:mm:ss")
+          : null}
+      </h4>
+      <br />
+      <div className="tab active">
+        <table>
+          <thead>
+            <tr>
+              <th style={{ width: "20%" }}>Authorization</th>
+              <th style={{ width: "20%" }}>Action</th>
+              <th style={{ width: "60%" }}>Data</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(isLoadingProposal || isDecodingProposal) &&
+              [1, 2, 3, 4, 5].map((slot) => (
+                <tr key={slot}>
+                  <td style={{ width: "20%" }}>
+                    <Skeleton />
+                  </td>
+                  <td style={{ width: "20%" }}>
+                    <Skeleton />
+                  </td>
+                  <td style={{ width: "60%" }}>
+                    <Skeleton />
+                  </td>
+                </tr>
+              ))}
+            {transaction &&
+              Array.from(transaction.actions.entries()).map(
+                ([ordinal, action]) => (
+                  <tr key={ordinal}>
+                    <td style={{ width: "20%", whiteSpace: "nowrap" }}>
+                      {action.authorization.map((authorization) => (
+                        <div
+                          key={`${authorization.actor}@${authorization.permission}`}
+                          style={{ marginBottom: "5px" }}
+                        >
+                          <Link to={`/account/${authorization.actor}`}>
+                            <span className="type">{authorization.actor}</span>
+                          </Link>
+                          &nbsp;
+                          <span className="type">
+                            {authorization.permission}
+                          </span>
+                        </div>
+                      ))}
+                    </td>
+                    <td style={{ width: "20%", whiteSpace: "nowrap" }}>
+                      <Link to={`/account/${action.account}`}>
+                        <span className="type">{action.account}</span>
+                      </Link>
+                      &nbsp;
+                      <span className="type">{action.name}</span>
+                    </td>
+                    <td style={{ width: "60%" /*,wordBreak:'break-all'*/ }}>
+                      <DisplayActionData
+                        action={action}
+                        //account_name={params.account}
+                      />
+                      {/* <br/>
+                    {JSON.stringify(action.action_trace.act.data)} */}
+                    </td>
+                  </tr>
+                ),
+              )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ProposalError({
+  approvalsLoadFailed,
+  proposalLoadFailed,
+  proposalDecodeFailed,
+  retryApprovalsLoad,
+  retryProposalLoad,
+  retryProposalDecode,
+}) {
+  return (
+    <>
+      {approvalsLoadFailed || proposalLoadFailed || proposalDecodeFailed ? (
+        <p className="cont_sec" role="alert">
+          {proposalLoadFailed
+            ? "Unable to load this proposal."
+            : proposalDecodeFailed
+              ? "Unable to decode this proposal."
+              : "Unable to load the proposal approvals."}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              if (approvalsLoadFailed) void retryApprovalsLoad();
+              if (proposalLoadFailed) void retryProposalLoad();
+              if (proposalDecodeFailed) void retryProposalDecode();
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      ) : null}
+    </>
+  );
+}

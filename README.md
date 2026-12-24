@@ -78,6 +78,8 @@ Run these commands from the repository root:
 - `npm run dev:api`: run the API from TypeScript with watch mode.
 - `npm run start:api`: run the compiled API after building it.
 - `npm run lint`: lint both apps with the shared ESLint configuration.
+- `npm run lint:react` scans the entire frontend with React Doctor and fails on warnings or errors.
+- `npm run verify` runs ESLint, the full React Doctor scan, formatting checks, tests and the build.
 - `npm run build`: compile the API into `apps/api/build` and build the frontend into `apps/web/build`.
 - `npm test`: run both apps' tests; `npm run test:web` and `npm run test:api` run them
   separately.
@@ -87,11 +89,7 @@ Run these commands from the repository root:
 The remaining API ESLint suppressions are recorded by file and rule
 in `eslint-suppressions.json`. New violations fail lint. Remove resolved entries
 with `npm run lint -- --prune-suppressions`; do not regenerate the baseline to accept
-new violations. The existing frontend build uses Vite's TypeScript transpilation;
-standalone TypeScript checking has existing errors and is not part of this build.
-ESLint and its core rules package use version 9.39.5, which satisfies the React
-plugin's declared peer dependency; npm installations retain peer dependency
-validation.
+new violations.
 
 ## Docker and deployment
 

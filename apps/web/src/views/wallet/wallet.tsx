@@ -232,11 +232,7 @@ const Wallet = () => {
           ref={mobileNavRef}
           className="side_menu wallet_tools_drawer"
           aria-labelledby="wallet-tools-title"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              mobileNavRef.current?.close();
-            }
-          }}
+          closedby="any"
         >
           <div className="wallet_tools_sheet">
             <div className="wallet_tools_handle" aria-hidden="true" />

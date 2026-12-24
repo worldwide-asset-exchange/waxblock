@@ -146,25 +146,25 @@ const Stake = () => {
           <input
             className="small_btn"
             type="button"
-            defaultValue="25%"
+            value="25%"
             onClick={() => calculatePercentageStake(25, "cpu")}
           />
           <input
             className="small_btn"
             type="button"
-            defaultValue="50%"
+            value="50%"
             onClick={() => calculatePercentageStake(50, "cpu")}
           />
           <input
             className="small_btn"
             type="button"
-            defaultValue="75%"
+            value="75%"
             onClick={() => calculatePercentageStake(75, "cpu")}
           />
           <input
             className="small_btn"
             type="button"
-            defaultValue="100%"
+            value="100%"
             onClick={() => calculatePercentageStake(100, "cpu")}
           />
         </div>
@@ -188,25 +188,25 @@ const Stake = () => {
           <input
             className="small_btn"
             type="button"
-            defaultValue="25%"
+            value="25%"
             onClick={() => calculatePercentageStake(25, "net")}
           />
           <input
             className="small_btn"
             type="button"
-            defaultValue="50%"
+            value="50%"
             onClick={() => calculatePercentageStake(50, "net")}
           />
           <input
             className="small_btn"
             type="button"
-            defaultValue="75%"
+            value="75%"
             onClick={() => calculatePercentageStake(75, "net")}
           />
           <input
             className="small_btn"
             type="button"
-            defaultValue="100%"
+            value="100%"
             onClick={() => calculatePercentageStake(100, "net")}
           />
         </div>

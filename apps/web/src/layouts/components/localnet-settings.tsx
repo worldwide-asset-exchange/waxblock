@@ -99,8 +99,9 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
             </div>
             <form>
               <div className="field_row1">
-                <label>Nodeos URL</label>
+                <label htmlFor="nodeos-url">Nodeos URL</label>
                 <input
+                  id="nodeos-url"
                   type="text"
                   value={settings.nodeUrl}
                   onChange={(event) =>
@@ -109,8 +110,11 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
                 />
               </div>
               <div className="field_row1">
-                <label>Hyperion URL (optional History API)</label>
+                <label htmlFor="hyperion-url">
+                  Hyperion URL (optional History API)
+                </label>
                 <input
+                  id="hyperion-url"
                   type="text"
                   placeholder="Url to Hyperion (e.g. https://wax.your-local-hyperion)"
                   value={settings.hyperionUrl}
@@ -123,8 +127,9 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
                 />
               </div>
               <div className="field_row1">
-                <label>Core Symbol</label>
+                <label htmlFor="core-symbol">Core Symbol</label>
                 <input
+                  id="core-symbol"
                   type="text"
                   value={settings.symbol}
                   onChange={(event) =>
@@ -136,8 +141,9 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
                 />
               </div>
               <div className="field_row1">
-                <label>Core Precision</label>
+                <label htmlFor="core-precision">Core Precision</label>
                 <input
+                  id="core-precision"
                   type="text"
                   value={settings.precision}
                   onChange={(event) =>
@@ -151,7 +157,7 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
               <div className="field_row1 text_center">
                 <input
                   type="button"
-                  defaultValue="Start Explorer"
+                  value="Start Explorer"
                   onClick={startExplorer}
                 />
               </div>

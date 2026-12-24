@@ -84,26 +84,24 @@ const Namebids = () => {
 
         <ul className="tabbbing">
           <li className={`${activeTab === "currentBids" ? "active" : ""}`}>
-            <a
-              href="#currentBids"
-              onClick={(e) => {
-                e.preventDefault();
+            <button
+              type="button"
+              onClick={() => {
                 setActiveTab("currentBids");
               }}
             >
               Current Bids
-            </a>
+            </button>
           </li>
           <li className={`${activeTab === "claimBids" ? "active" : ""}`}>
-            <a
-              href="#claimBids"
-              onClick={(e) => {
-                e.preventDefault();
+            <button
+              type="button"
+              onClick={() => {
                 setActiveTab("claimBids");
               }}
             >
               Need to be Claimed
-            </a>
+            </button>
           </li>
         </ul>
         <div
@@ -123,8 +121,11 @@ const Namebids = () => {
                           <div className="field_col">
                             <div className="field_row no-space">
                               <div className="field_col">
-                                <label>Your Account Name</label>
+                                <label htmlFor="your-account-name">
+                                  Your Account Name
+                                </label>
                                 <input
+                                  id="your-account-name"
                                   type="text"
                                   placeholder="Bidder - Login to wallet"
                                   disabled
@@ -132,8 +133,11 @@ const Namebids = () => {
                                 />
                               </div>
                               <div className="field_col">
-                                <label>Name to Bid On</label>
+                                <label htmlFor="name-to-bid-on">
+                                  Name to Bid On
+                                </label>
                                 <input
+                                  id="name-to-bid-on"
                                   type="text"
                                   placeholder="Name to Buy"
                                   value={formData.newname}
@@ -150,10 +154,11 @@ const Namebids = () => {
                           <div className="field_col">
                             <div className="field_row no-space">
                               <div className="field_col">
-                                <label>
+                                <label htmlFor="amount-to-bid">
                                   Amount to Bid (in {config.token_symbol})
                                 </label>
                                 <input
+                                  id="amount-to-bid"
                                   type="number"
                                   placeholder="e.g. 10000"
                                   value={formData.bid}
@@ -167,10 +172,9 @@ const Namebids = () => {
                                 />
                               </div>
                               <div className="field_col">
-                                <label>&nbsp;</label>
                                 <input
                                   type="button"
-                                  defaultValue="Bid"
+                                  value="Bid"
                                   onClick={handleClick}
                                 />
                               </div>

@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import { LoadingRows } from "../../app/components/table-parts";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import protocolFeatures from "../../data/protocol-features.json";
 
@@ -100,21 +100,7 @@ const ProtocolFeatures = () => {
                       })}
                   </>
                 ) : (
-                  <>
-                    {[1, 2, 3, 4, 5].map((slot) => (
-                      <tr key={slot}>
-                        <td>
-                          <Skeleton />
-                        </td>
-                        <td>
-                          <Skeleton />
-                        </td>
-                        <td>
-                          <Skeleton />
-                        </td>
-                      </tr>
-                    ))}
-                  </>
+                  <>{<LoadingRows columns={3} />}</>
                 )}
               </tbody>
             </table>

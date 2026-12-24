@@ -10,6 +10,8 @@ import type { NetworkActivity } from "../use-network-activity";
 const ActivityChart = lazy(() => import("./activity-chart"));
 const loadingChart = <Skeleton height={270} />;
 
+type ActivityFeed = NetworkActivity["contracts"] | NetworkActivity["tps"];
+type Series = NonNullable<NetworkActivity["contracts"]>["series"];
 const Explorer = ({
   activity: { tps, contracts, connection },
   showChart,
@@ -37,48 +39,17 @@ const Explorer = ({
     setHidden(next);
   };
 
-  let message: string;
-  if (feed === null)
-    message = byContract
-      ? "Contract updates delayed"
-      : contracts
-        ? "No recent TPS samples"
-        : "TPS updates delayed";
-  else if (series && !hasSeries) message = "No contract activity reported yet.";
-  else if (feed && feed.time === null)
-    message = "No timestamp for this sample.";
-  else if (hasSeries && series.every(({ name }) => hidden.has(name)))
-    message = "Select a contract to show its activity.";
-
+  const message = activityMessage({
+    feed,
+    byContract,
+    contracts,
+    series,
+    hasSeries,
+    hidden,
+  });
   return (
     <section className="home-activity" aria-label="Network activity">
-      <div className="home-chart-heading">
-        <div
-          className="home-chart-modes"
-          role="group"
-          aria-label="Activity chart"
-        >
-          <button
-            type="button"
-            aria-pressed={byContract}
-            onClick={() => setMode("contracts")}
-          >
-            Contract Activity
-          </button>
-          <button
-            type="button"
-            aria-pressed={!byContract}
-            onClick={() => setMode("tps")}
-          >
-            Network TPS
-          </button>
-        </div>
-        <small>
-          {byContract ? "Actions per second" : "Transactions per second"}
-          {feed?.time != null &&
-            ` · ${formatTimestamp(feed.time, "HH:mm:ss", true)} UTC`}
-        </small>
-      </div>
+      <ChartHeader byContract={byContract} setMode={setMode} feed={feed} />
       <div className="home-plot">
         <div className="home-trend">
           {message ? (
@@ -96,52 +67,13 @@ const Explorer = ({
           )}
         </div>
         {hasSeries && (
-          <div
-            className="home-contracts"
-            role="group"
-            aria-label="Toggle contract lines"
-          >
-            <div>
-              <strong>Contract</strong>
-              <span>Actions/s</span>
-              <span>
-                {feed.time === null
-                  ? "Actions"
-                  : `Reported (${historySeconds}s)`}
-              </span>
-            </div>
-            {series.map(({ name, color, symbol, total, points }) => {
-              const last = points[points.length - 1]?.[1];
-              return (
-                <button
-                  type="button"
-                  key={name}
-                  aria-pressed={!hidden.has(name)}
-                  aria-label={`${name}, ${numberFormat(total)} reported actions, ${last == null ? "no latest sample" : numberFormat(last) + " actions per second"}`}
-                  disabled={feed.time === null}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === "mouse") setHighlighted(name);
-                  }}
-                  onPointerLeave={() => setHighlighted(undefined)}
-                  onFocus={(event) => {
-                    if (event.currentTarget.matches(":focus-visible"))
-                      setHighlighted(name);
-                  }}
-                  onBlur={() => setHighlighted(undefined)}
-                  onClick={() => toggle(name)}
-                >
-                  <span
-                    data-marker={symbol}
-                    style={{ backgroundColor: color }}
-                    aria-hidden="true"
-                  />
-                  <span>{name}</span>
-                  <span>{last == null ? "—" : numberFormat(last)}</span>
-                  <strong>{numberFormat(total)}</strong>
-                </button>
-              );
-            })}
-          </div>
+          <ContractLegend
+            feed={feed}
+            series={series}
+            hidden={hidden}
+            setHighlighted={setHighlighted}
+            toggle={toggle}
+          />
         )}
       </div>
     </section>
@@ -149,3 +81,134 @@ const Explorer = ({
 };
 
 export default Explorer;
+
+function ContractLegend({
+  feed,
+  series,
+  hidden,
+  setHighlighted,
+  toggle,
+}: {
+  feed: ActivityFeed;
+  series: Series;
+  hidden: Set<string>;
+  setHighlighted: (name?: string) => void;
+  toggle: (name: string) => void;
+}) {
+  return (
+    <div
+      className="home-contracts"
+      role="group"
+      aria-label="Toggle contract lines"
+    >
+      <div>
+        <strong>Contract</strong>
+        <span>Actions/s</span>
+        <span>
+          {feed.time === null ? "Actions" : `Reported (${historySeconds}s)`}
+        </span>
+      </div>
+      {series.map(({ name, color, symbol, total, points }) => {
+        const last = points[points.length - 1]?.[1];
+        return (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={!hidden.has(name)}
+            aria-label={`${name}, ${numberFormat(total)} reported actions, ${last == null ? "no latest sample" : numberFormat(last) + " actions per second"}`}
+            disabled={feed.time === null}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setHighlighted(name);
+            }}
+            onPointerLeave={() => setHighlighted(undefined)}
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible"))
+                setHighlighted(name);
+            }}
+            onBlur={() => setHighlighted(undefined)}
+            onClick={() => toggle(name)}
+          >
+            <span
+              data-marker={symbol}
+              style={{ backgroundColor: color }}
+              aria-hidden="true"
+            />
+            <span>{name}</span>
+            <span>{last == null ? "—" : numberFormat(last)}</span>
+            <strong>{numberFormat(total)}</strong>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ChartHeader({
+  byContract,
+  setMode,
+  feed,
+}: {
+  byContract: boolean;
+  setMode: (mode: "contracts" | "tps") => void;
+  feed: ActivityFeed;
+}) {
+  return (
+    <div className="home-chart-heading">
+      <div
+        className="home-chart-modes"
+        role="group"
+        aria-label="Activity chart"
+      >
+        <button
+          type="button"
+          aria-pressed={byContract}
+          onClick={() => setMode("contracts")}
+        >
+          Contract Activity
+        </button>
+        <button
+          type="button"
+          aria-pressed={!byContract}
+          onClick={() => setMode("tps")}
+        >
+          Network TPS
+        </button>
+      </div>
+      <small>
+        {byContract ? "Actions per second" : "Transactions per second"}
+        {feed?.time != null &&
+          ` · ${formatTimestamp(feed.time, "HH:mm:ss", true)} UTC`}
+      </small>
+    </div>
+  );
+}
+
+function activityMessage({
+  feed,
+  byContract,
+  contracts,
+  series,
+  hasSeries,
+  hidden,
+}: {
+  feed: ActivityFeed;
+  byContract: boolean;
+  contracts: NetworkActivity["contracts"];
+  series: Series;
+  hasSeries: boolean;
+  hidden: Set<string>;
+}) {
+  let message: string;
+  if (feed === null)
+    message = byContract
+      ? "Contract updates delayed"
+      : contracts
+        ? "No recent TPS samples"
+        : "TPS updates delayed";
+  else if (series && !hasSeries) message = "No contract activity reported yet.";
+  else if (feed && feed.time === null)
+    message = "No timestamp for this sample.";
+  else if (hasSeries && series.every(({ name }) => hidden.has(name)))
+    message = "Select a contract to show its activity.";
+  return message;
+}

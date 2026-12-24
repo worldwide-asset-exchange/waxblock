@@ -761,7 +761,7 @@ header .search_box .autocomplete-items {
     background: #fff;
 }
 
-header .search_box .autocomplete-items div {
+header .search_box .autocomplete-items :is(div,button) {
     padding: 9px 15px 9px 15px;
     cursor: pointer;
     background-color: #26264E;
@@ -773,16 +773,16 @@ header .search_box .autocomplete-items div {
     color: #fff;
 }
 
-header .search_box .autocomplete-items div:last-of-type {
+header .search_box .autocomplete-items :is(div,button):last-of-type {
     border-bottom: none;
 }
 
-header .search_box .autocomplete-items div strong {
+header .search_box .autocomplete-items :is(div,button) strong {
     font-weight: 700;
     font-family: 'Open Sans', sans-serif;
 }
 
-header .search_box .autocomplete-items div:hover {
+header .search_box .autocomplete-items :is(div,button):hover {
     background-color: #DCDCDC;
     color: #000;
 }
@@ -2165,7 +2165,7 @@ header .notifications {
     margin: 0;
 }
 
-.body_cont .tab_sec ul.tabbbing li a {
+.body_cont .tab_sec ul.tabbbing li :is(a,button) {
     display: block;
     font-weight: 600;
     font-size: 14px;
@@ -2175,13 +2175,13 @@ header .notifications {
     position: relative;
 }
 
-.body_cont .tab_sec ul.tabbbing li.active a,
-.body_cont .tab_sec ul.tabbbing li a:hover {
+.body_cont .tab_sec ul.tabbbing li.active :is(a,button),
+.body_cont .tab_sec ul.tabbbing li :is(a,button):hover {
     color: #ffffff;
 }
 
-.body_cont .tab_sec ul.tabbbing li.active a:after,
-.body_cont .tab_sec ul.tabbbing li a:hover:after {
+.body_cont .tab_sec ul.tabbbing li.active :is(a,button):after,
+.body_cont .tab_sec ul.tabbbing li :is(a,button):hover:after {
     content: "";
     position: absolute;
     left: 0;
@@ -2607,7 +2607,7 @@ header .notifications {
     background: #fff;
 }
 
-.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items div {
+.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items :is(div,button) {
     padding: 9px 15px 9px 15px;
     cursor: pointer;
     background-color: #26264E;
@@ -2619,16 +2619,16 @@ header .notifications {
     color: #fff;
 }
 
-.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items div:last-of-type {
+.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items :is(div,button):last-of-type {
     border-bottom: none;
 }
 
-.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items div strong {
+.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items :is(div,button) strong {
     font-weight: 700;
     font-family: 'Open Sans', sans-serif;
 }
 
-.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items div:hover {
+.body_cont .tab_sec .filter_sec .filter_box .token_filter .search_box .autocomplete-items :is(div,button):hover {
     background-color: #DCDCDC;
     color: #000;
 }

@@ -1,20 +1,16 @@
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
+import PermissionFields from "./permission-fields";
 
 const Authorizations = ({ formData, setFormData, actionIndex }) => {
-  const addAuthorization = (actionIndex) => {
-    formData.actions[actionIndex].authorization.push({
-      rowId: crypto.randomUUID(),
-      actor: "",
-      permission: "",
-    });
-    setFormData({ ...formData });
-  };
-
-  const removeAuthorization = (actionIndex, index) => {
-    formData.actions[actionIndex].authorization.splice(index, 1);
-    setFormData({ ...formData });
-  };
-
+  const updateAuthorizations = (update) =>
+    setFormData((prev) => ({
+      ...prev,
+      actions: prev.actions.map((row, i) =>
+        i === actionIndex
+          ? { ...row, authorization: update(row.authorization ?? []) }
+          : row,
+      ),
+    }));
   const loadRequestedApprovals = async (actionIndex, index) => {
     const actor = formData.actions[actionIndex].authorization[index].actor;
     const permission =
@@ -40,23 +36,16 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
 
           for (const requiredAuthAccountSub of accountSubPermission
             .required_auth.accounts) {
-            const requestedExists = formData.requested.find(
-              (requested) =>
-                requested.actor === requiredAuthAccountSub.permission.actor &&
-                requested.permission ===
-                  requiredAuthAccountSub.permission.permission,
+            const { actor, permission } = requiredAuthAccountSub.permission;
+            const entry = { rowId: crypto.randomUUID(), actor, permission };
+            setFormData((prev) =>
+              prev.requested.some(
+                (row) => row.actor === actor && row.permission === permission,
+              )
+                ? prev
+                : { ...prev, requested: [...prev.requested, entry] },
             );
-
-            if (!requestedExists) {
-              formData.requested.push({
-                rowId: crypto.randomUUID(),
-                actor: requiredAuthAccountSub.permission.actor,
-                permission: requiredAuthAccountSub.permission.permission,
-              });
-            }
           }
-
-          setFormData({ ...formData });
         }
       }
     }
@@ -64,120 +53,32 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
 
   return (
     <>
-      <label>Authorizations</label>
+      <span>Authorizations</span>
       {formData.actions[actionIndex].authorization &&
         formData.actions[actionIndex].authorization.map(
           (authorization, index) => (
             <div className="field_row_inner del_row" key={authorization.rowId}>
-              <div className="field_col autocomplete">
-                <input
-                  type="text"
-                  placeholder="Actor"
-                  value={authorization.actor}
-                  onChange={(event) => {
-                    formData.actions[actionIndex].authorization[index].actor =
-                      event.target.value.toLowerCase();
-                    setFormData({ ...formData });
-                    //autocompleteAuthorizationActor(actionIndex, index);
-                  }}
-                  onBlur={() => {
-                    loadRequestedApprovals(actionIndex, index);
-                  }}
-                  // onBlur={() => {
-                  //   formData.actions[actionIndex].authorization[
-                  //     index
-                  //   ].showAutocompleteAuthorizationActors = false;
-                  //   setFormData({ ...formData });
-                  // }}
-                  // onFocus={() => {
-                  //   formData.actions[actionIndex].authorization[
-                  //     index
-                  //   ].showAutocompleteAuthorizationActors = true;
-                  //   setFormData({ ...formData });
-                  // }}
-                />
-                {/* {formData.actions[actionIndex].authorization[index]
-                .showAutocompleteAuthorizationActors ? (
-                <div className="autocomplete-items">
-                  {autocompleteAuthorizationActors[actionIndex] &&
-                    autocompleteAuthorizationActors[actionIndex][index] &&
-                    autocompleteAuthorizationActors[actionIndex][index].map(
-                      (item, key) => (
-                        <div
-                          key={key}
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            selectAuthorizationActor(actionIndex, index, item);
-                            formData.actions[actionIndex].authorization[
-                              index
-                            ].showAutocompleteAuthorizationActors = false;
-                            setFormData({ ...formData });
-                          }}
-                        >
-                          {item.scope}
-                        </div>
-                      )
-                    )}
-                </div>
-              ) : null} */}
-              </div>
-              <div className="field_col">
-                <input
-                  type="text"
-                  placeholder="Permission"
-                  value={authorization.permission}
-                  onChange={(event) => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      actions: prev.actions.map((action, i) =>
-                        i === actionIndex
-                          ? {
-                              ...action,
-                              authorization: action.authorization.map(
-                                (auth, j) =>
-                                  j === index
-                                    ? {
-                                        ...auth,
-                                        permission: event.target.value,
-                                      }
-                                    : auth,
-                              ),
-                            }
-                          : action,
-                      ),
-                    }));
-                  }}
-                  onBlur={() => {
-                    loadRequestedApprovals(actionIndex, index);
-                  }}
-                />
-                {/* <select
-                className="cars"
-                onChange={(event) => {
-                  formData.actions[actionIndex].authorization[
-                    index
-                  ].permission = event.target.value;
-                  setFormData({ ...formData });
-                }}
-              >
-                <option value="">--Select--</option>
-                {authorizationPermissions[actionIndex] &&
-                  authorizationPermissions[actionIndex][index] &&
-                  authorizationPermissions[actionIndex][index].map(
-                    (permission, key) => (
-                      <option key={key} value={permission.perm_name}>
-                        {permission.perm_name}
-                      </option>
-                    )
-                  )}
-              </select> */}
-              </div>
+              <PermissionFields
+                entry={authorization}
+                update={(entry) =>
+                  updateAuthorizations((rows) =>
+                    rows.map((row) =>
+                      row.rowId === authorization.rowId ? entry : row,
+                    ),
+                  )
+                }
+                onBlur={() => loadRequestedApprovals(actionIndex, index)}
+              />
               <div className="field_col del_col">
                 <input
                   type="button"
                   className="delete_auth"
-                  defaultValue="Delete"
-                  onClick={() => removeAuthorization(actionIndex, index)}
+                  value="Delete"
+                  onClick={() =>
+                    updateAuthorizations((rows) =>
+                      rows.filter((row) => row.rowId !== authorization.rowId),
+                    )
+                  }
                 />
               </div>
             </div>
@@ -187,7 +88,14 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
         type="button"
         className="clone_author"
         value="Add NEW +"
-        onClick={() => addAuthorization(actionIndex)}
+        onClick={() => {
+          const entry = {
+            rowId: crypto.randomUUID(),
+            actor: "",
+            permission: "",
+          };
+          updateAuthorizations((rows) => [...rows, entry]);
+        }}
       />
     </>
   );

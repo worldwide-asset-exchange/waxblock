@@ -48,90 +48,10 @@ const Msig = () => {
   const { transactionAlert, setTransactionAlert } = wallet;
   const requestedApprovalsDialogRef = useRef<HTMLDialogElement>(null);
   const [requestedApprovalsError, setRequestedApprovalsError] = useState("");
-  const [formData, setFormData] = useState(() => ({
-    proposer: "",
-    proposal_name: generateProposalName(6),
-    requested: [{ rowId: "initial", actor: "", permission: "" }],
-    actions: [
-      // {
-      //   account: "",
-      //   name: "",
-      //   authorization: [{ actor: "", permission: "" }],
-      //   data: {},
-      // },
-    ],
-    settings: {
-      enabled: false, //Toggle show hide
-      delay_sec: "0",
-      expiration: format(addDays(new Date(), 7), "yyyy-MM-dd'T'HH:mm:ss"),
-      max_cpu_usage_ms: "0",
-      max_net_usage_words: "0",
-      ref_block_num: "",
-      ref_block_prefix: "",
-      context_free_actions: "",
-      transaction_extensions: "",
-    },
-  }));
   const { session, multisig } = wallet;
   const sessionActor = session?.actor?.toString() ?? "";
 
-  const populatedFromMultisigRef = useRef(false);
-
-  useEffect(() => {
-    if (
-      !multisig.mode ||
-      !multisig.walletTransaction ||
-      populatedFromMultisigRef.current
-    ) {
-      return;
-    }
-
-    const timeoutTimer = setTimeout(() => {
-      populatedFromMultisigRef.current = true;
-      const walletTransaction = multisig.walletTransaction;
-
-      setFormData((formData) => {
-        const requested = formData.requested.map((entry) => ({ ...entry }));
-
-        walletTransaction.requested_approvals?.forEach(
-          (requested_approval, index) => {
-            const entry = {
-              rowId: "approval-" + index,
-              actor: requested_approval.level.actor,
-              permission: requested_approval.level.permission,
-            };
-
-            if (requested[index]) {
-              requested[index] = entry;
-            } else {
-              requested.push(entry);
-            }
-          },
-        );
-
-        return {
-          ...formData,
-          requested,
-          actions: [
-            ...formData.actions,
-            ...walletTransaction.actions.map((action, i) => ({
-              ...action,
-              rowId: "action-" + i,
-              authorization: action.authorization?.map((auth, j) => ({
-                ...auth,
-                rowId: "auth-" + j,
-              })),
-            })),
-          ],
-        };
-      });
-    }, 500);
-
-    return () => {
-      clearTimeout(timeoutTimer);
-    };
-  }, [multisig.mode, multisig.walletTransaction]);
-
+  const { formData, setFormData } = useMultisigDraft(multisig);
   const { data: chaininfo } = useQuery({
     queryKey: [`chaininfo`, formData.settings.expiration],
     queryFn: () => BlockchainApiManager.getInfo(),
@@ -258,8 +178,9 @@ const Msig = () => {
 
           <h2>Proposal Info</h2>
           <div className="field_row1">
-            <label>Proposer</label>
+            <label htmlFor="proposer">Proposer</label>
             <input
+              id="proposer"
               type="text"
               value={formData.proposer || sessionActor}
               onChange={(event) =>
@@ -271,8 +192,9 @@ const Msig = () => {
             />
           </div>
           <div className="field_row1">
-            <label>Proposal Name</label>
+            <label htmlFor="proposal-name">Proposal Name</label>
             <input
+              id="proposal-name"
               type="text"
               value={formData.proposal_name}
               onChange={(event) =>
@@ -315,169 +237,11 @@ const Msig = () => {
             />
           </dialog>
 
-          <div className="field_row1 short_space">
-            <label>
-              Transaction Settings
-              <input
-                type="button"
-                className="side_btn toggle_settings"
-                value={`${formData.settings.enabled ? "Hide" : "Show"}`}
-                onClick={() => {
-                  setFormData((prev) => ({
-                    ...prev,
-                    settings: {
-                      ...prev.settings,
-                      enabled: !prev.settings.enabled,
-                    },
-                  }));
-                }}
-              />
-            </label>
-          </div>
-          {formData.settings.enabled ? (
-            <div
-              className="trans_set"
-              id="trans_set"
-              style={{ display: "block" }}
-            >
-              <div className="field_row1">
-                <label>max_net_usage_words</label>
-                <input
-                  type="text"
-                  value={formData.settings.max_net_usage_words}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        max_net_usage_words: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>max_cpu_usage_ms</label>
-                <input
-                  type="text"
-                  value={formData.settings.max_cpu_usage_ms}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        max_cpu_usage_ms: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>delay_sec</label>
-                <input
-                  type="text"
-                  value={formData.settings.delay_sec}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        delay_sec: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>expiration</label>
-                <input
-                  type="text"
-                  value={formData.settings.expiration}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        expiration: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>ref_block_num</label>
-                <input
-                  type="text"
-                  value={
-                    formData.settings.ref_block_num ||
-                    chainRefBlock?.ref_block_num ||
-                    ""
-                  }
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        ref_block_num: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>ref_block_prefix</label>
-                <input
-                  type="text"
-                  value={
-                    formData.settings.ref_block_prefix ||
-                    chainRefBlock?.ref_block_prefix ||
-                    ""
-                  }
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        ref_block_prefix: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>context_free_actions</label>
-                <input
-                  type="text"
-                  value={formData.settings.context_free_actions}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        context_free_actions: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-              <div className="field_row1">
-                <label>transaction_extensions</label>
-                <input
-                  type="text"
-                  value={formData.settings.transaction_extensions}
-                  onChange={(event) =>
-                    setFormData({
-                      ...formData,
-                      settings: {
-                        ...formData.settings,
-                        transaction_extensions: event.target.value,
-                      },
-                    })
-                  }
-                />
-              </div>
-            </div>
-          ) : null}
+          <TransactionSettings
+            formData={formData}
+            setFormData={setFormData}
+            chainRefBlock={chainRefBlock}
+          />
 
           <div className="field_row1">
             <input type="button" value="PROPOSE" onClick={proposeMsig} />
@@ -511,3 +275,264 @@ const Msig = () => {
 };
 
 export default Msig;
+
+function TransactionSettings({ formData, setFormData, chainRefBlock }) {
+  return (
+    <>
+      <div className="field_row1 short_space">
+        <label>
+          Transaction Settings
+          <input
+            type="button"
+            className="side_btn toggle_settings"
+            value={`${formData.settings.enabled ? "Hide" : "Show"}`}
+            onClick={() => {
+              setFormData((prev) => ({
+                ...prev,
+                settings: {
+                  ...prev.settings,
+                  enabled: !prev.settings.enabled,
+                },
+              }));
+            }}
+          />
+        </label>
+      </div>
+      {formData.settings.enabled ? (
+        <div className="trans_set" id="trans_set" style={{ display: "block" }}>
+          <div className="field_row1">
+            <label htmlFor="max_net_usage_words">max_net_usage_words</label>
+            <input
+              id="max_net_usage_words"
+              type="text"
+              value={formData.settings.max_net_usage_words}
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    max_net_usage_words: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="max_cpu_usage_ms">max_cpu_usage_ms</label>
+            <input
+              id="max_cpu_usage_ms"
+              type="text"
+              value={formData.settings.max_cpu_usage_ms}
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    max_cpu_usage_ms: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="delay_sec">delay_sec</label>
+            <input
+              id="delay_sec"
+              type="text"
+              value={formData.settings.delay_sec}
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    delay_sec: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="expiration">expiration</label>
+            <input
+              id="expiration"
+              type="text"
+              value={formData.settings.expiration}
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    expiration: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="ref_block_num">ref_block_num</label>
+            <input
+              id="ref_block_num"
+              type="text"
+              value={
+                formData.settings.ref_block_num ||
+                chainRefBlock?.ref_block_num ||
+                ""
+              }
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    ref_block_num: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="ref_block_prefix">ref_block_prefix</label>
+            <input
+              id="ref_block_prefix"
+              type="text"
+              value={
+                formData.settings.ref_block_prefix ||
+                chainRefBlock?.ref_block_prefix ||
+                ""
+              }
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    ref_block_prefix: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="context_free_actions">context_free_actions</label>
+            <input
+              id="context_free_actions"
+              type="text"
+              value={formData.settings.context_free_actions}
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    context_free_actions: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+          <div className="field_row1">
+            <label htmlFor="transaction_extensions">
+              transaction_extensions
+            </label>
+            <input
+              id="transaction_extensions"
+              type="text"
+              value={formData.settings.transaction_extensions}
+              onChange={(event) =>
+                setFormData({
+                  ...formData,
+                  settings: {
+                    ...formData.settings,
+                    transaction_extensions: event.target.value,
+                  },
+                })
+              }
+            />
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function useMultisigDraft(multisig) {
+  const [formData, setFormData] = useState(() => ({
+    proposer: "",
+    proposal_name: generateProposalName(6),
+    requested: [{ rowId: "initial", actor: "", permission: "" }],
+    actions: [
+      // {
+      //   account: "",
+      //   name: "",
+      //   authorization: [{ actor: "", permission: "" }],
+      //   data: {},
+      // },
+    ],
+    settings: {
+      enabled: false, //Toggle show hide
+      delay_sec: "0",
+      expiration: format(addDays(new Date(), 7), "yyyy-MM-dd'T'HH:mm:ss"),
+      max_cpu_usage_ms: "0",
+      max_net_usage_words: "0",
+      ref_block_num: "",
+      ref_block_prefix: "",
+      context_free_actions: "",
+      transaction_extensions: "",
+    },
+  }));
+  const populatedFromMultisigRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      !multisig.mode ||
+      !multisig.walletTransaction ||
+      populatedFromMultisigRef.current
+    ) {
+      return;
+    }
+
+    const timeoutTimer = setTimeout(() => {
+      populatedFromMultisigRef.current = true;
+      const walletTransaction = multisig.walletTransaction;
+
+      setFormData((formData) => {
+        const requested = formData.requested.map((entry) => ({ ...entry }));
+
+        walletTransaction.requested_approvals?.forEach(
+          (requested_approval, index) => {
+            const entry = {
+              rowId: "approval-" + index,
+              actor: requested_approval.level.actor,
+              permission: requested_approval.level.permission,
+            };
+
+            if (requested[index]) {
+              requested[index] = entry;
+            } else {
+              requested.push(entry);
+            }
+          },
+        );
+
+        return {
+          ...formData,
+          requested,
+          actions: [
+            ...formData.actions,
+            ...walletTransaction.actions.map((action, i) => ({
+              ...action,
+              rowId: "action-" + i,
+              authorization: action.authorization?.map((auth, j) => ({
+                ...auth,
+                rowId: "auth-" + j,
+              })),
+            })),
+          ],
+        };
+      });
+    }, 500);
+
+    return () => {
+      clearTimeout(timeoutTimer);
+    };
+  }, [multisig.mode, multisig.walletTransaction]);
+
+  return { formData, setFormData };
+}

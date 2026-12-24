@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import { TableHead, LoadingRows } from "../../../../app/components/table-parts";
 import ApiManager from "../../../../app/services/apiManager";
 import { getMediaUrl } from "../../../../app/utilities/media";
 import { randomNoImageByName } from "../../../../app/utilities/random";
@@ -47,36 +47,17 @@ const Proxies = React.memo(function Proxies() {
   return (
     <>
       <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Account</th>
-            <th>Total WAX</th>
-            <th>Proxied Accounts</th>
-            <th>Voting For</th>
-          </tr>
-        </thead>
+        <TableHead
+          columns={[
+            "Rank",
+            "Account",
+            "Total WAX",
+            "Proxied Accounts",
+            "Voting For",
+          ]}
+        />
         <tbody>
-          {!proxies &&
-            [1, 2, 3, 4, 5].map((slot) => (
-              <tr key={slot}>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
+          {!proxies && <LoadingRows columns={5} />}
           {currentItems.map((proxy) => (
             <tr key={proxy.account}>
               <td>{proxy.rank}</td>
@@ -110,16 +91,15 @@ const Proxies = React.memo(function Proxies() {
 
       {page + 1 <= pageCount ? (
         <div style={{ textAlign: "center" }}>
-          <a
-            href="#"
+          <button
+            type="button"
             className="more_btn"
-            onClick={(e) => {
-              e.preventDefault();
+            onClick={() => {
               handlePageClick(page + 1);
             }}
           >
             view more
-          </a>
+          </button>
         </div>
       ) : null}
     </>

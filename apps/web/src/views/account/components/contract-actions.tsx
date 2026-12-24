@@ -78,7 +78,8 @@ const ContractActions = ({ accountAbi }) => {
     <>
       <h3>Select Action</h3>
       {accountAbi.abi.actions.map((action) => (
-        <a
+        <button
+          type="button"
           className={`more_btn ${
             activeAction?.name === action.name ? "active" : ""
           }`}
@@ -106,7 +107,7 @@ const ContractActions = ({ accountAbi }) => {
           }}
         >
           {action.name}
-        </a>
+        </button>
       ))}
       {actionStruct && actionStruct.fields ? (
         <div className="mid_sec">
@@ -117,8 +118,11 @@ const ContractActions = ({ accountAbi }) => {
                 {actionStruct.fields.map((field) => (
                   <div className="field_row" key={field.name}>
                     <div className="field_col">
-                      <label>{field.name}</label>
+                      <label htmlFor={`contract-${field.name}`}>
+                        {field.name}
+                      </label>
                       <input
+                        id={`contract-${field.name}`}
                         type="text"
                         placeholder={`${field.type}`}
                         value={formData[field.name] ?? ""}

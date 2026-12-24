@@ -546,7 +546,7 @@ header .header_actions {
   right: 0;
   background: #fff;
 }
-.body_cont .autocomplete-items div {
+.body_cont .autocomplete-items :is(div, button) {
   padding: 9px 15px 9px 15px;
   cursor: pointer;
   background-color: #26264e;
@@ -557,14 +557,14 @@ header .header_actions {
   line-height: 16px;
   color: #fff;
 }
-.body_cont .autocomplete-items div:last-of-type {
+.body_cont .autocomplete-items :is(div, button):last-of-type {
   border-bottom: none;
 }
-.body_cont .autocomplete-items div strong {
+.body_cont .autocomplete-items :is(div, button) strong {
   font-weight: 700;
   font-family: "Open Sans", sans-serif;
 }
-.body_cont .autocomplete-items div:hover {
+.body_cont .autocomplete-items :is(div, button):hover {
   background-color: #dcdcdc;
   color: #000;
 }
@@ -1546,4 +1546,23 @@ header .header_actions {
   .body_cont .cont_sec .traces table tr td:nth-child(5) {
     word-break: break-all;
   }
+}
+
+:where(
+  .body_cont button:not([class]),
+  button.more_btn,
+  button.checkbox,
+  button.close_vote
+) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.body_cont .autocomplete-items button {
+  display: block;
+  width: 100%;
+  text-align: left;
 }

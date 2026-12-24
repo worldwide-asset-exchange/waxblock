@@ -31,3 +31,14 @@ test("broadcasts through the legacy endpoint without resubmitting the transactio
     }),
   );
 });
+
+test("rejects malformed transaction payloads before broadcasting", async () => {
+  const rpc = vi.fn();
+  vi.stubGlobal("fetch", rpc);
+  await expect(
+    fetchWalletRpc("https://chain.example/v1/chain/send_transaction2", {
+      body: "{",
+    }),
+  ).rejects.toThrow(SyntaxError);
+  expect(rpc).not.toHaveBeenCalled();
+});

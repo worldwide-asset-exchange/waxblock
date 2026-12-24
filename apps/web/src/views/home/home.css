@@ -271,7 +271,7 @@
   margin: 0;
 }
 
-.body_cont .wax-home .tab_sec ul.tabbbing li a {
+.body_cont .wax-home .tab_sec ul.tabbbing li :is(a, button) {
   padding: 12px 0;
   font-size: 14px;
 }

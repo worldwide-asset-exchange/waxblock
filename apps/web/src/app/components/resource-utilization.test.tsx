@@ -26,13 +26,13 @@ test("exposes near-full RAM independently of idle CPU and NET", () => {
     cpu_limit: { current_used: 0, used: 1000, max: 1000 },
     net_limit: { used: 0, max: 1000 },
   });
-  const meters = [...view.querySelectorAll('[role="meter"]')];
+  const meters = [...view.querySelectorAll("meter")];
   expect(meters.map((m) => m.getAttribute("aria-label"))).toEqual([
     "RAM usage",
     "CPU usage",
     "NET usage",
   ]);
-  expect(meters.map((m) => m.getAttribute("aria-valuenow"))).toEqual([
+  expect(meters.map((m) => m.getAttribute("value"))).toEqual([
     "99.6",
     "0",
     "0",
@@ -62,7 +62,7 @@ test("shows unlimited and unavailable limits separately from a full meter", () =
   expect(view.querySelector('[data-resource="CPU"]')?.textContent).toContain(
     "Unavailable",
   );
-  expect(view.querySelectorAll('[role="meter"]')).toHaveLength(1);
+  expect(view.querySelectorAll("meter")).toHaveLength(1);
   expect(view.querySelector('[data-resource="NET"]')?.textContent).toContain(
     "100%",
   );
@@ -78,7 +78,7 @@ test("tolerates partial resource responses without inventing usage", () => {
     cpu_limit: { max: -1 },
     net_limit: null,
   });
-  expect(view.querySelector('[role="meter"]')).toBeNull();
+  expect(view.querySelector("meter")).toBeNull();
   expect(view.textContent).not.toMatch(/Limiting|%|NaN/);
   expect(view.textContent).toContain("CPUUnlimited");
 });
@@ -86,7 +86,7 @@ test("tolerates partial resource responses without inventing usage", () => {
 test("preserves over-limit usage and bounds the meter", () => {
   const view = render({ cpu_limit: { used: 1500, max: 1000 } });
   const cpu = view.querySelector('[aria-label="CPU usage"]');
-  expect(cpu?.getAttribute("aria-valuenow")).toBe("100");
+  expect(cpu?.getAttribute("value")).toBe("100");
   expect(cpu?.getAttribute("aria-valuetext")).toContain(
     "150% used, 1.5 ms / 1 ms",
   );

@@ -67,7 +67,7 @@ const Transactions = () => {
         >
           {status === "started" ? "Pause" : "Play"}
         </button>
-        &nbsp; <label style={{ color: "#CDCDCD" }}>Live WAX Transactions</label>
+        &nbsp; <span style={{ color: "#CDCDCD" }}>Live WAX Transactions</span>
       </div>
       <table>
         <thead>

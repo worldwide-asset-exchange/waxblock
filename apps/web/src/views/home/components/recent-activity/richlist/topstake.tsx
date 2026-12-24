@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import {
+  TableHead,
+  LoadingRows,
+} from "../../../../../app/components/table-parts";
 import config from "../../../../../app/config";
 import BlockchainApiManager from "../../../../../app/services/blockchainApiManager";
 import { tokenFormat } from "../../../../../app/utilities/format";
@@ -31,36 +34,11 @@ const TopStake = () => {
   return (
     <>
       <table>
-        <thead>
-          <tr>
-            <th>Rank</th>
-            <th>Account</th>
-            <th>CPU WAX</th>
-            <th>NET WAX</th>
-            <th>Total WAX</th>
-          </tr>
-        </thead>
+        <TableHead
+          columns={["Rank", "Account", "CPU WAX", "NET WAX", "Total WAX"]}
+        />
         <tbody>
-          {!topStakeHolders &&
-            [1, 2, 3, 4, 5].map((slot) => (
-              <tr key={slot}>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
+          {!topStakeHolders && <LoadingRows columns={5} />}
           {topStakeHolders &&
             topStakeHolders
               .filter(

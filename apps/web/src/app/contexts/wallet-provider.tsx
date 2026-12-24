@@ -59,6 +59,273 @@ const applyRpcEndpoint = (
 };
 
 const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
+  const {
+    session,
+    setSession,
+    sessionKit,
+    walletLoadFailed,
+    sessionKitRef,
+    restoringSession,
+    setRestoringSession,
+    restorePromiseRef,
+    loginPromiseRef,
+    sessionVersionRef,
+    initSessionKit,
+    refresh,
+    setRefresh,
+  } = useSessionKit();
+  const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
+  const signingRef = useRef(false);
+  const [transactionPending, setTransactionPending] = useState(false);
+  const [transactionAlert, setTransactionAlert] = useState(null);
+  const [multisig, setMultisig] = useState({
+    mode: false,
+    walletTransaction: null,
+  });
+  const [globalQueryParams, setGlobalQueryParams] = useState({});
+  const [networkEndpoints, setNetworkEndpoints] = useState<NetworkEndpoints>(
+    () => {
+      const endpoints = resolveNetworkEndpoints();
+      // Sync config.endpoints on init
+      applyEndpointsToConfig(endpoints);
+      return endpoints;
+    },
+  );
+
+  const loadWalletAccount = useLoadWalletAccount(
+    sessionVersionRef,
+    setWalletAccount,
+  );
+  const activateSession = useCallback(
+    (newSession: Session | null | undefined) => {
+      sessionVersionRef.current++;
+      const activeSession = newSession ?? null;
+      setSession(activeSession);
+      setWalletAccount(emptyWalletAccount);
+
+      if (!activeSession) return;
+
+      applyRpcEndpoint(
+        config.endpoints.default,
+        activeSession,
+        sessionKitRef.current,
+      );
+      loadWalletAccount(activeSession);
+    },
+    [sessionVersionRef, setSession, sessionKitRef, loadWalletAccount],
+  );
+
+  const applyNetworkEndpoints = useCallback(
+    (endpoints: NetworkEndpoints) => {
+      applyEndpointsToConfig(endpoints);
+      setNetworkEndpoints(endpoints);
+      applyRpcEndpoint(endpoints.rpcEndpoint, session, sessionKitRef.current);
+    },
+    [sessionKitRef, session],
+  );
+
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const syncEndpoints = () =>
+      applyNetworkEndpoints(resolveNetworkEndpoints());
+    window.addEventListener(ENDPOINT_CHANGE_EVENT, syncEndpoints);
+    return () =>
+      window.removeEventListener(ENDPOINT_CHANGE_EVENT, syncEndpoints);
+  }, [applyNetworkEndpoints]);
+
+  useEffect(() => {
+    if (config.network_type === "localnet") return;
+    const controller = new AbortController();
+    const checkSelected = () => {
+      if (document.visibilityState === "hidden") return;
+      for (const { key } of endpointSettings) {
+        void ensureHealthyEndpoint(key, controller.signal).catch(() => {});
+      }
+    };
+    checkSelected();
+    const interval = window.setInterval(checkSelected, 60000);
+    window.addEventListener("online", checkSelected);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("online", checkSelected);
+    };
+  }, []);
+
+  const restoreSessionOnMountRef = useRef(restoringSession);
+
+  const restoreSavedSession = useCallback(() => {
+    if (!restoreSessionOnMountRef.current) return restorePromiseRef.current;
+    restoreSessionOnMountRef.current = false;
+
+    const version = sessionVersionRef.current;
+    restorePromiseRef.current = initSessionKit()
+      .then(async (kit) => {
+        const sessions = await kit.getSessions();
+        const saved = sessions.find(
+          (entry) => entry.default && String(entry.chain) === getChainId(),
+        );
+        if (saved && version === sessionVersionRef.current) {
+          return kit.restore(saved);
+        }
+      })
+      .then((restored) => {
+        if (restored && version === sessionVersionRef.current) {
+          activateSession(restored);
+          return restored;
+        }
+      })
+      .catch((error) => console.error("WharfKit restore error:", error))
+      .finally(() => {
+        restorePromiseRef.current = null;
+        setRestoringSession(false);
+      });
+    return restorePromiseRef.current;
+  }, [
+    restorePromiseRef,
+    sessionVersionRef,
+    setRestoringSession,
+    initSessionKit,
+    activateSession,
+  ]);
+
+  useEffect(() => {
+    void restoreSavedSession();
+  }, [restoreSavedSession]);
+
+  const login = useCallback(
+    (autoConnect = false) => {
+      loginPromiseRef.current ??= (async () => {
+        if (await restoreSavedSession()) return;
+
+        const kit = await initSessionKit();
+        const restored = autoConnect ? await kit.restore() : undefined;
+        const activeSession = restored ?? (await kit.login()).session;
+        if (activeSession) activateSession(activeSession);
+      })().finally(() => {
+        loginPromiseRef.current = null;
+      });
+      return loginPromiseRef.current;
+    },
+    [loginPromiseRef, activateSession, initSessionKit, restoreSavedSession],
+  );
+
+  const logout = async () => {
+    // Clear session and localStorage
+    if (session) {
+      try {
+        if (sessionKit) {
+          await sessionKit.logout();
+        }
+      } catch (error) {
+        console.error("Error during logout:", error);
+      }
+    }
+    activateSession(null);
+  };
+
+  const switchUser = async (selected: SerializedSession) => {
+    await restoreSavedSession();
+    const sessionKit = await initSessionKit();
+    const response = await sessionKit.restore(selected);
+    activateSession(response);
+  };
+
+  const removeUser = async (selected: SerializedSession) => {
+    await restoreSavedSession();
+    const sessionKit = await initSessionKit();
+    const current = session;
+    const restored = await sessionKit.restore(selected);
+    await sessionKit.logout(restored);
+    if (
+      current &&
+      `${current.actor.toString()}-${current.permission.toString()}` !==
+        `${restored?.actor.toString()}-${restored?.permission.toString()}`
+    ) {
+      activateSession(undefined);
+      await sessionKit.persistSession(current);
+      activateSession(current);
+    } else {
+      activateSession(undefined);
+    }
+  };
+
+  const showWalletConnectModal = useCallback(async () => {
+    try {
+      await login();
+    } catch (error) {
+      // User cancelled or error occurred - WharfKit handles its own UI
+      console.error("Login cancelled or failed:", error);
+    }
+  }, [login]);
+
+  const connectWallet = useCallback(
+    async (provider: string, autoConnect = false) => {
+      try {
+        await login(autoConnect);
+      } catch (error) {
+        console.error("Connect wallet error:", error);
+      }
+    },
+    [login],
+  );
+
+  const submitTransaction = useWalletTransactions({
+    setTransactionAlert,
+    sessionVersionRef,
+    setRefresh,
+    session,
+    loadWalletAccount,
+    signingRef,
+    multisig,
+    location,
+    setMultisig,
+    navigate,
+    showWalletConnectModal,
+    setTransactionPending,
+  });
+  const { ramPrice, tokenPrice, priceUnavailable, rammarket } =
+    useWalletPrices();
+  const wallet = {
+    sessionKit,
+    restoringSession,
+    walletLoadFailed,
+    refresh: refresh,
+    session: session,
+    walletAccount: walletAccount,
+    login: login,
+    logout: logout,
+    switchUser: switchUser,
+    showWalletConnectModal: showWalletConnectModal,
+    connectWallet: connectWallet,
+    submitTransaction: submitTransaction,
+    transactionPending,
+    transactionAlert,
+    setTransactionAlert: setTransactionAlert,
+    multisig: multisig, //{ mode: false, walletTransaction: null }
+    setMultisig: setMultisig,
+    tokenPrice: priceUnavailable ? null : tokenPrice,
+    globalQueryParams: globalQueryParams,
+    setGlobalQueryParams: setGlobalQueryParams,
+    removeUser: removeUser,
+    rammarket: rammarket,
+    ramPrice: ramPrice,
+    networkEndpoints: networkEndpoints,
+    setNetworkEndpoints: applyNetworkEndpoints,
+  };
+
+  return (
+    <WalletContext value={wallet as WalletContextType}>
+      {children}
+    </WalletContext>
+  );
+};
+
+export { WalletContextProvider };
+
+function useSessionKit() {
   const [refresh, setRefresh] = useState(null);
   const [session, setSession] = useState<Session | null>(null);
 
@@ -132,232 +399,52 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     });
     return sessionKitPromiseRef.current;
   }, []);
-
-  const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
-  const signingRef = useRef(false);
-  const [transactionPending, setTransactionPending] = useState(false);
-  const [transactionAlert, setTransactionAlert] = useState(null);
-  const [multisig, setMultisig] = useState({
-    mode: false,
-    walletTransaction: null,
-  });
-  const [globalQueryParams, setGlobalQueryParams] = useState({});
-  const [networkEndpoints, setNetworkEndpoints] = useState<NetworkEndpoints>(
-    () => {
-      const endpoints = resolveNetworkEndpoints();
-      // Sync config.endpoints on init
-      applyEndpointsToConfig(endpoints);
-      return endpoints;
-    },
-  );
-
-  const loadWalletAccount = useCallback((activeSession: Session) => {
-    if (config.network_type === "localnet" && !config.chain_id) return;
-
-    const actor = activeSession.actor.toString();
-
-    const version = sessionVersionRef.current;
-    const update = (fields: Partial<WalletAccount>) => {
-      if (version !== sessionVersionRef.current) return;
-      setWalletAccount((previous) => ({ ...previous, ...fields }));
-    };
-
-    BlockchainApiManager.getAccount(actor).then(
-      (account) => update({ account }),
-      () => update({ account: null }),
-    );
-    for (const table of ["delband", "userres"] as const) {
-      BlockchainApiManager.getTableRows({
-        code: "eosio",
-        scope: actor,
-        table,
-        limit: -1,
-      }).then(
-        (response: TableRowsResponse) =>
-          update({ [table]: Array.isArray(response?.rows) ? response : null }),
-        () => update({ [table]: null }),
-      );
-    }
-    BlockchainApiManager.getBalances(actor).then(
-      (response) => update({ balances: response?.balances ?? null }),
-      () => update({ balances: null }),
-    );
-    BlockchainApiManager.getAccInfo(actor).then(
-      (accInfo) => update({ accInfo: accInfo ?? null }),
-      () => update({ accInfo: null }),
-    );
-  }, []);
-
-  const activateSession = useCallback(
-    (newSession: Session | null | undefined) => {
-      sessionVersionRef.current++;
-      const activeSession = newSession ?? null;
-      setSession(activeSession);
-      setWalletAccount(emptyWalletAccount);
-
-      if (!activeSession) return;
-
-      applyRpcEndpoint(
-        config.endpoints.default,
-        activeSession,
-        sessionKitRef.current,
-      );
-      loadWalletAccount(activeSession);
-    },
-    [loadWalletAccount],
-  );
-
-  const applyNetworkEndpoints = useCallback(
-    (endpoints: NetworkEndpoints) => {
-      applyEndpointsToConfig(endpoints);
-      setNetworkEndpoints(endpoints);
-      applyRpcEndpoint(endpoints.rpcEndpoint, session, sessionKitRef.current);
-    },
-    [session],
-  );
-
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    const syncEndpoints = () =>
-      applyNetworkEndpoints(resolveNetworkEndpoints());
-    window.addEventListener(ENDPOINT_CHANGE_EVENT, syncEndpoints);
-    return () =>
-      window.removeEventListener(ENDPOINT_CHANGE_EVENT, syncEndpoints);
-  }, [applyNetworkEndpoints]);
-
-  useEffect(() => {
-    if (config.network_type === "localnet") return;
-    const controller = new AbortController();
-    const checkSelected = () => {
-      if (document.visibilityState === "hidden") return;
-      for (const { key } of endpointSettings) {
-        void ensureHealthyEndpoint(key, controller.signal).catch(() => {});
-      }
-    };
-    checkSelected();
-    const interval = window.setInterval(checkSelected, 60000);
-    window.addEventListener("online", checkSelected);
-    return () => {
-      controller.abort();
-      window.clearInterval(interval);
-      window.removeEventListener("online", checkSelected);
-    };
-  }, []);
-
-  const restoreSessionOnMountRef = useRef(restoringSession);
-
-  const restoreSavedSession = useCallback(() => {
-    if (!restoreSessionOnMountRef.current) return restorePromiseRef.current;
-    restoreSessionOnMountRef.current = false;
-
-    const version = sessionVersionRef.current;
-    restorePromiseRef.current = initSessionKit()
-      .then(async (kit) => {
-        const sessions = await kit.getSessions();
-        const saved = sessions.find(
-          (entry) => entry.default && String(entry.chain) === getChainId(),
-        );
-        if (saved && version === sessionVersionRef.current) {
-          return kit.restore(saved);
-        }
-      })
-      .then((restored) => {
-        if (restored && version === sessionVersionRef.current) {
-          activateSession(restored);
-          return restored;
-        }
-      })
-      .catch((error) => console.error("WharfKit restore error:", error))
-      .finally(() => {
-        restorePromiseRef.current = null;
-        setRestoringSession(false);
-      });
-    return restorePromiseRef.current;
-  }, [initSessionKit, activateSession]);
-
-  useEffect(() => {
-    void restoreSavedSession();
-  }, [restoreSavedSession]);
-
-  const login = useCallback(
-    (autoConnect = false) => {
-      loginPromiseRef.current ??= (async () => {
-        if (await restoreSavedSession()) return;
-
-        const kit = await initSessionKit();
-        const restored = autoConnect ? await kit.restore() : undefined;
-        const activeSession = restored ?? (await kit.login()).session;
-        if (activeSession) activateSession(activeSession);
-      })().finally(() => {
-        loginPromiseRef.current = null;
-      });
-      return loginPromiseRef.current;
-    },
-    [activateSession, initSessionKit, restoreSavedSession],
-  );
-
-  const logout = async () => {
-    // Clear session and localStorage
-    if (session) {
-      try {
-        if (sessionKit) {
-          await sessionKit.logout();
-        }
-      } catch (error) {
-        console.error("Error during logout:", error);
-      }
-    }
-    activateSession(null);
+  return {
+    session,
+    setSession,
+    sessionKit,
+    walletLoadFailed,
+    sessionKitRef,
+    restoringSession,
+    setRestoringSession,
+    restorePromiseRef,
+    loginPromiseRef,
+    sessionVersionRef,
+    initSessionKit,
+    refresh,
+    setRefresh,
   };
+}
 
-  const switchUser = async (selected: SerializedSession) => {
-    await restoreSavedSession();
-    const sessionKit = await initSessionKit();
-    const response = await sessionKit.restore(selected);
-    activateSession(response);
-  };
-
-  const removeUser = async (selected: SerializedSession) => {
-    await restoreSavedSession();
-    const sessionKit = await initSessionKit();
-    const current = session;
-    const restored = await sessionKit.restore(selected);
-    await sessionKit.logout(restored);
-    if (
-      current &&
-      `${current.actor.toString()}-${current.permission.toString()}` !==
-        `${restored?.actor.toString()}-${restored?.permission.toString()}`
-    ) {
-      activateSession(undefined);
-      await sessionKit.persistSession(current);
-      activateSession(current);
-    } else {
-      activateSession(undefined);
-    }
-  };
-
-  const showWalletConnectModal = useCallback(async () => {
-    try {
-      await login();
-    } catch (error) {
-      // User cancelled or error occurred - WharfKit handles its own UI
-      console.error("Login cancelled or failed:", error);
-    }
-  }, [login]);
-
-  const connectWallet = useCallback(
-    async (provider: string, autoConnect = false) => {
-      try {
-        await login(autoConnect);
-      } catch (error) {
-        console.error("Connect wallet error:", error);
-      }
-    },
-    [login],
-  );
-
+function useWalletTransactions({
+  setTransactionAlert,
+  sessionVersionRef,
+  setRefresh,
+  session,
+  loadWalletAccount,
+  signingRef,
+  multisig,
+  location,
+  setMultisig,
+  navigate,
+  showWalletConnectModal,
+  setTransactionPending,
+}: Pick<
+  WalletContextType,
+  | "session"
+  | "setTransactionAlert"
+  | "multisig"
+  | "setMultisig"
+  | "showWalletConnectModal"
+> & {
+  sessionVersionRef: React.RefObject<number>;
+  signingRef: React.RefObject<boolean>;
+  setRefresh: (time: string) => void;
+  setTransactionPending: (pending: boolean) => void;
+  location: ReturnType<typeof useLocation>;
+  navigate: ReturnType<typeof useNavigate>;
+  loadWalletAccount: (session: Session) => void;
+}) {
   const transactionSuccess = useCallback(
     (tx, walletTransaction, version: number) => {
       setTransactionAlert({
@@ -374,30 +461,39 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         }
       }, 1000);
     },
-    [loadWalletAccount, session],
+    [
+      setTransactionAlert,
+      sessionVersionRef,
+      setRefresh,
+      loadWalletAccount,
+      session,
+    ],
   );
 
-  const transactionError = useCallback((error, walletTransaction) => {
-    if (typeof error === "string") {
-      try {
-        error = JSON.parse(error);
-      } catch {
-        // Some wallets return plain text.
+  const transactionError = useCallback(
+    (error, walletTransaction) => {
+      if (typeof error === "string") {
+        try {
+          error = JSON.parse(error);
+        } catch {
+          // Some wallets return plain text.
+        }
       }
-    }
-    const detail =
-      error?.details?.[0]?.message ??
-      error?.error?.details?.[0]?.message ??
-      error?.message ??
-      (typeof error === "string" ? error : "");
-    setTransactionAlert({
-      type: "error",
-      message: detail
-        ? String(detail)
-        : "The transaction failed. Check your wallet before trying again.",
-      walletTransaction: walletTransaction,
-    });
-  }, []);
+      const detail =
+        error?.details?.[0]?.message ??
+        error?.error?.details?.[0]?.message ??
+        error?.message ??
+        (typeof error === "string" ? error : "");
+      setTransactionAlert({
+        type: "error",
+        message: detail
+          ? String(detail)
+          : "The transaction failed. Check your wallet before trying again.",
+        walletTransaction: walletTransaction,
+      });
+    },
+    [setTransactionAlert],
+  );
 
   const submitTransaction = useCallback(
     async (walletTransaction) => {
@@ -481,6 +577,11 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       }
     },
     [
+      signingRef,
+      setMultisig,
+      sessionVersionRef,
+      setTransactionPending,
+      setTransactionAlert,
       location,
       multisig,
       navigate,
@@ -490,7 +591,10 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       transactionSuccess,
     ],
   );
+  return submitTransaction;
+}
 
+function useWalletPrices() {
   const { data: tokenPrice = null, isError: priceUnavailable } = useQuery({
     queryKey: [`token_price`],
     queryFn: async () => {
@@ -525,40 +629,54 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     ? parseFloat(ramRow.quote?.balance ?? "0") /
       parseFloat(ramRow.base?.balance ?? "1")
     : 0;
+  return { ramPrice, tokenPrice, priceUnavailable, rammarket };
+}
 
-  const wallet = {
-    sessionKit,
-    restoringSession,
-    walletLoadFailed,
-    refresh: refresh,
-    session: session,
-    walletAccount: walletAccount,
-    login: login,
-    logout: logout,
-    switchUser: switchUser,
-    showWalletConnectModal: showWalletConnectModal,
-    connectWallet: connectWallet,
-    submitTransaction: submitTransaction,
-    transactionPending,
-    transactionAlert,
-    setTransactionAlert: setTransactionAlert,
-    multisig: multisig, //{ mode: false, walletTransaction: null }
-    setMultisig: setMultisig,
-    tokenPrice: priceUnavailable ? null : tokenPrice,
-    globalQueryParams: globalQueryParams,
-    setGlobalQueryParams: setGlobalQueryParams,
-    removeUser: removeUser,
-    rammarket: rammarket,
-    ramPrice: ramPrice,
-    networkEndpoints: networkEndpoints,
-    setNetworkEndpoints: applyNetworkEndpoints,
-  };
+function useLoadWalletAccount(
+  sessionVersionRef: React.RefObject<number>,
+  setWalletAccount: React.Dispatch<React.SetStateAction<WalletAccount>>,
+) {
+  const loadWalletAccount = useCallback(
+    (activeSession: Session) => {
+      if (config.network_type === "localnet" && !config.chain_id) return;
 
-  return (
-    <WalletContext value={wallet as WalletContextType}>
-      {children}
-    </WalletContext>
+      const actor = activeSession.actor.toString();
+
+      const version = sessionVersionRef.current;
+      const update = (fields: Partial<WalletAccount>) => {
+        if (version !== sessionVersionRef.current) return;
+        setWalletAccount((previous) => ({ ...previous, ...fields }));
+      };
+
+      BlockchainApiManager.getAccount(actor).then(
+        (account) => update({ account }),
+        () => update({ account: null }),
+      );
+      for (const table of ["delband", "userres"] as const) {
+        BlockchainApiManager.getTableRows({
+          code: "eosio",
+          scope: actor,
+          table,
+          limit: -1,
+        }).then(
+          (response: TableRowsResponse) =>
+            update({
+              [table]: Array.isArray(response?.rows) ? response : null,
+            }),
+          () => update({ [table]: null }),
+        );
+      }
+      BlockchainApiManager.getBalances(actor).then(
+        (response) => update({ balances: response?.balances ?? null }),
+        () => update({ balances: null }),
+      );
+      BlockchainApiManager.getAccInfo(actor).then(
+        (accInfo) => update({ accInfo: accInfo ?? null }),
+        () => update({ accInfo: null }),
+      );
+    },
+    [sessionVersionRef, setWalletAccount],
   );
-};
 
-export { WalletContextProvider };
+  return loadWalletAccount;
+}

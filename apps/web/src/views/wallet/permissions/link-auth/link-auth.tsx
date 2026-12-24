@@ -69,6 +69,7 @@ function ContractRow({
       <div className="field_col">
         <label htmlFor={id + "-action"}>Contract action</label>
         <select
+          aria-label="Contract action"
           className="cars"
           id={id + "-action"}
           required

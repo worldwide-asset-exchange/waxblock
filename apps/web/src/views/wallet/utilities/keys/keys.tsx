@@ -119,7 +119,7 @@ const Keys = () => {
         <div className="field_row1">
           <input
             type="button"
-            defaultValue="Generate New Keys"
+            value="Generate New Keys"
             onClick={() => generateNewKeys()}
           />
         </div>

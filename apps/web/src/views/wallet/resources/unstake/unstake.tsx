@@ -5,6 +5,7 @@ import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
+import WalletSuggestion from "../../components/wallet-suggestion";
 import {
   useWalletForm,
   accountError,
@@ -67,7 +68,13 @@ const Unstake = () => {
         noValidate
         onSubmit={onSubmit}
       >
-        <div className="field_row1 autocomplete">
+        <div
+          className="field_row1 autocomplete"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              setShowAutocompleteItems(false);
+          }}
+        >
           <WalletInput
             {...field("receiver")}
             label="Account to unstake from"
@@ -81,7 +88,6 @@ const Unstake = () => {
             }
             onBlur={() => {
               field("receiver").onBlur();
-              setShowAutocompleteItems(false);
             }}
             onFocus={() => {
               setShowAutocompleteItems(true);
@@ -93,10 +99,9 @@ const Unstake = () => {
               style={{ maxHeight: "282px", overflowY: "scroll" }}
             >
               {delband?.rows?.map((row) => (
-                <div
+                <WalletSuggestion
                   key={String(row.to)}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
+                  onClick={() => {
                     setFormData({
                       ...formData,
                       receiver: String(row.to),
@@ -111,7 +116,7 @@ const Unstake = () => {
                   }}
                 >
                   {`${row.to} (CPU: ${row.cpu_weight} , NET: ${row.net_weight})`}
-                </div>
+                </WalletSuggestion>
               ))}
             </div>
           ) : null}

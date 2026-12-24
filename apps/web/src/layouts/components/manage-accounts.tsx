@@ -131,66 +131,13 @@ const ManageAccounts = () => {
           className="user_detail"
           style={{ display: menuOpen ? "block" : undefined }}
         >
-          {session ? (
-            <>
-              <div className="user_row">
-                <figure>
-                  <Jdenticon size="100" value={session?.actor.toString()} />
-
-                  {/* <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width={100}
-                    height={100}
-                    viewBox="0 0 100 100"
-                    preserveAspectRatio="xMidYMid meet"
-                  >
-                    <path
-                      fill="#acdce3"
-                      d="M32.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M53.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M53.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M32.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M11.5 39.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 39.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 60.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M11.5 60.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0"
-                    />
-                    <path
-                      fill="#59bac7"
-                      d="M11.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M11.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M29 29L50 29L50 50L29 50ZM36 48L48 48L48 36L36 36ZM71 29L71 50L50 50L50 29ZM52 36L52 48L64 48L64 36ZM71 71L50 71L50 50L71 50ZM64 52L52 52L52 64L64 64ZM29 71L29 50L50 50L50 71ZM48 64L48 52L36 52L36 64Z"
-                    />
-                  </svg> */}
-                </figure>
-                <div className="user_desc">
-                  <h3>{session?.actor.toString()}</h3>
-                  <span className="acc_state">
-                    {session?.permission.toString()}
-                    <span className="acc_state_icon">
-                      <img
-                        src={walletIcon}
-                        alt={session?.walletPlugin?.metadata?.name || ""}
-                      />
-                    </span>
-                  </span>
-                  <Link
-                    to={`/account/${session?.actor.toString()}`}
-                    className="acc_btn"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    View Account
-                  </Link>
-                </div>
-              </div>
-              <div className="multisig_row">
-                <span className="text">Multisig Mode</span>
-                <Switch
-                  className={`slide_btn ${multisig.mode ? "active" : ""}`}
-                  checked={multisig.mode}
-                  aria-label="Multisig Mode"
-                  onCheckedChange={() => {
-                    setMultisig((multisig) => ({
-                      ...multisig,
-                      mode: multisig.mode ? false : true,
-                      walletTransaction: null,
-                    }));
-                  }}
-                />
-              </div>
-            </>
-          ) : null}
+          <CurrentSession
+            session={session}
+            walletIcon={walletIcon}
+            setMenuOpen={setMenuOpen}
+            multisig={multisig}
+            setMultisig={setMultisig}
+          />
           <div className="acc_row">
             <span className="text">Accounts ({sessions.length})</span>
             <button
@@ -233,94 +180,16 @@ const ManageAccounts = () => {
               onChange={(e) => setSearchUser(e.target.value)}
             />
           </div>
-          <div className="login_acc_row">
-            <ul>
-              {sessions
-                .filter(
-                  (session) => session.chain.toString() === config.chain_id,
-                )
-                .sort((a, b) =>
-                  a.actor.toString().localeCompare(b.actor.toString()),
-                )
-                .filter((session) =>
-                  session.actor.toString().includes(searchUser),
-                )
-                .map((session: SerializedSession) => {
-                  const walletPlugin = sessionKit?.walletPlugins.find(
-                    (plugin) => plugin.id === session.walletPlugin.id,
-                  );
-
-                  const walletIcon =
-                    walletPlugin?.metadata.logo?.light ||
-                    walletPlugin?.metadata.logo?.dark ||
-                    null;
-
-                  return (
-                    <li
-                      key={`${session.walletPlugin.id}:${session.actor}@${session.permission}`}
-                    >
-                      <h3>
-                        <span className="acc_icon">
-                          <img
-                            src={walletIcon}
-                            alt={walletPlugin?.metadata?.name || ""}
-                          />
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            wallet.switchUser(session);
-                          }}
-                          title={`Switch to the account ${session.actor.toString()}`}
-                        >
-                          {session.actor.toString()} (
-                          {session.permission.toString()})
-                        </button>
-                      </h3>
-                      <div className="acc_actions">
-                        <Link
-                          to={`/account/${session.actor.toString()}`}
-                          onClick={() => setMenuOpen(false)}
-                          aria-label={`Open account page for ${session.actor.toString()}`}
-                          title={`Open account page for ${session.actor.toString()}`}
-                        >
-                          <span className="action_icon">
-                            <Icon name="right" />
-                          </span>
-                        </Link>
-                        <button
-                          type="button"
-                          className="action_icon"
-                          onClick={async () => {
-                            await removeUser(session);
-                            setSessions((prevSessions) =>
-                              prevSessions.filter(
-                                (savedSession) =>
-                                  !(
-                                    savedSession.actor.toString() ===
-                                      session.actor.toString() &&
-                                    savedSession.permission.toString() ===
-                                      session.permission.toString() &&
-                                    savedSession.walletPlugin.id ===
-                                      session.walletPlugin.id &&
-                                    savedSession.chain.toString() ===
-                                      session.chain.toString()
-                                  ),
-                              ),
-                            );
-                            loadSessions();
-                          }}
-                          aria-label={`Remove ${session.actor.toString()} (${session.permission.toString()}) from this list`}
-                          title={`Remove account ${session.actor.toString()} from this list`}
-                        >
-                          <Icon name="trash" />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-            </ul>
-          </div>
+          <SavedSessions
+            sessions={sessions}
+            searchUser={searchUser}
+            sessionKit={sessionKit}
+            wallet={wallet}
+            setMenuOpen={setMenuOpen}
+            removeUser={removeUser}
+            setSessions={setSessions}
+            loadSessions={loadSessions}
+          />
           <div className="profile_btn_row">
             <button
               type="button"
@@ -352,3 +221,171 @@ const ManageAccounts = () => {
 };
 
 export default ManageAccounts;
+
+function CurrentSession({
+  session,
+  walletIcon,
+  setMenuOpen,
+  multisig,
+  setMultisig,
+}) {
+  return (
+    <>
+      {session ? (
+        <>
+          <div className="user_row">
+            <figure>
+              <Jdenticon size="100" value={session?.actor.toString()} />
+
+              {/* <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width={100}
+                    height={100}
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="xMidYMid meet"
+                  >
+                    <path
+                      fill="#acdce3"
+                      d="M32.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M53.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M53.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M32.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M11.5 39.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 39.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 60.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M11.5 60.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0"
+                    />
+                    <path
+                      fill="#59bac7"
+                      d="M11.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 18.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M74.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M11.5 81.5a7,7 0 1,1 14,0a7,7 0 1,1 -14,0M29 29L50 29L50 50L29 50ZM36 48L48 48L48 36L36 36ZM71 29L71 50L50 50L50 29ZM52 36L52 48L64 48L64 36ZM71 71L50 71L50 50L71 50ZM64 52L52 52L52 64L64 64ZM29 71L29 50L50 50L50 71ZM48 64L48 52L36 52L36 64Z"
+                    />
+                  </svg> */}
+            </figure>
+            <div className="user_desc">
+              <h3>{session?.actor.toString()}</h3>
+              <span className="acc_state">
+                {session?.permission.toString()}
+                <span className="acc_state_icon">
+                  <img
+                    src={walletIcon}
+                    alt={session?.walletPlugin?.metadata?.name || ""}
+                  />
+                </span>
+              </span>
+              <Link
+                to={`/account/${session?.actor.toString()}`}
+                className="acc_btn"
+                onClick={() => setMenuOpen(false)}
+              >
+                View Account
+              </Link>
+            </div>
+          </div>
+          <div className="multisig_row">
+            <span className="text">Multisig Mode</span>
+            <Switch
+              className={`slide_btn ${multisig.mode ? "active" : ""}`}
+              checked={multisig.mode}
+              aria-label="Multisig Mode"
+              onCheckedChange={() => {
+                setMultisig((multisig) => ({
+                  ...multisig,
+                  mode: multisig.mode ? false : true,
+                  walletTransaction: null,
+                }));
+              }}
+            />
+          </div>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function SavedSessions({
+  sessions,
+  searchUser,
+  sessionKit,
+  wallet,
+  setMenuOpen,
+  removeUser,
+  setSessions,
+  loadSessions,
+}) {
+  return (
+    <div className="login_acc_row">
+      <ul>
+        {sessions
+          .filter((session) => session.chain.toString() === config.chain_id)
+          .sort((a, b) => a.actor.toString().localeCompare(b.actor.toString()))
+          .filter((session) => session.actor.toString().includes(searchUser))
+          .map((session: SerializedSession) => {
+            const walletPlugin = sessionKit?.walletPlugins.find(
+              (plugin) => plugin.id === session.walletPlugin.id,
+            );
+
+            const walletIcon =
+              walletPlugin?.metadata.logo?.light ||
+              walletPlugin?.metadata.logo?.dark ||
+              null;
+
+            return (
+              <li
+                key={`${session.walletPlugin.id}:${session.actor}@${session.permission}`}
+              >
+                <h3>
+                  <span className="acc_icon">
+                    <img
+                      src={walletIcon}
+                      alt={walletPlugin?.metadata?.name || ""}
+                    />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      wallet.switchUser(session);
+                    }}
+                    title={`Switch to the account ${session.actor.toString()}`}
+                  >
+                    {session.actor.toString()} ({session.permission.toString()})
+                  </button>
+                </h3>
+                <div className="acc_actions">
+                  <Link
+                    to={`/account/${session.actor.toString()}`}
+                    onClick={() => setMenuOpen(false)}
+                    aria-label={`Open account page for ${session.actor.toString()}`}
+                    title={`Open account page for ${session.actor.toString()}`}
+                  >
+                    <span className="action_icon">
+                      <Icon name="right" />
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    className="action_icon"
+                    onClick={async () => {
+                      await removeUser(session);
+                      setSessions((prevSessions) =>
+                        prevSessions.filter(
+                          (savedSession) =>
+                            !(
+                              savedSession.actor.toString() ===
+                                session.actor.toString() &&
+                              savedSession.permission.toString() ===
+                                session.permission.toString() &&
+                              savedSession.walletPlugin.id ===
+                                session.walletPlugin.id &&
+                              savedSession.chain.toString() ===
+                                session.chain.toString()
+                            ),
+                        ),
+                      );
+                      loadSessions();
+                    }}
+                    aria-label={`Remove ${session.actor.toString()} (${session.permission.toString()}) from this list`}
+                    title={`Remove account ${session.actor.toString()} from this list`}
+                  >
+                    <Icon name="trash" />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+      </ul>
+    </div>
+  );
+}

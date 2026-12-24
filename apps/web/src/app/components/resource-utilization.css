@@ -75,3 +75,10 @@
 .resource-meters a:focus-visible {
   text-decoration: underline;
 }
+
+.resource-track meter {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}

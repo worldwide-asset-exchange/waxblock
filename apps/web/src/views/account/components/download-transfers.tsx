@@ -38,10 +38,11 @@ const DownloadTransfersContent = ({ account_name }) => {
         type: "text/csv;charset=utf-8",
       });
       const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(blob);
+      link.href = url;
       link.download = account_name + "_transfers.csv";
       link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       setDownloader((downloader) => ({ ...downloader, isSuccess: true }));
     } catch {
       setDownloader((downloader) => ({ ...downloader, isError: true }));

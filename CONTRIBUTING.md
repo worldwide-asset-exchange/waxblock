@@ -7,10 +7,10 @@
 
    ```sh
    npm ci
-   npm run lint
-   npm run build
-   npm test
+   npm run verify
    ```
+
+   Verification and CI fail on any React Doctor warning or error. Run `npm run lint:react` to check the frontend alone.
 
 4. Describe what changed and why, and how you tested it. Screenshots help for UI changes.
 

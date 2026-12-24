@@ -26,40 +26,17 @@ type ActivityChartProps = {
 };
 
 function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
-  const contracts = "series" in feed;
-  const unit = contracts ? "actions/s" : "TPS";
-  const series = contracts
-    ? feed.series.filter(({ name }) => !hidden.has(name))
-    : [
-        {
-          name: "Network",
-          color: "#a494ff",
-          symbol: "circle" as const,
-          points: feed.points,
-        },
-      ];
-  const active = series.find(({ name }) => name === highlighted);
-  const featured = active ?? series[0];
-  const data = series.flatMap(({ name, color, symbol, points }) =>
-    points.map(([time, value], i) => ({
-      time,
-      value,
-      name,
-      color,
-      symbol,
-      stroke:
-        active && active.name !== name
-          ? `color-mix(in srgb, ${color} 28%, transparent)`
-          : color,
-      // Mark the end of each run, including observations surrounded by gaps.
-      marker: !contracts || points[i + 1]?.[1] == null,
-    })),
-  );
-  const channels = { x: "time", y: "value", z: "name", key: "time" } as const;
-  const times = series[0].points.map(([time]) => time);
-  const tickInterval = contracts && times.length > 35 ? 10_000 : 5_000;
-  const axis = contracts ? { line: false, tickLabels: { fontSize: 12 } } : {};
-  const max = Math.max(1, ...data.map(({ value }) => value ?? 0));
+  const {
+    contracts,
+    unit,
+    featured,
+    data,
+    channels,
+    times,
+    tickInterval,
+    axis,
+    max,
+  } = chartSeries({ feed, hidden, highlighted });
   const definition = defineChart({
     marks: [
       // Shade only the featured contract. Keep nulls to break the path.
@@ -167,3 +144,51 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
 }
 
 export default memo(ActivityChart);
+
+function chartSeries({ feed, hidden, highlighted }: ActivityChartProps) {
+  const contracts = "series" in feed;
+  const unit = contracts ? "actions/s" : "TPS";
+  const series = contracts
+    ? feed.series.filter(({ name }) => !hidden.has(name))
+    : [
+        {
+          name: "Network",
+          color: "#a494ff",
+          symbol: "circle" as const,
+          points: feed.points,
+        },
+      ];
+  const active = series.find(({ name }) => name === highlighted);
+  const featured = active ?? series[0];
+  const data = series.flatMap(({ name, color, symbol, points }) =>
+    points.map(([time, value], i) => ({
+      time,
+      value,
+      name,
+      color,
+      symbol,
+      stroke:
+        active && active.name !== name
+          ? `color-mix(in srgb, ${color} 28%, transparent)`
+          : color,
+      // Mark the end of each run, including observations surrounded by gaps.
+      marker: !contracts || points[i + 1]?.[1] == null,
+    })),
+  );
+  const channels = { x: "time", y: "value", z: "name", key: "time" } as const;
+  const times = series[0].points.map(([time]) => time);
+  const tickInterval = contracts && times.length > 35 ? 10_000 : 5_000;
+  const axis = contracts ? { line: false, tickLabels: { fontSize: 12 } } : {};
+  const max = Math.max(1, ...data.map(({ value }) => value ?? 0));
+  return {
+    contracts,
+    unit,
+    featured,
+    data,
+    channels,
+    times,
+    tickInterval,
+    axis,
+    max,
+  };
+}

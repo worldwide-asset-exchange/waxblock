@@ -203,178 +203,28 @@ const GbmRewards = () => {
             </p>
           ) : (
             <>
-              {genesis &&
-                genesis.rows.length > 0 &&
-                isBefore(
-                  toDate(genesis.rows[0].last_claim_time),
-                  new Date(1656633600 * 1000),
-                ) && (
-                  <>
-                    <p>
-                      <strong>Last Genesis Claim:</strong>&nbsp;
-                      {formatTimestamp(
-                        genesis.rows[0].last_claim_time,
-                        "MMM dd yyyy, HH:mm:ss",
-                      )}
-                    </p>
-                    <p>
-                      <strong>Next Genesis Claim:</strong>&nbsp;
-                      {nextGenesisClaimDate ? (
-                        <Countdown
-                          date={nextGenesisClaimDate}
-                          renderer={({
-                            hours,
-                            minutes,
-                            seconds,
-                            completed,
-                          }) => {
-                            if (completed) {
-                              // Render a completed state
-                              return "Now";
-                            } else {
-                              calculateNextGenesisRewards();
-
-                              // Render a countdown
-                              return (
-                                <span>
-                                  {hours} Hours {minutes} Minutes {seconds}{" "}
-                                  Seconds
-                                </span>
-                              );
-                            }
-                          }}
-                        />
-                      ) : (
-                        "Now"
-                      )}
-                    </p>
-                    <p>
-                      <strong>Next Genesis Rewards:</strong>&nbsp;
-                      {tokenFormat(
-                        nextGenesisRewards > 0 ? nextGenesisRewards : 0,
-                        config.token_precision,
-                      )}{" "}
-                      WAX
-                    </p>
-
-                    <br />
-                  </>
-                )}
-              {voters && voters.rows.length ? (
-                <>
-                  <p>
-                    <strong>Last Voter Claim:</strong>&nbsp;
-                    {formatTimestamp(
-                      voters &&
-                        voters.rows[0] &&
-                        voters.rows[0].last_claim_time,
-                      "MMM dd yyyy, HH:mm:ss",
-                    )}
-                  </p>
-                  <p>
-                    <strong>Next Voter Claim:</strong>&nbsp;
-                    {nextVotersClaimDate ? (
-                      <Countdown
-                        date={nextVotersClaimDate}
-                        renderer={({ hours, minutes, seconds, completed }) => {
-                          if (completed) {
-                            // Render a completed state
-                            return "Now";
-                          } else {
-                            // Render a countdown
-                            return (
-                              <span>
-                                {hours} Hours {minutes} Minutes {seconds}{" "}
-                                Seconds
-                              </span>
-                            );
-                          }
-                        }}
-                      />
-                    ) : (
-                      "Now"
-                    )}
-                  </p>
-                  <p>
-                    <strong>Next Voter Rewards:</strong>&nbsp;{" "}
-                    {nextVotersRewards === null
-                      ? "Unavailable"
-                      : `${tokenFormat(Math.max(0, nextVotersRewards))} WAX`}
-                  </p>
-                </>
-              ) : (
-                <p>Not voting for BPs or a proxy.</p>
-              )}
+              <GenesisRewards
+                genesis={genesis}
+                toDate={toDate}
+                nextGenesisClaimDate={nextGenesisClaimDate}
+                calculateNextGenesisRewards={calculateNextGenesisRewards}
+                nextGenesisRewards={nextGenesisRewards}
+              />
+              <VoterRewards
+                voters={voters}
+                nextVotersClaimDate={nextVotersClaimDate}
+                nextVotersRewards={nextVotersRewards}
+              />
 
               <br />
-              <div className="field_row1">
-                {genesis &&
-                genesis.rows.length > 0 &&
-                isBefore(
-                  toDate(genesis.rows[0].last_claim_time),
-                  new Date(1656633600 * 1000),
-                ) ? (
-                  <>
-                    <input
-                      type="button"
-                      value="Claim Genesis"
-                      style={{
-                        background: !nextGenesisClaimDate
-                          ? "#7D70F6"
-                          : "#404047",
-                      }}
-                      onClick={() => {
-                        if (nextGenesisClaimDate) return;
-                        claim("genesis");
-                      }}
-                    />
-                    &nbsp;
-                  </>
-                ) : null}
-                {voters && voters.rows.length ? (
-                  <>
-                    <input
-                      type="button"
-                      value="Claim Vote"
-                      style={{
-                        background: !nextVotersClaimDate
-                          ? "#7D70F6"
-                          : "#404047",
-                      }}
-                      onClick={() => {
-                        if (nextVotersClaimDate) return;
-                        claim("voter");
-                      }}
-                    />
-                    &nbsp;
-                  </>
-                ) : null}
-                {genesis &&
-                genesis.rows.length > 0 &&
-                isBefore(
-                  toDate(genesis.rows[0].last_claim_time),
-                  new Date(1656633600 * 1000),
-                ) &&
-                voters &&
-                voters.rows.length ? (
-                  <>
-                    <input
-                      type="button"
-                      value="Claim Both"
-                      style={{
-                        background:
-                          !nextGenesisClaimDate && !nextVotersClaimDate
-                            ? "#7D70F6"
-                            : "#404047",
-                      }}
-                      onClick={() => {
-                        if (nextGenesisClaimDate && nextVotersClaimDate) return;
-                        claim("both");
-                      }}
-                    />
-                  </>
-                ) : null}
-              </div>
+              <ClaimButtons
+                genesis={genesis}
+                toDate={toDate}
+                nextGenesisClaimDate={nextGenesisClaimDate}
+                claim={claim}
+                voters={voters}
+                nextVotersClaimDate={nextVotersClaimDate}
+              />
             </>
           )}
         </form>
@@ -384,3 +234,192 @@ const GbmRewards = () => {
 };
 
 export default GbmRewards;
+
+function GenesisRewards({
+  genesis,
+  toDate,
+  nextGenesisClaimDate,
+  calculateNextGenesisRewards,
+  nextGenesisRewards,
+}) {
+  return (
+    <>
+      {genesis &&
+        genesis.rows.length > 0 &&
+        isBefore(
+          toDate(genesis.rows[0].last_claim_time),
+          new Date(1656633600 * 1000),
+        ) && (
+          <>
+            <p>
+              <strong>Last Genesis Claim:</strong>&nbsp;
+              {formatTimestamp(
+                genesis.rows[0].last_claim_time,
+                "MMM dd yyyy, HH:mm:ss",
+              )}
+            </p>
+            <p>
+              <strong>Next Genesis Claim:</strong>&nbsp;
+              {nextGenesisClaimDate ? (
+                <Countdown
+                  date={nextGenesisClaimDate}
+                  renderer={({ hours, minutes, seconds, completed }) => {
+                    if (completed) {
+                      // Render a completed state
+                      return "Now";
+                    } else {
+                      calculateNextGenesisRewards();
+
+                      // Render a countdown
+                      return (
+                        <span>
+                          {hours} Hours {minutes} Minutes {seconds} Seconds
+                        </span>
+                      );
+                    }
+                  }}
+                />
+              ) : (
+                "Now"
+              )}
+            </p>
+            <p>
+              <strong>Next Genesis Rewards:</strong>&nbsp;
+              {tokenFormat(
+                nextGenesisRewards > 0 ? nextGenesisRewards : 0,
+                config.token_precision,
+              )}{" "}
+              WAX
+            </p>
+
+            <br />
+          </>
+        )}
+    </>
+  );
+}
+
+function VoterRewards({ voters, nextVotersClaimDate, nextVotersRewards }) {
+  return (
+    <>
+      {voters && voters.rows.length ? (
+        <>
+          <p>
+            <strong>Last Voter Claim:</strong>&nbsp;
+            {formatTimestamp(
+              voters && voters.rows[0] && voters.rows[0].last_claim_time,
+              "MMM dd yyyy, HH:mm:ss",
+            )}
+          </p>
+          <p>
+            <strong>Next Voter Claim:</strong>&nbsp;
+            {nextVotersClaimDate ? (
+              <Countdown
+                date={nextVotersClaimDate}
+                renderer={({ hours, minutes, seconds, completed }) => {
+                  if (completed) {
+                    // Render a completed state
+                    return "Now";
+                  } else {
+                    // Render a countdown
+                    return (
+                      <span>
+                        {hours} Hours {minutes} Minutes {seconds} Seconds
+                      </span>
+                    );
+                  }
+                }}
+              />
+            ) : (
+              "Now"
+            )}
+          </p>
+          <p>
+            <strong>Next Voter Rewards:</strong>&nbsp;{" "}
+            {nextVotersRewards === null
+              ? "Unavailable"
+              : `${tokenFormat(Math.max(0, nextVotersRewards))} WAX`}
+          </p>
+        </>
+      ) : (
+        <p>Not voting for BPs or a proxy.</p>
+      )}
+    </>
+  );
+}
+
+function ClaimButtons({
+  genesis,
+  toDate,
+  nextGenesisClaimDate,
+  claim,
+  voters,
+  nextVotersClaimDate,
+}) {
+  return (
+    <div className="field_row1">
+      {genesis &&
+      genesis.rows.length > 0 &&
+      isBefore(
+        toDate(genesis.rows[0].last_claim_time),
+        new Date(1656633600 * 1000),
+      ) ? (
+        <>
+          <input
+            type="button"
+            value="Claim Genesis"
+            style={{
+              background: !nextGenesisClaimDate ? "#7D70F6" : "#404047",
+            }}
+            onClick={() => {
+              if (nextGenesisClaimDate) return;
+              claim("genesis");
+            }}
+          />
+          &nbsp;
+        </>
+      ) : null}
+      {voters && voters.rows.length ? (
+        <>
+          <input
+            type="button"
+            value="Claim Vote"
+            style={{
+              background: !nextVotersClaimDate ? "#7D70F6" : "#404047",
+            }}
+            onClick={() => {
+              if (nextVotersClaimDate) return;
+              claim("voter");
+            }}
+          />
+          &nbsp;
+        </>
+      ) : null}
+      {genesis &&
+      genesis.rows.length > 0 &&
+      isBefore(
+        toDate(genesis.rows[0].last_claim_time),
+        new Date(1656633600 * 1000),
+      ) &&
+      voters &&
+      voters.rows.length ? (
+        <>
+          <input
+            type="button"
+            value="Claim Both"
+            style={{
+              background:
+                !nextGenesisClaimDate && !nextVotersClaimDate
+                  ? "#7D70F6"
+                  : "#404047",
+            }}
+            onClick={() => {
+              if (nextGenesisClaimDate && nextVotersClaimDate) return;
+              claim("both");
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}

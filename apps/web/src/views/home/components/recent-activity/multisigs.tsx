@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import Skeleton from "react-loading-skeleton";
 import { Link, useNavigate } from "react-router";
 
+import { LoadingRows } from "../../../../app/components/table-parts";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 
 function Proposals({ scope, count }: { scope: string; count: number }) {
@@ -75,20 +75,7 @@ const Multisigs = () => {
           </tr>
         </thead>
         <tbody>
-          {!msigProposals &&
-            [1, 2, 3, 4, 5].map((slot) => (
-              <tr key={slot}>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
+          {!msigProposals && <LoadingRows columns={3} />}
           {msigProposals &&
             msigProposals.rows.map((msigProposal) => (
               <tr key={msigProposal.scope}>
