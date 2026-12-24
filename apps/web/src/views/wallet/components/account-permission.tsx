@@ -27,9 +27,9 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
         </h5>
         <ul>
           {[
-            ...permission.required_auth.accounts,
-            ...permission.required_auth.keys,
-            ...permission.required_auth.waits,
+            ...(permission.required_auth.accounts ?? []),
+            ...(permission.required_auth.keys ?? []),
+            ...(permission.required_auth.waits ?? []),
           ].map((requiredAuthData, index) => (
             <li key={index}>
               {requiredAuthData.permission ? (

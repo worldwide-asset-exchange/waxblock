@@ -1,4 +1,4 @@
-import { useContext, useRef } from "react";
+import { useContext, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Bytes } from "@wharfkit/antelope";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
@@ -12,7 +12,9 @@ const UploadContract = () => {
   const wasmFileRef = useRef<HTMLInputElement>(null);
   const abiFileRef = useRef<HTMLInputElement>(null);
 
+  const [reading, setReading] = useState(false);
   const uploadContract = async () => {
+    if (reading) return;
     const walletTransaction: WalletTransaction = {
       type: "uploadContract",
       actions: [],
@@ -21,6 +23,15 @@ const UploadContract = () => {
     const wasmFile = wasmFileRef.current?.files?.[0];
     const abiFile = abiFileRef.current?.files?.[0];
 
+    if (!wasmFile && !abiFile) {
+      wallet.setTransactionAlert({
+        type: "error",
+        message: "Select a WASM or ABI file to upload.",
+      });
+      wasmFileRef.current?.focus();
+      return;
+    }
+    setReading(true);
     try {
       if (wasmFile) {
         const code = Bytes.from(
@@ -54,6 +65,8 @@ const UploadContract = () => {
             : "Unable to read contract files.",
       });
       return;
+    } finally {
+      setReading(false);
     }
 
     wallet.submitTransaction(walletTransaction);
@@ -67,7 +80,7 @@ const UploadContract = () => {
 
       <form id="upload-contract" className="forms_type active">
         <div className="field_row1">
-          <label>WASM</label>
+          <label htmlFor="wasm_file">WASM</label>
           <input
             type="file"
             id="wasm_file"
@@ -76,11 +89,16 @@ const UploadContract = () => {
           />
         </div>
         <div className="field_row1">
-          <label>ABI</label>
+          <label htmlFor="abi_file">ABI</label>
           <input type="file" id="abi_file" name="abi_file" ref={abiFileRef} />
         </div>
         <div className="field_row1">
-          <input type="button" defaultValue="Upload" onClick={uploadContract} />
+          <input
+            type="button"
+            value={reading ? "Reading files…" : "Upload"}
+            disabled={reading}
+            onClick={uploadContract}
+          />
         </div>
       </form>
     </>

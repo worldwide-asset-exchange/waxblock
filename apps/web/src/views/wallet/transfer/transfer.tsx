@@ -8,11 +8,13 @@ import { tokenInputFormat } from "../../../app/utilities/format";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { getPrecision } from "../../../app/utilities/utility";
 import type { TokenBalance } from "../../../app/utilities/tokens";
+import { accountError } from "../use-wallet-form";
 import TokenSelect from "./token-select";
 import "./transfer.css";
 
 const Transfer = () => {
-  const { session, refresh, submitTransaction } = useContext(WalletContext);
+  const { session, refresh, submitTransaction, transactionPending } =
+    useContext(WalletContext);
   const [searchParams] = useSearchParams();
   const [form, setForm] = useState({
     from: undefined as string | undefined,
@@ -49,7 +51,7 @@ const Transfer = () => {
             setBalanceResult({
               from: account,
               refresh,
-              balances: response.balances || [],
+              balances: response?.balances ?? [],
               error: false,
             });
         },
@@ -93,7 +95,9 @@ const Transfer = () => {
     queryKey: ["transfer-token-stats", contract, symbol],
     queryFn: () =>
       BlockchainApiManager.getCurrencyStats({ code: contract, symbol }),
-    enabled: Boolean(contract && symbol && !loading && !selectedBalance),
+    enabled: Boolean(
+      contract && symbol && !loading && selectedBalance?.decimals == null,
+    ),
     retry: false,
   });
   // Always use loaded precision, never a decimals hint from the URL.
@@ -121,15 +125,24 @@ const Transfer = () => {
   }
 
   const errors: Record<string, string> = {};
-  if (!account) errors.from = "Enter the sender account.";
-  if (!form.to.trim()) errors.to = "Enter the recipient account.";
+  const senderError = account
+    ? accountError(account)
+    : "Enter the sender account.";
+  const recipientError = form.to.trim()
+    ? accountError(form.to.trim())
+    : "Enter the recipient account.";
+  if (senderError) errors.from = senderError;
+  if (recipientError) errors.to = recipientError;
   if (!contract || !symbol)
     errors.token = form.custom
       ? "Enter the token symbol and contract."
       : "Select a token.";
   else if (loading || checkingToken)
     errors.token = "Wait for the token details to load.";
-  else if (statsError || decimals === undefined)
+  else if (
+    (statsError && selectedBalance?.decimals == null) ||
+    decimals === undefined
+  )
     errors.token =
       "Unable to verify this token. Check the symbol and contract.";
   const quantity = Number(form.quantity);
@@ -149,6 +162,7 @@ const Transfer = () => {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (transactionPending) return;
     setSubmitted(true);
     if (Object.keys(errors).length) {
       const firstField = ["from", "to", "quantity", "token"].find(
@@ -364,10 +378,13 @@ const Transfer = () => {
           <div className="field_row1">
             <input
               type="submit"
+              disabled={transactionPending}
               value={
-                quantity > 0 && symbol
-                  ? `Transfer ${form.quantity} ${symbol}`
-                  : "Transfer"
+                transactionPending
+                  ? "Waiting for wallet…"
+                  : quantity > 0 && symbol
+                    ? `Transfer ${form.quantity} ${symbol}`
+                    : "Transfer"
               }
             />
           </div>

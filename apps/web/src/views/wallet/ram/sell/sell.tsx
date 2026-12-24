@@ -1,3 +1,5 @@
+import WalletInput from "../../components/wallet-input";
+import { useWalletForm, bytesError } from "../../use-wallet-form";
 import { useContext, useState } from "react";
 import { useOutletContext } from "react-router";
 import { Helmet } from "react-helmet-async";
@@ -9,40 +11,39 @@ const Sell = () => {
   const wallet = useContext(WalletContext);
   const { session, walletAccount } = wallet;
   const { account } = walletAccount;
-  const [ramPrice] = useOutletContext();
+  const [ramPrice] = useOutletContext<[number]>();
 
   const sessionActor = session?.actor?.toString() ?? "";
 
   const [formData, setFormData] = useState({
-    bytes: 0,
+    bytes: "",
   });
 
-  const calculateValue = () => {
-    let value = 0;
-    if (formData.bytes > 0) {
-      value = tokenFormat(formData.bytes * ramPrice);
-    }
-
-    return value;
-  };
-
-  const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "sellram";
-
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "sellram",
-      data: {
-        account: sessionActor,
-        bytes: formData.bytes,
-      },
-    });
-
-    wallet.submitTransaction(walletTransaction);
-  };
+  const { field, onSubmit } = useWalletForm(
+    {
+      bytes:
+        bytesError(formData.bytes) ||
+        (account?.ram_quota >= 0 &&
+        Number(formData.bytes) > account.ram_quota - account.ram_usage
+          ? "Amount exceeds available RAM."
+          : undefined),
+    },
+    () => {
+      wallet.submitTransaction({
+        type: "sellram",
+        actions: [
+          {
+            account: "eosio",
+            name: "sellram",
+            data: {
+              account: sessionActor,
+              bytes: formData.bytes,
+            },
+          },
+        ],
+      });
+    },
+  );
 
   return (
     <>
@@ -50,8 +51,13 @@ const Sell = () => {
         <title>Sell RAM | Wallet - WAX Explorer</title>
       </Helmet>
 
-      <form id="sell" className="forms_type active">
-        {account ? (
+      <form
+        id="sell"
+        className="forms_type active"
+        noValidate
+        onSubmit={onSubmit}
+      >
+        {account?.ram_quota != null && account?.ram_usage != null ? (
           <>
             <p>
               <strong>RAM Purchased:</strong> {numberFormat(account.ram_quota)}{" "}
@@ -70,27 +76,28 @@ const Sell = () => {
         ) : null}
 
         <div className="field_row1">
-          <label> Amount of RAM to sell (in Bytes)</label>
-          <input
-            type="number"
+          <WalletInput
+            {...field("bytes")}
+            label="RAM to sell (bytes)"
+            inputMode="numeric"
+            required
             value={formData.bytes}
-            min={0}
             onChange={(event) =>
               setFormData({ ...formData, bytes: event.target.value })
             }
           />
           <p>
-            Selling {formData.bytes} Bytes for {calculateValue()}{" "}
-            {config.token_symbol}
+            {ramPrice > 0 && Number.isFinite(ramPrice)
+              ? `Estimated proceeds ≈ ${tokenFormat(Number(formData.bytes) * ramPrice)} ${config.token_symbol}`
+              : "RAM price unavailable."}
           </p>
         </div>
 
         <div className="field_row1">
           <input
-            type="button"
-            onClick={() => handleClick()}
+            type="submit"
             value={`${
-              formData.quantity > 0
+              Number(formData.bytes) > 0
                 ? `Sell ${formData.bytes} bytes of RAM`
                 : `Sell RAM`
             }`}

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import Wallet from "../../views/wallet/wallet";
+import WalletTransactionAlert from "../components/wallet-transaction-alert";
 import WalletLoadAlert from "../components/wallet-load-alert";
 import config from "../config";
 import { WalletContext } from "./wallet-context";
@@ -22,6 +23,7 @@ vi.mock("@wharfkit/session", () => ({
     constructor() {
       kit.initialize();
     }
+    setEndpoint = vi.fn();
     getSessions = kit.getSessions;
     login = kit.login;
     restore = kit.restore;
@@ -38,6 +40,14 @@ vi.mock("@wharfkit/wallet-plugin-cleos", () => ({
   WalletPluginCleos: class {},
 }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: null }) }));
+vi.mock("../services/blockchainApiManager", () => ({
+  default: {
+    getAccount: async () => null,
+    getBalances: async () => ({}),
+    getTableRows: async () => ({}),
+    getAccInfo: async () => null,
+  },
+}));
 vi.mock("../services/endpointHealth", () => ({
   ensureHealthyEndpoint: async () => undefined,
 }));
@@ -189,4 +199,82 @@ test("offers a reload when wallet initialization fails before login", async () =
   } finally {
     reportError.mockRestore();
   }
+});
+
+test("locks signing immediately, announces errors and unlocks for a successful retry", async () => {
+  const transact = vi.fn();
+  let reject: (reason: unknown) => void;
+  const pending = new Promise((_, rejectRequest) => {
+    reject = rejectRequest;
+  });
+  transact
+    .mockReturnValueOnce(pending)
+    .mockResolvedValueOnce({ response: { transaction: { id: "abc12345" } } });
+  kit.login.mockResolvedValue({
+    session: {
+      actor: "sender",
+      permission: "active",
+      setEndpoint: vi.fn(),
+      transact,
+    },
+  });
+  function MockAction() {
+    const { submitTransaction, session } = useContext(WalletContext);
+    return (
+      session && (
+        <button
+          id="send"
+          onClick={() =>
+            submitTransaction({
+              actions: [{ account: "eosio.token", name: "transfer", data: {} }],
+            })
+          }
+        >
+          Send
+        </button>
+      )
+    );
+  }
+  await act(async () => {
+    root.render(
+      <MemoryRouter>
+        <WalletContextProvider>
+          <WalletLogin />
+          <MockAction />
+          <WalletTransactionAlert />
+        </WalletContextProvider>
+      </MemoryRouter>,
+    );
+  });
+  await act(async () => {
+    container.querySelector("button").click();
+    await vi.waitFor(() => expect(kit.login).toHaveBeenCalledOnce());
+  });
+  const button = container.querySelector<HTMLButtonElement>("#send");
+  await act(async () => {
+    button.click();
+    button.click();
+  });
+  expect(transact).toHaveBeenCalledOnce();
+  expect(container.querySelector('[role="status"]').textContent).toContain(
+    "Waiting for wallet",
+  );
+  await act(async () =>
+    reject({ code: 500, message: "Cancelled <b>prompt</b>" }),
+  );
+  expect(container.querySelector('[role="alert"]').textContent).toContain(
+    "Cancelled <b>prompt</b>",
+  );
+  expect(container.querySelector("b")).toBeNull();
+  await act(async () => button.click());
+  expect(transact).toHaveBeenCalledTimes(2);
+  expect(
+    container.querySelector('[role="status"] a').getAttribute("href"),
+  ).toBe("/transaction/abc12345");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Dismiss wallet message"]')
+      .click(),
+  );
+  expect(container.querySelector('[role="status"]').textContent).toBe("");
 });

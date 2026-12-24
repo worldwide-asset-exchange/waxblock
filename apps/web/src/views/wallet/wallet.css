@@ -1,0 +1,199 @@
+.wallet-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid #33335a;
+  border-radius: 12px;
+  background: #0c0c2d;
+  color: #fff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.wallet-context span {
+  display: block;
+  margin-bottom: 3px;
+  color: #c6c3eb;
+  font-size: 13px;
+}
+
+.wallet-context button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  color: #c0b8ff;
+  font: inherit;
+  min-height: 36px;
+  padding: 0;
+  cursor: pointer;
+}
+
+.wallet-context button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.body_cont .wallet_tools_layout .form_sec,
+.wallet_tools_layout .field_col {
+  min-width: 0;
+}
+
+.body_cont .wallet_tools_layout :focus-visible,
+.wallet-context :focus-visible,
+#transactionAlertBox :focus-visible {
+  outline: 2px solid #b5aaff;
+  outline-offset: 3px;
+}
+
+.body_cont .wallet_tools_layout .form_sec .form_box [aria-invalid="true"] {
+  border-color: #ffaaa8;
+}
+
+.body_cont .wallet_tools_layout .form_sec .wallet-error {
+  margin: 8px 0 0;
+  padding: 0;
+  color: #ffaaa8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.body_cont
+  .wallet_tools_layout
+  .form_sec
+  .form_box
+  input:is([type="submit"], [type="button"]) {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.wallet_tools_layout
+  fieldset:disabled
+  input:is([type="submit"], [type="button"]) {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+#transactionAlertBox[data-type] {
+  position: fixed;
+  top: 76px;
+  right: 12px;
+  z-index: 10000;
+  width: min(400px, calc(100vw - 24px));
+  max-height: 45dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 16px 44px 16px 16px;
+  background: #151536;
+  border: 1px solid #7d70f6;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #0006;
+  color: white;
+  font-size: 14px;
+}
+
+#transactionAlertBox:is([data-type="error"], [data-type="warning"]) strong {
+  color: #ffaaa8;
+}
+
+#transactionAlertBox[data-type="success"] strong {
+  color: #72e7c2;
+}
+
+#transactionAlertBox a {
+  display: block;
+  color: #c0b8ff;
+  text-decoration: underline;
+}
+
+#transactionAlertBox button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.permission-review {
+  margin: auto;
+  padding: 20px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: #151536;
+  border: 1px solid #52527a;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.permission-review::backdrop {
+  background: #05051acc;
+}
+
+.permission-review section {
+  margin-block: 16px;
+  padding-block: 12px;
+  border-top: 1px solid #52527a;
+}
+
+.permission-review p {
+  margin-top: 8px;
+}
+
+.permission-review code {
+  display: block;
+  color: #c6c3eb;
+}
+
+.permission-review > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.permission-review button {
+  font: inherit;
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: #fff;
+  background: #26264e;
+  border: 1px solid #797999;
+  cursor: pointer;
+}
+
+.permission-review button:last-child,
+.body_cont .wallet_tools_layout .form_sec .form_box input[type="submit"] {
+  background: #6354cf;
+  min-height: 44px;
+}
+
+.body_cont .wallet_tools_layout .form_box .wallet-ownership {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.body_cont .wallet_tools_layout .form_sec .form_box .wallet-ownership label {
+  padding: 0;
+}
+
+.wallet-ownership input[type="checkbox"] {
+  flex: 0 0 20px;
+  height: 20px;
+  accent-color: #6354cf;
+}

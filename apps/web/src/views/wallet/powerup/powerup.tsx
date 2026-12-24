@@ -1,3 +1,9 @@
+import WalletInput from "../components/wallet-input";
+import {
+  useWalletForm,
+  accountError,
+  resourceErrors,
+} from "../use-wallet-form";
 import { useContext, useCallback, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import config from "../../../app/config";
@@ -13,7 +19,7 @@ const PowerUp = () => {
   const sessionActor = session?.actor?.toString() ?? "";
 
   const [formData, setFormData] = useState({
-    receiver: "",
+    receiver: sessionActor,
     cpu_amount: "",
     net_amount: "",
   });
@@ -25,9 +31,11 @@ const PowerUp = () => {
       lower_bound: "",
       upper_bound: "",
       limit: 1,
-    }).then((response) => {
-      setPowupState(response.rows[0]);
-    });
+    })
+      .then((response) => {
+        setPowupState(response?.rows?.[0] ?? null);
+      })
+      .catch(() => setPowupState(null));
   }, []);
 
   const priceIntegralDelta = function (
@@ -95,7 +103,11 @@ const PowerUp = () => {
   );
 
   const powerUpFees = useMemo(() => {
-    if (!powupState) {
+    if (
+      !powupState?.cpu?.weight ||
+      !powupState?.net?.weight ||
+      !powupState.powerup_days
+    ) {
       return {
         cpu_fee: 0,
         net_fee: 0,
@@ -109,17 +121,17 @@ const PowerUp = () => {
 
     const powerup_frac = 1000000000000000;
 
-    const cpu_fee = parseFloat(
+    const cpu_fee = Number(
       calcPowerUpFee(
         powupState.cpu,
-        formData.cpu_amount * Math.pow(10, config.token_precision),
+        Number(formData.cpu_amount) * Math.pow(10, config.token_precision),
       ),
     ).toFixed(config.token_precision);
 
-    const net_fee = parseFloat(
+    const net_fee = Number(
       calcPowerUpFee(
         powupState.net,
-        formData.net_amount * Math.pow(10, config.token_precision),
+        Number(formData.net_amount) * Math.pow(10, config.token_precision),
       ),
     ).toFixed(config.token_precision);
 
@@ -127,26 +139,20 @@ const PowerUp = () => {
       config.token_precision,
     );
 
-    const cpu_frac = parseInt(
-      Math.round(
-        (formData.cpu_amount *
-          Math.pow(10, config.token_precision) *
-          powerup_frac) /
-          powupState.cpu.weight,
-      ),
+    const cpu_frac = Math.round(
+      (Number(formData.cpu_amount) *
+        Math.pow(10, config.token_precision) *
+        powerup_frac) /
+        powupState.cpu.weight,
     );
-    const net_frac = parseInt(
-      Math.round(
-        (formData.net_amount *
-          Math.pow(10, config.token_precision) *
-          powerup_frac) /
-          powupState.net.weight,
-      ),
+    const net_frac = Math.round(
+      (Number(formData.net_amount) *
+        Math.pow(10, config.token_precision) *
+        powerup_frac) /
+        powupState.net.weight,
     );
 
-    const max_payment = parseFloat(
-      parseFloat(fee) + (parseFloat(fee) * 50) / 100,
-    );
+    const max_payment = parseFloat(fee) + (parseFloat(fee) * 50) / 100;
 
     return {
       cpu_fee,
@@ -159,32 +165,37 @@ const PowerUp = () => {
     };
   }, [calcPowerUpFee, formData.cpu_amount, formData.net_amount, powupState]);
 
-  const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "powerup";
-    // walletTransaction.account = {
-    //   account: null,
-    //   permission: "active",
-    // };
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "powerup",
-      data: {
-        payer: sessionActor,
-        receiver: formData.receiver || sessionActor,
-        days: powerUpFees.days,
-        cpu_frac: powerUpFees.cpu_frac,
-        net_frac: powerUpFees.net_frac,
-        max_payment: `${tokenInputFormat(powerUpFees.max_payment)} ${
-          config.token_symbol
-        }`,
-      },
-    });
-
-    wallet.submitTransaction(walletTransaction);
-  };
+  const { field, onSubmit } = useWalletForm(
+    {
+      receiver: accountError(formData.receiver),
+      ...resourceErrors(formData.cpu_amount, formData.net_amount),
+      quote:
+        powerUpFees.days && Number(powerUpFees.fee) > 0
+          ? undefined
+          : "Enter an amount that produces a valid fee.",
+    },
+    () => {
+      wallet.submitTransaction({
+        type: "powerup",
+        actions: [
+          {
+            account: "eosio",
+            name: "powerup",
+            data: {
+              payer: sessionActor,
+              receiver: formData.receiver,
+              days: powerUpFees.days,
+              cpu_frac: powerUpFees.cpu_frac,
+              net_frac: powerUpFees.net_frac,
+              max_payment: `${tokenInputFormat(powerUpFees.max_payment)} ${
+                config.token_symbol
+              }`,
+            },
+          },
+        ],
+      });
+    },
+  );
 
   return (
     <>
@@ -194,13 +205,13 @@ const PowerUp = () => {
 
       <div className="form_box active">
         <h2>PowerUp</h2>
-        <form>
+        <form noValidate onSubmit={onSubmit}>
           <div className="field_row1">
-            <label>Receiver</label>
-            <input
-              type="text"
-              placeholder="Reciever"
-              value={formData.receiver || sessionActor}
+            <WalletInput
+              {...field("receiver")}
+              label="PowerUp receiver"
+              required
+              value={formData.receiver}
               onChange={(event) =>
                 setFormData({
                   ...formData,
@@ -210,9 +221,10 @@ const PowerUp = () => {
             />
           </div>
           <div className="field_row1 short_space">
-            <label>Amount of CPU to PowerUp (in {config.token_symbol})</label>
-            <input
-              type="number"
+            <WalletInput
+              {...field("cpu")}
+              label={`CPU to rent (${config.token_symbol})`}
+              inputMode="decimal"
               value={formData.cpu_amount}
               onChange={(event) =>
                 setFormData({
@@ -225,9 +237,10 @@ const PowerUp = () => {
           </div>
 
           <div className="field_row1 short_space">
-            <label>Amount of NET to PowerUp (in {config.token_symbol})</label>
-            <input
-              type="number"
+            <WalletInput
+              {...field("net")}
+              label={`NET to rent (${config.token_symbol})`}
+              inputMode="decimal"
               value={formData.net_amount}
               onChange={(event) =>
                 setFormData({
@@ -240,20 +253,31 @@ const PowerUp = () => {
           </div>
 
           <p>
-            Total Fee:
-            {/* <br />+ {formData.cpu_fee} CPU
-              <br />+ {formData.net_fee} NET */}
-            <br />≈ {powerUpFees.fee} {config.token_symbol}
+            {powerUpFees.days
+              ? `Estimated fee ≈ ${powerUpFees.fee} ${config.token_symbol} · Maximum payment ${tokenInputFormat(powerUpFees.max_payment)} ${config.token_symbol}`
+              : "PowerUp pricing unavailable."}
           </p>
+          {field("quote").error && (
+            <p
+              id="wallet-quote"
+              tabIndex={-1}
+              className="wallet-error"
+              role="alert"
+            >
+              {field("quote").error}
+            </p>
+          )}
           <br />
 
           <div className="field_row1">
             <input
-              type="button"
-              onClick={() => handleClick()}
-              value={`PowerUp for 1 day`}
-              disabled={powerUpFees.fee > 0 ? false : true}
-              style={{ opacity: powerUpFees.fee > 0 ? null : 0.5 }}
+              type="submit"
+              value={
+                powerUpFees.days
+                  ? `PowerUp for ${powerUpFees.days} day${Number(powerUpFees.days) === 1 ? "" : "s"}`
+                  : "PowerUp"
+              }
+              disabled={!powerUpFees.days}
             />
           </div>
         </form>

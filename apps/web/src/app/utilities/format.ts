@@ -25,9 +25,11 @@ const tokenFormat = (token: string | number, precision?: number) => {
   return token;
 };
 
-const tokenInputFormat = (token, precision) => {
-  precision =
-    typeof precision === "undefined" ? config.token_precision : precision;
+const tokenInputFormat = (
+  token,
+  precision: number | string = config.token_precision,
+) => {
+  precision = Number(precision);
 
   const normalizedToken =
     token === null || typeof token === "undefined" || token === "" ? 0 : token;

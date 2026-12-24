@@ -1,3 +1,9 @@
+import WalletInput from "../../components/wallet-input";
+import {
+  useWalletForm,
+  accountError,
+  resourceErrors,
+} from "../../use-wallet-form";
 import { useContext, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import config from "../../../../app/config";
@@ -13,7 +19,7 @@ const Stake = () => {
   const sessionActor = session?.actor?.toString() ?? "";
 
   const [formData, setFormData] = useState({
-    receiver: "",
+    receiver: sessionActor,
     stake_net_quantity: "0",
     stake_cpu_quantity: "0",
     transfer: false,
@@ -47,11 +53,11 @@ const Stake = () => {
     stake_cpu_quantity = (
       (breakdown.liquidBalance * stake_cpu_percentage) /
       100
-    )?.toFixed(8);
+    ).toFixed(config.token_precision);
     stake_net_quantity = (
       (breakdown.liquidBalance * stake_net_percentage) /
       100
-    )?.toFixed(8);
+    ).toFixed(config.token_precision);
 
     setFormData((formData) => ({
       ...formData,
@@ -62,68 +68,76 @@ const Stake = () => {
     }));
   };
 
-  const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "delegatebw";
-    // walletTransaction.account = {
-    //   account: null,
-    //   permission: "active",
-    // };
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "delegatebw",
-      data: {
-        from: sessionActor,
-        receiver: formData.receiver || sessionActor,
-        stake_cpu_quantity: `${tokenInputFormat(formData.stake_cpu_quantity?.replace(",", "."))} ${
-          config.token_symbol
-        }`,
-        stake_net_quantity: `${tokenInputFormat(formData.stake_net_quantity?.replace(",", "."))} ${
-          config.token_symbol
-        }`,
-        transfer: formData.transfer,
-      },
-    });
-
-    wallet.submitTransaction(walletTransaction);
-  };
+  const { field, onSubmit } = useWalletForm(
+    {
+      receiver: accountError(formData.receiver),
+      ...resourceErrors(
+        formData.stake_cpu_quantity,
+        formData.stake_net_quantity,
+      ),
+    },
+    () => {
+      wallet.submitTransaction({
+        type: "delegatebw",
+        actions: [
+          {
+            account: "eosio",
+            name: "delegatebw",
+            data: {
+              from: sessionActor,
+              receiver: formData.receiver,
+              stake_cpu_quantity: `${tokenInputFormat(formData.stake_cpu_quantity)} ${
+                config.token_symbol
+              }`,
+              stake_net_quantity: `${tokenInputFormat(formData.stake_net_quantity)} ${
+                config.token_symbol
+              }`,
+              transfer: formData.transfer,
+            },
+          },
+        ],
+      });
+    },
+  );
 
   return (
     <>
       <Helmet>
         <title>Stake | Wallet - WAX Explorer</title>
       </Helmet>
-      <form id="stake" className="forms_type active">
+      <form
+        id="stake"
+        className="forms_type active"
+        noValidate
+        onSubmit={onSubmit}
+      >
         <div className="field_row1">
-          <label>Receiver of Stake</label>
-          <input
-            type="text"
-            placeholder="Reciever"
-            value={formData.receiver || sessionActor}
+          <WalletInput
+            {...field("receiver")}
+            label="Stake receiver"
+            required
+            value={formData.receiver}
             onChange={(event) =>
               setFormData({
                 ...formData,
                 receiver: event.target.value.toLowerCase(),
+                transfer: false,
               })
             }
           />
         </div>
         <div className="field_row1 short_space">
-          <label>Amount of {config.token_symbol} to Stake for CPU</label>
-          <input
-            type="text"
+          <WalletInput
+            {...field("cpu")}
+            label={`CPU stake (${config.token_symbol})`}
+            inputMode="decimal"
             value={formData.stake_cpu_quantity}
             onChange={(event) => {
-              const value = event.target.value;
-              if (value === "" || /^\d*\.?\d*$/.test(value)) {
-                setFormData({
-                  ...formData,
-                  stake_cpu_quantity: value,
-                  stake_cpu_percentage: 0,
-                });
-              }
+              setFormData({
+                ...formData,
+                stake_cpu_quantity: event.target.value,
+                stake_cpu_percentage: 0,
+              });
             }}
           />
         </div>
@@ -155,19 +169,17 @@ const Stake = () => {
         </div>
 
         <div className="field_row1 short_space">
-          <label>Amount of {config.token_symbol} to Stake for NET</label>
-          <input
-            type="text"
+          <WalletInput
+            {...field("net")}
+            label={`NET stake (${config.token_symbol})`}
+            inputMode="decimal"
             value={formData.stake_net_quantity}
             onChange={(event) => {
-              const value = event.target.value;
-              if (value === "" || /^\d*\.?\d*$/.test(value)) {
-                setFormData({
-                  ...formData,
-                  stake_net_quantity: value,
-                  stake_net_percentage: 0,
-                });
-              }
+              setFormData({
+                ...formData,
+                stake_net_quantity: event.target.value,
+                stake_net_percentage: 0,
+              });
             }}
           />
         </div>
@@ -197,30 +209,21 @@ const Stake = () => {
             onClick={() => calculatePercentageStake(100, "net")}
           />
         </div>
-        {sessionActor !== (formData.receiver || sessionActor) ? (
+        {formData.receiver && sessionActor !== formData.receiver ? (
           <div className="field_row1">
-            <div
-              className="checkbox"
-              //style={{ display: "inline-flex" }}
-              onClick={() =>
-                setFormData({ ...formData, transfer: !formData.transfer })
-              }
-            >
+            <div className="wallet-ownership">
               <input
                 type="checkbox"
                 name="transfer"
-                className="check_input"
-                //id="transfer-stake"
-                //style={{ marginTop: "-10px" }}
+
+                id="transfer-stake"
+                onChange={(event) =>
+                  setFormData({ ...formData, transfer: event.target.checked })
+                }
                 checked={formData.transfer}
               />
-              &nbsp;
-              <label
-                className="check_label"
-                //htmlFor="transfer-stake"
-                style={{ cursor: "pointer" }}
-              >
-                Transfer stake to new account
+              <label htmlFor="transfer-stake" style={{ cursor: "pointer" }}>
+                Transfer ownership of this stake to the receiver
               </label>
             </div>
           </div>
@@ -228,10 +231,10 @@ const Stake = () => {
 
         <div className="field_row1">
           <input
-            type="button"
-            onClick={() => handleClick()}
+            type="submit"
             value={`${
-              formData.stake_cpu_quantity > 0 || formData.stake_net_quantity > 0
+              Number(formData.stake_cpu_quantity) > 0 ||
+              Number(formData.stake_net_quantity) > 0
                 ? `Stake ${formData.stake_cpu_quantity || 0} ${config.token_symbol} of CPU and ${formData.stake_net_quantity || 0} ${config.token_symbol} of NET`
                 : `Stake`
             }`}

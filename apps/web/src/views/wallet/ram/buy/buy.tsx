@@ -1,3 +1,10 @@
+import WalletInput from "../../components/wallet-input";
+import {
+  useWalletForm,
+  accountError,
+  amountError,
+  bytesError,
+} from "../../use-wallet-form";
 import { useContext, useState } from "react";
 import { useOutletContext } from "react-router";
 import { Helmet } from "react-helmet-async";
@@ -12,66 +19,52 @@ import {
 const Buy = () => {
   const wallet = useContext(WalletContext);
   const { session } = wallet;
-  const [ramPrice] = useOutletContext();
+  const [ramPrice] = useOutletContext<[number]>();
 
   const sessionActor = session?.actor?.toString() ?? "";
 
   const [formData, setFormData] = useState({
-    receiver: "",
-    quantity: 0,
+    receiver: sessionActor,
+    quantity: "",
     mode: "token", //token,bytes
   });
 
-  const calculateEstimate = () => {
-    if (formData.mode === "token") {
-      let bytes = 0;
-      if (formData.quantity > 0) {
-        bytes = numberFormat(Math.round(formData.quantity / ramPrice));
-      }
+  const quantity = Number(formData.quantity);
+  const estimate =
+    formData.mode === "token"
+      ? `${numberFormat(Math.round(quantity / ramPrice))} bytes`
+      : `${tokenFormat(quantity * ramPrice)} ${config.token_symbol}`;
 
-      return `${bytes} Bytes`;
-    } else {
-      let token = 0;
-      if (formData.quantity > 0) {
-        token = tokenFormat(formData.quantity * ramPrice);
-      }
-
-      return `${token} ${config.token_symbol}`;
-    }
-  };
-
-  const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "buyram";
-
-    walletTransaction.actions = [];
-
-    if (formData.mode === "token") {
-      walletTransaction.actions.push({
-        account: "eosio",
-        name: "buyram",
-        data: {
-          payer: sessionActor,
-          receiver: formData.receiver || sessionActor,
-          quant: `${tokenInputFormat(formData.quantity)} ${
-            config.token_symbol
-          }`,
-        },
+  const { field, onSubmit } = useWalletForm(
+    {
+      receiver: accountError(formData.receiver),
+      quantity:
+        formData.mode === "token"
+          ? amountError(formData.quantity)
+          : bytesError(formData.quantity),
+    },
+    () => {
+      const token = formData.mode === "token";
+      wallet.submitTransaction({
+        type: "buyram",
+        actions: [
+          {
+            account: "eosio",
+            name: token ? "buyram" : "buyrambytes",
+            data: {
+              payer: sessionActor,
+              receiver: formData.receiver,
+              ...(token
+                ? {
+                    quant: `${tokenInputFormat(formData.quantity)} ${config.token_symbol}`,
+                  }
+                : { bytes: quantity }),
+            },
+          },
+        ],
       });
-    } else {
-      walletTransaction.actions.push({
-        account: "eosio",
-        name: "buyrambytes",
-        data: {
-          payer: sessionActor,
-          receiver: formData.receiver || sessionActor,
-          bytes: parseInt(formData.quantity),
-        },
-      });
-    }
-
-    wallet.submitTransaction(walletTransaction);
-  };
+    },
+  );
 
   return (
     <>
@@ -79,12 +72,18 @@ const Buy = () => {
         <title>Buy RAM | Wallet - WAX Explorer</title>
       </Helmet>
 
-      <form id="buy" className="forms_type active">
+      <form
+        id="buy"
+        className="forms_type active"
+        noValidate
+        onSubmit={onSubmit}
+      >
         <div className="field_row1">
-          <label>Reciever of RAM</label>
-          <input
-            type="text"
-            value={formData.receiver || sessionActor}
+          <WalletInput
+            {...field("receiver")}
+            label="RAM receiver"
+            required
+            value={formData.receiver}
             onChange={(event) =>
               setFormData({
                 ...formData,
@@ -95,8 +94,7 @@ const Buy = () => {
         </div>
 
         <div className="field_row1">
-          <label>Buy in {config.token_symbol} or Bytes?</label>
-          {/* <div style={{ display: "inline-flex" }}> */}
+          <p>Buy RAM in</p>
           <span className="radiobox">
             <input
               type="radio"
@@ -122,36 +120,38 @@ const Buy = () => {
             />
             &nbsp;<label htmlFor="mode_bytes">Bytes</label>
           </span>
-          {/* </div> */}
         </div>
 
         <div className="field_row1">
-          <label>
-            Amount of RAM to buy (in{" "}
-            {formData.mode === "token" ? config.token_symbol : "Bytes"})
-          </label>
-          <input
-            type="number"
+          <WalletInput
+            {...field("quantity")}
+            label={`RAM to buy (${formData.mode === "token" ? config.token_symbol : "bytes"})`}
+            inputMode={formData.mode === "token" ? "decimal" : "numeric"}
+            required
             value={formData.quantity}
-            min={0}
             onChange={(event) =>
               setFormData({ ...formData, quantity: event.target.value })
             }
           />
-          <p>≈ {calculateEstimate()}</p>
+          <p>
+            {ramPrice > 0 &&
+            Number.isFinite(ramPrice) &&
+            Number.isFinite(quantity)
+              ? `≈ ${estimate}`
+              : "RAM price unavailable."}
+          </p>
         </div>
 
         <div className="field_row1">
           <input
-            type="button"
-            onClick={() => handleClick()}
+            type="submit"
             value={`${
-              formData.quantity > 0
+              Number(formData.quantity) > 0
                 ? `Buy ${
                     formData.mode === "token"
                       ? `${formData.quantity} ${config.token_symbol}`
                       : `${formData.quantity} Bytes`
-                  }  of RAM`
+                  } of RAM`
                 : `Buy RAM`
             }`}
           />

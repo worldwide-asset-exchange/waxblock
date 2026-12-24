@@ -1,3 +1,5 @@
+import WalletInput from "../components/wallet-input";
+import { useWalletForm, amountError } from "../use-wallet-form";
 import { useState, useContext } from "react";
 import { Helmet } from "react-helmet-async";
 import config from "../../../app/config";
@@ -10,32 +12,34 @@ const Bidnames = () => {
   const sessionActor = session?.actor?.toString() ?? "";
   const [formData, setFormData] = useState({
     newname: "",
-    bid: 0,
+    bid: "",
   });
 
-  const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "bidname";
-    walletTransaction.account = {
-      account: null,
-      permission: "active",
-    };
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "bidname",
-      data: {
-        bidder: sessionActor,
-        newname: formData.newname,
-        bid: `${tokenInputFormat(formData.bid, formData.decimals)} ${
-          config.token_symbol
-        }`,
-      },
-    });
-
-    wallet.submitTransaction(walletTransaction);
-  };
+  const { field, onSubmit } = useWalletForm(
+    {
+      newname: /^[a-z1-5]{1,11}$/.test(formData.newname)
+        ? undefined
+        : "Enter a name with 1–11 letters (a–z) or digits (1–5).",
+      bid: amountError(formData.bid),
+    },
+    () => {
+      wallet.submitTransaction({
+        type: "bidname",
+        account: { account: null, permission: "active" },
+        actions: [
+          {
+            account: "eosio",
+            name: "bidname",
+            data: {
+              bidder: sessionActor,
+              newname: formData.newname,
+              bid: `${tokenInputFormat(formData.bid)} ${config.token_symbol}`,
+            },
+          },
+        ],
+      });
+    },
+  );
 
   return (
     <>
@@ -45,11 +49,12 @@ const Bidnames = () => {
 
       <div className="form_box active">
         <h2>Name Bids</h2>
-        <form>
+        <form noValidate onSubmit={onSubmit}>
           <div className="field_row1">
-            <label>Name to Bid On</label>
-            <input
-              type="text"
+            <WalletInput
+              {...field("newname")}
+              label="Name to bid on"
+              required
               value={formData.newname}
               onChange={(event) =>
                 setFormData({ ...formData, newname: event.target.value })
@@ -57,18 +62,19 @@ const Bidnames = () => {
             />
           </div>
           <div className="field_row1">
-            <label>Amount to Bid (in {config.token_symbol})</label>
-            <input
-              type="number"
+            <WalletInput
+              {...field("bid")}
+              label={`Bid amount (${config.token_symbol})`}
+              inputMode="decimal"
+              required
               value={formData.bid}
-              min={0}
               onChange={(event) =>
                 setFormData({ ...formData, bid: event.target.value })
               }
             />
           </div>
           <div className="field_row1">
-            <input type="button" value="Bid" onClick={handleClick} />
+            <input type="submit" value="Bid" />
           </div>
         </form>
       </div>
