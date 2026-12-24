@@ -2,6 +2,7 @@ import {
   lazy,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -49,6 +50,12 @@ const Account = () => {
     () => false,
   );
   const [resourcesOpen, setResourcesOpen] = useState(false);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const sectionPicker = useRef<HTMLButtonElement>(null);
+  const closeSections = () => {
+    setSectionsOpen(false);
+    sectionPicker.current?.focus();
+  };
   const params = useParams();
   const accountName = params.account?.toLowerCase();
   const location = useLocation();
@@ -203,7 +210,7 @@ const Account = () => {
                   by&nbsp;
                   <Link
                     to={`/account/${creator.creator}`}
-                    style={{ color: "#7D70F6" }}
+                    style={{ color: compact ? "#b8adff" : "#7D70F6" }}
                   >
                     {creator.creator}
                   </Link>
@@ -238,7 +245,9 @@ const Account = () => {
                       </span>
                     </div>
                     <div className="sub_text">
-                      Total {config.token_symbol} Balance
+                      {compact
+                        ? "Total balance"
+                        : `Total ${config.token_symbol} Balance`}
                     </div>
                   </li>
                   <li>
@@ -261,7 +270,9 @@ const Account = () => {
                       </span>
                     </div>
                     <div className="sub_text">
-                      Available {config.token_symbol} Balance
+                      {compact
+                        ? "Available"
+                        : `Available ${config.token_symbol} Balance`}
                     </div>
                   </li>
                 </ul>
@@ -353,13 +364,39 @@ const Account = () => {
       </div>
       <div className="cont_sec tab_sec account-activity">
         <div className="activity-toolbar">
-          <h2>Recent Activity</h2>
+          <h2>
+            {compact ? (
+              <button
+                type="button"
+                ref={sectionPicker}
+                aria-expanded={sectionsOpen}
+                aria-controls="account-sections"
+                onClick={() => setSectionsOpen((open) => !open)}
+              >
+                {tabs.find(
+                  ([tab]) => getAccountTabFromHash(tab) === activeTab,
+                )?.[1] ?? "Account sections"}
+                <ChevronDown size={18} aria-hidden="true" />
+              </button>
+            ) : (
+              "Recent Activity"
+            )}
+          </h2>
           {supportsHistory && <DownloadTransfers account_name={accountName} />}
         </div>
-        <nav className="account-tabs" aria-label="Account sections">
+        <nav
+          id="account-sections"
+          className="account-tabs"
+          aria-label="Account sections"
+          hidden={compact && !sectionsOpen}
+          onKeyDown={(event) => {
+            if (compact && event.key === "Escape") closeSections();
+          }}
+        >
           {tabs.map(([tab, label]) => (
             <Link
               key={tab}
+              onClick={compact ? closeSections : undefined}
               to={{ search: location.search, hash: "#" + tab }}
               aria-current={
                 activeTab === getAccountTabFromHash(tab) ? "page" : undefined

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import Icon from "../../../app/components/ui/Icon";
@@ -38,18 +39,27 @@ const TransferSummary = ({
       ) : from === account ? (
         <>
           <strong className="activity-sent">Sent {quantity}</strong>
-          {receiver && <> to {receiver}</>}
+          {receiver && <span> to {receiver}</span>}
         </>
       ) : to === account ? (
         <>
           <strong className="activity-received">Received {quantity}</strong>
-          {sender && <> from {sender}</>}
+          {sender && <span> from {sender}</span>}
         </>
       ) : (
         <>
-          <strong>Transfer {quantity}</strong>
-          {sender && <> from {sender}</>}
-          {receiver && <> to {receiver}</>}
+          <strong>{quantity || "Transfer"}</strong>
+          {sender && receiver ? (
+            <span>
+              {sender} <ArrowRight size={15} role="img" aria-label="to" />{" "}
+              {receiver}
+            </span>
+          ) : (
+            <span>
+              {sender && <>from {sender}</>}
+              {receiver && <>to {receiver}</>}
+            </span>
+          )}
         </>
       )}
     </div>
@@ -168,23 +178,31 @@ const ActivityRow = ({
 
   return (
     <li>
-      {transfer && <TransferSummary data={transfer} account={accountName} />}
-      <div className="activity-meta">
-        <span>{actionType}</span>
-        {timestamp}
-      </div>
-      <div className="activity-links">
-        {transaction}
+      <div className="activity-summary">
+        <div>
+          {transfer && (
+            <TransferSummary data={transfer} account={accountName} />
+          )}
+          {(!transfer || account !== "eosio.token") && (
+            <span>{actionType}</span>
+          )}
+        </div>
         <button
           type="button"
           aria-expanded={expanded}
+          aria-label={expanded ? "Hide data" : "View data"}
           onClick={() => setExpanded((open) => !open)}
         >
-          {expanded ? "Hide data" : "View data"}
+          <ChevronDown size={18} aria-hidden="true" />
         </button>
+      </div>
+      <div className="activity-meta">
+        {transaction}
+        {timestamp}
       </div>
       {expanded && (
         <div className="activity-data">
+          {transfer && account === "eosio.token" && <div>{actionType}</div>}
           {id && <code>{id}</code>}
           {transfer ? rawData : data}
         </div>

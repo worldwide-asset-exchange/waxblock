@@ -103,6 +103,9 @@ const render = async (compact = true) => {
 
 test("compact account keeps all tabs, filters and query parameters available", async () => {
   await render();
+  expect(find(".account-tabs").hidden).toBe(true);
+  await click('[aria-controls="account-sections"]');
+  expect(find(".account-tabs").hidden).toBe(false);
   expect(container.querySelectorAll(".account-tabs a")).toHaveLength(9);
   expect(find('.account-tabs a[aria-current="page"]').textContent).toBe(
     "Transactions",
@@ -110,6 +113,11 @@ test("compact account keeps all tabs, filters and query parameters available", a
   expect(
     find('.account-tabs a[href$="#staked-from"]').getAttribute("href"),
   ).toContain("?nodeUrl=local");
+  await click('.account-tabs a[aria-current="page"]');
+  expect(find(".account-tabs").hidden).toBe(true);
+  expect(document.activeElement).toBe(
+    find('[aria-controls="account-sections"]'),
+  );
   expect(find(".account-resources").getAttribute("aria-expanded")).toBe(
     "false",
   );
@@ -118,7 +126,11 @@ test("compact account keeps all tabs, filters and query parameters available", a
   expect(find("#activity-filters").hidden).toBe(true);
   const toggle = ".activity-controls [aria-controls]";
   expect(find(toggle).textContent).toContain("Filters (1)");
+  expect(find('[aria-label="Reset filters"]')).toBeNull();
+  expect(container.querySelectorAll(".activity-pages")).toHaveLength(1);
+  expect(find(".activity-list + .activity-pages")).not.toBeNull();
   await click('[aria-label="Next page"]');
+  expect(container.querySelectorAll(".activity-pages")).toHaveLength(2);
   expect(router.state.location.search).toBe("?nodeUrl=local&page=2");
   expect(getActions).toHaveBeenLastCalledWith(
     "eosio.token",
@@ -136,6 +148,7 @@ test("compact account keeps all tabs, filters and query parameters available", a
   await click("#hide-small-balances");
   await click(toggle);
   expect(find(toggle).textContent).toContain("Filters (3)");
+  await click(toggle);
   await click('[aria-label="Reset filters"]');
   expect(find(toggle).textContent).toContain("Filters (1)");
   expect((find("#hide-small-balances") as HTMLInputElement).checked).toBe(
@@ -147,19 +160,24 @@ test("shows both parties for contract activity, copies the full ID and expands l
   const writeText = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   await render();
-  expect(find(".activity-transfer").textContent).toBe(
-    "Transfer 2.00000000 WAX from alice to bob",
-  );
+  expect(find(".activity-transfer strong").textContent).toBe("2.00000000 WAX");
+  expect(
+    [...container.querySelectorAll(".activity-transfer a")].map(
+      (a) => a.textContent,
+    ),
+  ).toEqual(["alice", "bob"]);
+  expect(find('.activity-transfer [aria-label="to"]')).not.toBeNull();
   expect(find(".activity-id a").getAttribute("href")).toBe(
     "/transaction/" + id,
   );
   expect(find(".activity-data")).toBeNull();
   await click('[aria-label^="Copy transaction ID"]');
   expect(writeText).toHaveBeenCalledWith(id);
-  await click(".activity-links > button");
+  await click('[aria-label="View data"]');
+  expect(find(".activity-data").textContent).toContain("eosio.token transfer");
   expect(find(".activity-data").textContent).toContain(id);
   expect(find(".activity-data").textContent).toContain(transfer.act.data.memo);
-  await click(".activity-links > button");
+  await click('[aria-label="Hide data"]');
   expect(find(".activity-data")).toBeNull();
 });
 
@@ -197,12 +215,14 @@ test("refresh accepts alternate timestamps and amounts and tolerates omitted fie
   expect(list.textContent).toContain("12:34:56 UTC");
   expect(list.textContent).toContain("Time unavailable");
   expect(list.querySelector('a[href*="undefined"]')).toBeNull();
-  await click(".activity-list li:last-child .activity-links > button");
+  await click('.activity-list li:last-child [aria-label="View data"]');
   expect(list.textContent).toContain("Data unavailable");
 });
 
 test("desktop retains the four-column table and visible filters", async () => {
   await render(false);
+  expect(find(".account-tabs").hidden).toBe(false);
+  expect(container.querySelectorAll(".pagination")).toHaveLength(2);
   expect(find("#activity-filters").hidden).toBe(false);
   expect(container.querySelectorAll(".activity-results th")).toHaveLength(4);
   expect(find(".activity-results tbody").textContent).toContain(

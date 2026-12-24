@@ -551,13 +551,15 @@ const Transactions = ({ balances, compact }) => {
           ) : (
             <strong>Filters ({filterCount})</strong>
           )}
-          <button
-            type="button"
-            aria-label="Reset filters"
-            onClick={resetFilters}
-          >
-            <Icon name="x" /> Reset
-          </button>
+          {(!compact || filtersOpen) && (
+            <button
+              type="button"
+              aria-label="Reset filters"
+              onClick={resetFilters}
+            >
+              <Icon name="x" /> Reset
+            </button>
+          )}
           <button
             type="button"
             aria-label="Refresh actions"
@@ -932,7 +934,7 @@ const Transactions = ({ balances, compact }) => {
         className="activity-results"
         aria-busy={isFetching}
       >
-        {pagination}
+        {(!compact || page > 0) && pagination}
         {isError && (
           <p role="alert">Unable to load activity. Use Refresh to try again.</p>
         )}
