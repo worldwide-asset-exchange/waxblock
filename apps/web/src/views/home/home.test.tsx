@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { io } from "socket.io-client";
 import { expect, test, vi } from "vitest";
+import { SocketContext } from "../../app/contexts/socket-context";
 import Home from "./home";
 
 const loadExplorer = vi.hoisted(() => vi.fn());
@@ -37,9 +39,24 @@ test("loads the live chart when its section approaches the viewport", async () =
   );
   const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
+  const socket = io({ autoConnect: false });
+  socket.connected = true;
 
   try {
-    await act(async () => root.render(<Home />));
+    await act(async () =>
+      root.render(
+        <SocketContext.Provider value={socket}>
+          <Home />
+        </SocketContext.Provider>,
+      ),
+    );
+    const [updateChart] = socket.listeners("topPerSecondDapps");
+    await act(async () => {
+      updateChart({
+        timestamp: "2026-01-01T00:00:00",
+        data: [{ name: "Example Dapp", count: 1 }],
+      });
+    });
     expect(observe).toHaveBeenCalledOnce();
     expect(loadExplorer).not.toHaveBeenCalled();
 
@@ -58,6 +75,7 @@ test("loads the live chart when its section approaches the viewport", async () =
     expect(disconnect).toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
+    socket.off();
     container.remove();
     vi.unstubAllGlobals();
   }

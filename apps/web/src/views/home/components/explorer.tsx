@@ -67,6 +67,7 @@ const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
   const socket = useContext(SocketContext);
   const chartRef = useRef<HighchartsReactRefObject>(null);
   const pendingSamples = useRef<DappActivitySample[]>([]);
+  const [hasActivity, setHasActivity] = useState(false);
   const [seriesFilters, setSeriesFilters] = useState<
     { name: string; color: string; visible: boolean }[]
   >([]);
@@ -199,6 +200,10 @@ const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
       }
 
       const samples = pendingSamples.current;
+      if (!samples.length) {
+        if (!sample.data.length) return;
+        setHasActivity(true);
+      }
       samples.push(sample);
       if (samples.length > sampleLimit) samples.shift();
     };
@@ -262,7 +267,7 @@ const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
         </div> */}
         <div className="chart_block transactions" id="transactions">
           <div className="box_inner">
-            {showChart ? (
+            {showChart && hasActivity ? (
               <ChartBoundary loading={loadingChart}>
                 <Chart
                   options={options}

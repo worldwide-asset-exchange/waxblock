@@ -2,171 +2,75 @@ import type { Server } from "socket.io";
 import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import { formatUtcSecond } from "../utils/date.js";
-import type { ChainBlock, ChainTransaction } from "../types/chain.js";
 import type { DappActivity } from "../types/state.js";
 import { state } from "../state.js";
 
-let lastBlockId: number | null = null;
-const maxBlocks = 5; //max blocks to be processed in a loop
+const maxBlocks = 5;
 
-const getActions = ({ trx }: ChainTransaction) =>
-  typeof trx === "object" ? trx?.transaction?.actions : undefined;
+const topFive = (counts: Map<string, number>): DappActivity[] =>
+  [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, count]) => ({ name, accounts: [name], count }));
 
-const processBlocks = (blocks: ChainBlock[], io: Pick<Server, "to">) => {
-  const blocksStatistics = [];
+export default function createBlocksJob(io: Pick<Server, "emit" | "to">) {
+  const totals = new Map<string, number>();
+  const counts = new Map<string, number>();
+  let lastBlockId = 0;
+  let timestamp: string | undefined;
+  let transactions = 0;
+  let completeStart = false;
+  let running = false;
 
-  blocks.forEach(function (block) {
-    const blockStatistics = {
-      block_num: block.block_num,
-      producer: block.producer,
-      timestamp: block.timestamp,
-      statistics: {
-        transactions_count: 0,
-        transactions_actions_count: 0,
-        total_cpu: 0,
-        total_net: 0,
-      },
-    };
-    const transactions: ChainTransaction[] = [];
-    block.transactions.forEach(function (transaction) {
-      transactions.push(transaction);
+  return async () => {
+    const head = state.cacheData.chainInfo?.head_block_num;
+    if (running || head === undefined || head <= lastBlockId) return;
 
-      blockStatistics.statistics.transactions_count++;
-      blockStatistics.statistics.transactions_actions_count +=
-        getActions(transaction)?.length ?? 0;
+    running = true;
+    try {
+      const first = Math.max(lastBlockId + 1, head - maxBlocks + 1);
+      // Fetch concurrently, but only advance through consecutive block numbers.
+      const requests = Array.from({ length: head - first + 1 }, (_, i) =>
+        BlockchainApiManager.getBlock(first + i).catch((err) => {
+          logger.warn({ err, blockId: first + i }, "getBlock failed");
+        }),
+      );
 
-      blockStatistics.statistics.total_cpu += transaction.cpu_usage_us;
-      blockStatistics.statistics.total_net += transaction.net_usage_words;
-    });
-    blocksStatistics.push(blockStatistics);
-    io.to("transactions").emit("transactions", transactions);
+      for (const request of requests) {
+        const block = await request;
+        if (!block) break;
 
-    processTopDapps(transactions);
-  });
-};
-
-const topDapps: DappActivity[] = [];
-const processTopDapps = (transactions: ChainTransaction[]) => {
-  transactions.forEach(function (transaction) {
-    getActions(transaction)?.forEach(function (action) {
-      let topDapp = topDapps.find(function (topDapp) {
-        //return topDapp.account === action.account;
-        if (topDapp.accounts.includes(action.account)) return true;
-
-        return false;
-      });
-
-      if (!topDapp) {
-        topDapp = {
-          name: action.account,
-          accounts: [action.account],
-          count: 1,
-        };
-        topDapps.push(topDapp);
-      } else {
-        topDapp.accounts = [...new Set([...topDapp.accounts, action.account])];
-        topDapp.count++;
-      }
-    });
-  });
-  topDapps.sort(function (a, b) {
-    return b.count - a.count;
-  });
-  const topDappsSliced = topDapps.slice(0, 5);
-
-  state.topDapps = topDappsSliced;
-  //io.emit("topDapps", topDappsSliced);
-};
-
-const processBlocksPerSecond = (blocks: ChainBlock[]) => {
-  const { topPerSecondDapps, txsPerSecond } = state;
-  blocks.forEach(function (block) {
-    const timestamp = formatUtcSecond(block.timestamp);
-    if (!topPerSecondDapps[timestamp]) {
-      topPerSecondDapps[timestamp] = [];
-    }
-    if (!txsPerSecond[timestamp]) {
-      txsPerSecond[timestamp] = 0;
-    }
-    txsPerSecond[timestamp] += block.transactions.length;
-
-    block.transactions.forEach(function (transaction) {
-      getActions(transaction)?.forEach(function (action) {
-        let topPerSecondDapp = topPerSecondDapps[timestamp].find(
-          function (topPerSecondDapp) {
-            if (topPerSecondDapp.accounts.includes(action.account)) return true;
-
-            return false;
-          },
-        );
-
-        if (!topPerSecondDapp) {
-          topPerSecondDapp = {
-            name: action.account,
-            accounts: [action.account],
-            count: 1,
-          };
-          topPerSecondDapps[timestamp].push(topPerSecondDapp);
-        } else {
-          topPerSecondDapp.accounts = [
-            ...new Set([...topPerSecondDapp.accounts, action.account]),
-          ];
-          topPerSecondDapp.count++;
+        const second = formatUtcSecond(block.timestamp);
+        if (block.block_num !== lastBlockId + 1) {
+          // Startup or a gap beyond the catch-up window can begin mid-second.
+          timestamp = undefined;
+          completeStart = false;
         }
-      });
-    });
-    topPerSecondDapps[timestamp].sort(function (a, b) {
-      return b.count - a.count;
-    });
-    const topPerSecondDappsSliced = topPerSecondDapps[timestamp].slice(0, 5);
-    topPerSecondDapps[timestamp] = topPerSecondDappsSliced;
+        if (second !== timestamp) {
+          if (timestamp && completeStart) {
+            io.emit("topPerSecondDapps", { timestamp, data: topFive(counts) });
+            io.emit("txsPerSecond", { timestamp, data: transactions });
+          }
+          completeStart = timestamp !== undefined || block.block_num === 1;
+          timestamp = second;
+          transactions = 0;
+          counts.clear();
+        }
 
-    //Remove Old Entries
-    if (Object.keys(topPerSecondDapps).length > 60) {
-      const deleteTimestamp = Object.keys(topPerSecondDapps).shift();
-      if (deleteTimestamp !== undefined)
-        delete topPerSecondDapps[deleteTimestamp];
+        transactions += block.transactions.length;
+        for (const { trx } of block.transactions) {
+          if (typeof trx !== "object") continue;
+          for (const { account } of trx?.transaction?.actions ?? []) {
+            counts.set(account, (counts.get(account) ?? 0) + 1);
+            totals.set(account, (totals.get(account) ?? 0) + 1);
+          }
+        }
+        lastBlockId = block.block_num;
+        io.to("transactions").emit("transactions", block.transactions);
+      }
+      state.topDapps = topFive(totals);
+    } finally {
+      running = false;
     }
-  });
-};
-
-export default async function (io: Pick<Server, "to">) {
-  const { cacheData } = state;
-  const currentBlockId = cacheData.chainInfo?.head_block_num;
-  if (currentBlockId === undefined) return;
-
-  const pendingBlocks = currentBlockId - Number(lastBlockId);
-  const limitBlocks = pendingBlocks > maxBlocks ? maxBlocks : pendingBlocks;
-  lastBlockId = currentBlockId - limitBlocks;
-
-  const promises: Promise<ChainBlock | void>[] = [];
-  if (lastBlockId && lastBlockId < currentBlockId) {
-    for (let i = 0; i < limitBlocks; i++) {
-      lastBlockId++;
-      const promise = BlockchainApiManager.getBlock(lastBlockId).catch(
-        (err) => {
-          logger.warn({ err }, "last getBlock promise error");
-        },
-      );
-      promises.push(promise);
-    }
-  } else {
-    lastBlockId = currentBlockId;
-    const promise = BlockchainApiManager.getBlock(currentBlockId).catch(
-      (err) => {
-        logger.warn({ err }, "current getBlock promise error");
-      },
-    );
-    promises.push(promise);
-  }
-
-  Promise.all(promises)
-    .then(function (datas) {
-      const blocks = datas.filter(
-        (data): data is ChainBlock => data !== undefined,
-      );
-      processBlocks(blocks, io);
-      processBlocksPerSecond(blocks);
-    })
-    .catch((err) => logger.error({ err }, "getBlocks promises error"));
+  };
 }

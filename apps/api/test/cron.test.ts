@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
 import blockchain from "../src/services/blockchainApiManager.js";
+import createBlocksJob from "../src/jobs/blocks.js";
 import type { CacheData } from "../src/types/state.js";
 
 const { generateTokensRank, getCacheData } = vi.hoisted(() => ({
@@ -104,10 +105,7 @@ describe("API cron startup", () => {
       .spyOn(blockchain, "getBlock")
       .mockRejectedValue(new Error("Unexpected block request"));
     try {
-      crons.createCronJobs(io);
-      const job = jobs.find(({ schedule }) => schedule === "*/2 * * * * *");
-      assert.ok(job);
-      await job.onTick();
+      await createBlocksJob(io)();
       expect(getBlock).not.toHaveBeenCalled();
     } finally {
       getBlock.mockRestore();

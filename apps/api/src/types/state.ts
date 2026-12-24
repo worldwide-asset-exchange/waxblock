@@ -39,6 +39,4 @@ export interface DappActivity {
 export interface ApiState {
   cacheData: CacheData;
   topDapps: DappActivity[];
-  topPerSecondDapps: Record<string, DappActivity[]>;
-  txsPerSecond: Record<string, number>;
 }

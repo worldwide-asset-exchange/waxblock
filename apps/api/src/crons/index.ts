@@ -1,17 +1,15 @@
 import cron, { type CronJob } from "cron";
-import { subSeconds } from "date-fns";
 import type { Server } from "socket.io";
 import { logger } from "../server.js";
 import config from "../config/config.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import { state } from "../state.js";
-import { formatUtcSecond } from "../utils/date.js";
 import producerHelper from "../helpers/producer.js";
 import proxyHelper from "../helpers/proxy.js";
 import tokenHelper from "../helpers/token.js";
 
 import chainInfoJob from "../jobs/chainInfo.js";
-import blocksJob from "../jobs/blocks.js";
+import createBlocksJob from "../jobs/blocks.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHUTDOWN_REFRESH_TIMEOUT_MS = 5_000;
@@ -33,9 +31,13 @@ const scheduleRefresh = (schedule: string, refresh: () => Promise<void>) => {
 };
 
 const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
+  const blocksJob = createBlocksJob(io);
   const chainInfoCronJob = new cron.CronJob(
     "* * * * * *",
-    trackRefresh(() => chainInfoJob(io)),
+    trackRefresh(async () => {
+      await chainInfoJob(io);
+      await blocksJob();
+    }),
     null,
     false,
   );
@@ -230,13 +232,6 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
     },
   );
 
-  const blocksCronJob = new cron.CronJob(
-    "*/2 * * * * *",
-    () => blocksJob(io),
-    null,
-    false,
-  );
-
   const topDappsCronJob = new cron.CronJob(
     "* * * * * *",
     function () {
@@ -247,47 +242,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
     false,
   );
 
-  const topPerSecondDappsCronJob = new cron.CronJob(
-    "* * * * * *",
-    function () {
-      const { topPerSecondDapps } = state;
-
-      const timestamp = formatUtcSecond(subSeconds(Date.now(), 15));
-
-      io.emit("topPerSecondDapps", {
-        timestamp: timestamp,
-        data: topPerSecondDapps[timestamp] || [],
-      });
-    },
-    null,
-    false,
-  );
-
-  const txsPerSecondCronJob = new cron.CronJob(
-    "* * * * * *",
-    function () {
-      const { txsPerSecond } = state;
-
-      const timestamp = formatUtcSecond(subSeconds(Date.now(), 5));
-
-      if (txsPerSecond[timestamp]) {
-        io.emit("txsPerSecond", {
-          timestamp: timestamp,
-          data: txsPerSecond[timestamp],
-        });
-      }
-    },
-    null,
-    false,
-  );
-
-  realtimeJobs.push(
-    chainInfoCronJob,
-    blocksCronJob,
-    topDappsCronJob,
-    topPerSecondDappsCronJob,
-    txsPerSecondCronJob,
-  );
+  realtimeJobs.push(chainInfoCronJob, topDappsCronJob);
 
   //Run important cron jobs immediately on startup if cache is empty
   (async () => {
