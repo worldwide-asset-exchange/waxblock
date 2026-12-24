@@ -9,6 +9,7 @@ import {
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
 import JsonViewer from "../../app/components/ui/JsonViewer";
+import ScrollableTabs from "../../app/components/ui/ScrollableTabs";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import useBlockFinality from "../../app/hooks/useBlockFinality";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
@@ -200,27 +201,22 @@ function RamDeltas({ activeTab, ramDeltas }) {
 
 function TransactionTabs({ activeTab, setSearchParams }) {
   return (
-    <ul className="tabbbing transaction-tabs">
-      <li className={`${activeTab === "actions" ? "active" : ""}`}>
-        <a href="#actions" onClick={() => setSearchParams({ tab: "actions" })}>
-          Actions
+    <ScrollableTabs label="Transaction details" activeTab={activeTab}>
+      {Object.entries({
+        actions: "Actions",
+        traces: "Traces",
+        ram: "RAM Deltas",
+        raw: "Raw",
+      }).map(([tab, label]) => (
+        <a
+          key={tab}
+          href={"#" + tab}
+          aria-current={activeTab === tab ? "page" : undefined}
+          onClick={() => setSearchParams({ tab })}
+        >
+          {label}
         </a>
-      </li>
-      <li className={`${activeTab === "traces" ? "active" : ""}`}>
-        <a href="#traces" onClick={() => setSearchParams({ tab: "traces" })}>
-          Traces
-        </a>
-      </li>
-      <li className={`${activeTab === "ram" ? "active" : ""}`}>
-        <a href="#ram" onClick={() => setSearchParams({ tab: "ram" })}>
-          RAM Deltas
-        </a>
-      </li>
-      <li className={`${activeTab === "raw" ? "active" : ""}`}>
-        <a href="#raw" onClick={() => setSearchParams({ tab: "raw" })}>
-          Raw
-        </a>
-      </li>
-    </ul>
+      ))}
+    </ScrollableTabs>
   );
 }

@@ -1,0 +1,106 @@
+.scrollable-tabs {
+  position: relative;
+  min-width: 0;
+  margin: 8px 0 12px;
+  border-bottom: 1px solid #30305c;
+
+  nav {
+    display: flex;
+    position: relative;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 60px;
+    gap: 24px;
+    --left: -20px;
+    --right: -20px;
+
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  &:has(button) nav {
+    mask-image: linear-gradient(
+      to right,
+      transparent var(--left),
+      black calc(var(--left) + 20px),
+      black calc(100% - var(--right) - 20px),
+      transparent calc(100% - var(--right))
+    );
+  }
+
+  .scroll-left + nav {
+    --left: 40px;
+  }
+
+  nav:has(+ .scroll-right) {
+    --right: 40px;
+  }
+
+  a {
+    flex: none;
+    padding: 12px 0;
+    color: #dcdcf1;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+  }
+
+  a[aria-current],
+  a:hover {
+    color: white;
+    border-color: #9387ff;
+  }
+
+  button {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    padding: 0;
+    background: transparent;
+    color: #dcdcf1;
+    cursor: pointer;
+  }
+
+  .scroll-left {
+    left: 0;
+  }
+
+  .scroll-right {
+    right: 0;
+  }
+
+  :is(button, a):focus-visible {
+    outline: 2px solid #ffa724;
+    outline-offset: -2px;
+  }
+
+  @media (max-width: 1027px) {
+    margin: 4px 0;
+    nav {
+      gap: 0;
+    }
+    a {
+      flex-grow: 1;
+      padding-inline: min(3.2vw, 12px);
+      text-align: center;
+    }
+  }
+}
+
+@media (min-width: 1028px) {
+  .form_box .scrollable-tabs {
+    margin: 5px 0 25px;
+    nav {
+      gap: 40px;
+    }
+    a {
+      padding: 0 0 10px;
+    }
+  }
+}

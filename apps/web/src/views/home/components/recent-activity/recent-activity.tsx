@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Link, useLocation } from "react-router";
 
+import ScrollableTabs from "../../../../app/components/ui/ScrollableTabs";
 import config from "../../../../app/config";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
 import Multisigs from "./multisigs";
@@ -45,18 +46,17 @@ const RecentActivity = memo(function RecentActivity({
       <h2 id="home-rankings">
         {active.id === "producers" ? "Guild rankings" : active.label}
       </h2>
-      <ul className="tabbbing">
+      <ScrollableTabs label="Recent activity" activeTab={active.id}>
         {tabs.map(({ id, label }) => (
-          <li className={active.id === id ? "active" : ""} key={id}>
-            <Link
-              to={{ search, hash: `#${id}` }}
-              aria-current={active.id === id ? "page" : undefined}
-            >
-              {label}
-            </Link>
-          </li>
+          <Link
+            key={id}
+            to={{ search, hash: `#${id}` }}
+            aria-current={active.id === id ? "page" : undefined}
+          >
+            {label}
+          </Link>
         ))}
-      </ul>
+      </ScrollableTabs>
       <div className="tab active" id={active.id}>
         {active.id === "producers" && <Producers producer={producer} />}
         {active.id === "transactions" && <Transactions />}

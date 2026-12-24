@@ -3,7 +3,13 @@ import { Link } from "react-router";
 import JsonViewer from "../../ui/JsonViewer";
 import type { Transfer } from "./parse-transfer";
 
-export function TransferDetails({ transfer }: { transfer: Transfer }) {
+export function TransferDetails({
+  transfer,
+  inline = false,
+}: {
+  transfer: Transfer;
+  inline?: boolean;
+}) {
   const { account, assets, memo, extra } = transfer;
   const assetLinks = assets?.map((id) =>
     account === "atomicassets" || account === "simpleassets" ? (
@@ -18,7 +24,7 @@ export function TransferDetails({ transfer }: { transfer: Transfer }) {
   return (
     <>
       {assetLinks &&
-        (assetLinks.length > 3 ? (
+        (!inline && assetLinks.length > 3 ? (
           <details>
             <summary>View {assetLinks.length} asset IDs</summary>
             <div className="action-assets">{assetLinks}</div>
@@ -28,7 +34,7 @@ export function TransferDetails({ transfer }: { transfer: Transfer }) {
         ))}
       {typeof memo === "string" &&
         memo &&
-        (memo.length > 80 || memo.includes("\n") ? (
+        (!inline && (memo.length > 80 || memo.includes("\n")) ? (
           <details>
             <summary>View full memo</summary>
             <div className="action-memo" dir="auto">
@@ -40,12 +46,15 @@ export function TransferDetails({ transfer }: { transfer: Transfer }) {
             Memo <bdi>{memo}</bdi>
           </div>
         ))}
-      {Object.keys(extra).length > 0 && (
-        <details>
-          <summary>Additional fields</summary>
+      {Object.keys(extra).length > 0 &&
+        (inline ? (
           <JsonViewer value={extra} />
-        </details>
-      )}
+        ) : (
+          <details>
+            <summary>Additional fields</summary>
+            <JsonViewer value={extra} />
+          </details>
+        ))}
     </>
   );
 }

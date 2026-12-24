@@ -1,55 +1,23 @@
-import { Link, Outlet, useLocation } from "react-router";
+import { Outlet } from "react-router";
+
+import WalletTabs from "../components/wallet-tabs";
 
 const Utilities = () => {
-  const location = useLocation();
-
   return (
-    <>
-      <div className="form_box manage_form active">
-        <ul className="form_tabs">
-          <li
-            className={`nav-link ${
-              ["/wallet/utilities", "/wallet/utilities/keys"].includes(
-                location.pathname,
-              )
-                ? "active"
-                : ""
-            }`}
-          >
-            <Link to="/wallet/utilities/keys">Key Generator</Link>
-          </li>
-          <li
-            className={`nav-link ${
-              ["/wallet/utilities/format-keys"].includes(location.pathname)
-                ? "active"
-                : ""
-            }`}
-          >
-            <Link to="/wallet/utilities/format-keys">Format Keys</Link>
-          </li>
-          <li
-            className={`nav-link ${
-              ["/wallet/utilities/cancel-deferred"].includes(location.pathname)
-                ? "active"
-                : ""
-            }`}
-          >
-            <Link to="/wallet/utilities/cancel-deferred">Cancel Deferred</Link>
-          </li>
-          <li
-            className={`nav-link ${
-              ["/wallet/utilities/upload-contract"].includes(location.pathname)
-                ? "active"
-                : ""
-            }`}
-          >
-            <Link to="/wallet/utilities/upload-contract">Upload Contract</Link>
-          </li>
-        </ul>
+    <div className="form_box manage_form active">
+      <WalletTabs
+        label="Wallet utilities"
+        base="/wallet/utilities"
+        tabs={[
+          ["keys", "Key Generator"],
+          ["format-keys", "Format Keys"],
+          ["cancel-deferred", "Cancel Deferred"],
+          ["upload-contract", "Upload Contract"],
+        ]}
+      />
 
-        <Outlet />
-      </div>
-    </>
+      <Outlet />
+    </div>
   );
 };
 

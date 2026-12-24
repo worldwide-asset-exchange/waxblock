@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Link } from "react-router";
@@ -71,7 +71,6 @@ const ActivityRow = ({
   datesInUtc,
   status,
 }: ActivityRowProps) => {
-  const [expanded, setExpanded] = useState(false);
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(
     null,
   );
@@ -110,39 +109,23 @@ const ActivityRow = ({
 
   return (
     <li>
-      <div className="activity-summary">
-        <div>
-          {transfer && (
-            <TransferSummary data={transfer} account={accountName} />
-          )}
-          {(!transfer || account !== "eosio.token") && (
-            <span>{actionType}</span>
-          )}
-        </div>
-        <button
-          type="button"
-          aria-expanded={expanded}
-          aria-label={expanded ? "Hide data" : "View data"}
-          onClick={() => setExpanded((open) => !open)}
-        >
-          <ChevronDown size={18} aria-hidden="true" />
-        </button>
-      </div>
       <div className="activity-meta">
         {transaction}
-        {timestamp}
+        <span className="activity-action">{actionType}</span>
+        <span className="activity-date">{timestamp}</span>
       </div>
-      {expanded && (
-        <ExpandedActivity
-          transfer={transfer}
-          account={account}
-          actionType={actionType}
-          id={id}
-          isTransfer={isTransfer}
-          rawData={rawData}
-          data={data}
-        />
-      )}
+      <div className="activity-data">
+        {transfer ? (
+          <>
+            <TransferSummary data={transfer} account={accountName} />
+            <TransferDetails transfer={transfer} inline />
+          </>
+        ) : isTransfer ? (
+          rawData
+        ) : (
+          data
+        )}
+      </div>
     </li>
   );
 };
@@ -255,36 +238,4 @@ function activityMetadata({
     "Time unavailable"
   );
   return { actionType, timestamp };
-}
-
-function ExpandedActivity({
-  transfer,
-  account,
-  actionType,
-  id,
-  isTransfer,
-  rawData,
-  data,
-}: {
-  transfer: Transfer | false | null;
-  account: string;
-  actionType: ReactNode;
-  id: string;
-  isTransfer: boolean;
-  rawData: ReactNode;
-  data: ReactNode;
-}) {
-  return (
-    <div className="activity-data">
-      {transfer && account === "eosio.token" && <div>{actionType}</div>}
-      {id && <code>{id}</code>}
-      {transfer ? (
-        <TransferDetails transfer={transfer} />
-      ) : isTransfer ? (
-        rawData
-      ) : (
-        data
-      )}
-    </div>
-  );
 }

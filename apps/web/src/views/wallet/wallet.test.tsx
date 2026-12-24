@@ -13,13 +13,16 @@ import Msig from "./msig";
 import Advanced from "./permissions/advanced";
 import Basic from "./permissions/basic";
 import LinkAuth from "./permissions/link-auth";
+import Permissions from "./permissions/permissions";
 import PowerUp from "./powerup";
 import Buy from "./ram/buy";
 import Ram from "./ram/ram";
+import Resources from "./resources/resources";
 import Stake from "./resources/stake";
 import Unstake from "./resources/unstake/unstake";
 import FormatKeys from "./utilities/format-keys";
 import UploadContract from "./utilities/upload-contract";
+import Utilities from "./utilities/utilities";
 import Wallet from "./wallet";
 
 vi.mock("react-helmet-async", () => ({ Helmet: () => null }));
@@ -108,6 +111,27 @@ async function fill(selector: string, value: string) {
 }
 const submit = 'input[type="submit"]';
 const confirm = "dialog.permission-review button:last-child";
+
+test.each([
+  [
+    "/wallet/utilities",
+    Utilities,
+    "Key Generator",
+    "upload-contract",
+    "Upload Contract",
+  ],
+  ["/wallet/resources", Resources, "Stake", "refund", "Refund"],
+  ["/wallet/permissions", Permissions, "Simple", "link-auth", "Link Auth"],
+] as const)(
+  "%s tabs select the default and follow links",
+  async (base, Page, first, slug, last) => {
+    await mount(<Page />, base, { ...wallet, session: null });
+    const selected = 'nav a[aria-current="page"]';
+    expect(get(selected).textContent).toBe(first);
+    await click('nav a[href="' + base + "/" + slug + '"]');
+    expect(get(selected).textContent).toBe(last);
+  },
+);
 
 test("task pages show network, account and exact funds with a separate tools menu", async () => {
   await mount(<Wallet />);

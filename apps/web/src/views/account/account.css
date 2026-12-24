@@ -13,11 +13,9 @@
 
   .activity-toolbar,
   .activity-controls,
-  .activity-summary,
   .activity-meta,
   .activity-export,
   .activity-id,
-  .account-tabs,
   .activity-pages {
     display: flex;
     flex-wrap: wrap;
@@ -30,34 +28,7 @@
     padding: 0;
   }
 
-  .account-tabs {
-    justify-content: flex-start;
-    gap: 0 24px;
-    border-bottom: 1px solid #30305c;
-    margin: 8px 0 12px;
-
-    a {
-      padding: 12px 0;
-      color: #dcdcf1;
-      font-size: 14px;
-      font-weight: 600;
-      border-bottom: 3px solid transparent;
-    }
-
-    a[aria-current],
-    a:hover {
-      color: white;
-      border-color: #9387ff;
-    }
-  }
-
-  :is(
-      .activity-toolbar,
-      .activity-controls,
-      .activity-pages,
-      .activity-summary,
-      .activity-id
-    )
+  :is(.activity-toolbar, .activity-controls, .activity-pages, .activity-id)
     button {
     display: inline-flex;
     justify-content: center;
@@ -240,18 +211,6 @@
     font-size: 14px;
   }
 
-  .activity-summary {
-    flex-wrap: nowrap;
-    color: #c2c2df;
-
-    > div {
-      min-width: 0;
-    }
-    button {
-      flex-shrink: 0;
-    }
-  }
-
   .activity-transfer {
     strong {
       display: block;
@@ -281,10 +240,23 @@
   }
 
   .activity-meta {
+    justify-content: flex-start;
     color: #adadcd;
     font-size: 13px;
     .activity-id a {
       font-size: 14px;
+    }
+  }
+
+  .activity-date {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  @media (max-width: 560px) {
+    .activity-action {
+      order: 1;
+      width: 100%;
     }
   }
 
@@ -304,8 +276,8 @@
     border-radius: 6px;
     margin: 6px 0;
 
-    code {
-      margin: 8px 0;
+    .activity-transfer {
+      margin-bottom: 4px;
     }
   }
 
@@ -338,7 +310,7 @@
     margin-bottom: 8px;
 
     .cont_sec.acc_sec {
-      padding: 0 12px;
+      padding: 0;
       border: 0;
       background: transparent;
 
@@ -359,6 +331,10 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: none;
       gap: 8px;
+
+      > .util_chart {
+        width: 100%;
+      }
 
       > * {
         grid-area: auto;
@@ -419,22 +395,7 @@
   .body_cont .account-activity.tab_sec {
     padding: 8px 12px;
 
-    .account-tabs[hidden] {
-      display: none;
-    }
-    .account-tabs:not([hidden]) {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 0 12px;
-      margin: 4px 0;
-
-      a {
-        font-size: 14px;
-      }
-    }
-
-    :is(.activity-toolbar, .activity-controls, .activity-summary, .activity-id)
-      button {
+    :is(.activity-toolbar, .activity-controls, .activity-id) button {
       background: none;
       border: 0;
       padding: 0;
@@ -447,18 +408,8 @@
       }
     }
 
-    :is(.activity-toolbar, .activity-summary) button[aria-expanded="true"] svg {
-      transform: rotate(180deg);
-    }
-
-    .activity-toolbar h2 button {
-      min-height: 44px;
-      color: white;
+    .activity-toolbar h2 {
       font-size: 20px;
-      font-weight: 700;
-      svg {
-        color: #b8adff;
-      }
     }
 
     .activity-results button,

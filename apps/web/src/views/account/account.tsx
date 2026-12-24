@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
-import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { use, useEffect, useState, useSyncExternalStore } from "react";
 import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import ResourceUtilization from "../../app/components/resource-utilization";
+import ScrollableTabs from "../../app/components/ui/ScrollableTabs";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
@@ -42,12 +43,6 @@ const Account = () => {
     () => false,
   );
   const [resourcesOpen, setResourcesOpen] = useState(false);
-  const [sectionsOpen, setSectionsOpen] = useState(false);
-  const sectionPickerRef = useRef<HTMLButtonElement>(null);
-  const closeSections = () => {
-    setSectionsOpen(false);
-    sectionPickerRef.current?.focus();
-  };
   const params = useParams();
   const accountName = params.account?.toLowerCase();
   const location = useLocation();
@@ -92,7 +87,9 @@ const Account = () => {
     config.network_type === "mainnet" || config.network_type === "testnet";
   const tabs = [
     ["transactions", "Transactions"],
-    ...(supportsHistory ? [["nft-assets", "NFT Assets"]] : []),
+    ...(supportsHistory
+      ? [["nft-assets", compact ? "NFTs" : "NFT Assets"]]
+      : []),
     ["tokens", "Tokens"],
     ["votes", "Votes"],
     ["keys", "Keys"],
@@ -151,15 +148,10 @@ const Account = () => {
       />
       <div className="cont_sec tab_sec account-activity">
         <AccountNavigation
-          compact={compact}
-          sectionPickerRef={sectionPickerRef}
-          sectionsOpen={sectionsOpen}
-          setSectionsOpen={setSectionsOpen}
           tabs={tabs}
           activeTab={activeTab}
           supportsHistory={supportsHistory}
           accountName={accountName}
-          closeSections={closeSections}
           location={location}
         />
         <ActivityPanels
@@ -467,53 +459,26 @@ function AccountOverview({
 }
 
 function AccountNavigation({
-  compact,
-  sectionPickerRef,
-  sectionsOpen,
-  setSectionsOpen,
   tabs,
   activeTab,
   supportsHistory,
   accountName,
-  closeSections,
   location,
 }) {
   return (
     <>
       <div className="activity-toolbar">
-        <h2>
-          {compact ? (
-            <button
-              type="button"
-              ref={sectionPickerRef}
-              aria-expanded={sectionsOpen}
-              aria-controls="account-sections"
-              onClick={() => setSectionsOpen((open) => !open)}
-            >
-              {tabs.find(
-                ([tab]) => getAccountTabFromHash(tab) === activeTab,
-              )?.[1] ?? "Account sections"}
-              <ChevronDown size={18} aria-hidden="true" />
-            </button>
-          ) : (
-            "Recent Activity"
-          )}
-        </h2>
+        <h2>Recent Activity</h2>
         {supportsHistory && <DownloadTransfers account_name={accountName} />}
       </div>
-      <nav
+      <ScrollableTabs
         id="account-sections"
-        className="account-tabs"
-        aria-label="Account sections"
-        hidden={compact && !sectionsOpen}
-        onKeyDown={(event) => {
-          if (compact && event.key === "Escape") closeSections();
-        }}
+        label="Account sections"
+        activeTab={activeTab}
       >
         {tabs.map(([tab, label]) => (
           <Link
             key={tab}
-            onClick={compact ? closeSections : undefined}
             to={{ search: location.search, hash: "#" + tab }}
             aria-current={
               activeTab === getAccountTabFromHash(tab) ? "page" : undefined
@@ -522,7 +487,7 @@ function AccountNavigation({
             {label}
           </Link>
         ))}
-      </nav>
+      </ScrollableTabs>
     </>
   );
 }

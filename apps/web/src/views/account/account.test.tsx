@@ -110,21 +110,14 @@ const render = async (compact = true) => {
 
 test("compact account keeps all tabs, filters and query parameters available", async () => {
   await render();
-  expect(find(".account-tabs").hidden).toBe(true);
-  await click('[aria-controls="account-sections"]');
-  expect(find(".account-tabs").hidden).toBe(false);
-  expect(container.querySelectorAll(".account-tabs a")).toHaveLength(9);
-  expect(find('.account-tabs a[aria-current="page"]').textContent).toBe(
+  expect(find("#account-sections").hidden).toBe(false);
+  expect(container.querySelectorAll("#account-sections a")).toHaveLength(9);
+  expect(find('#account-sections a[aria-current="page"]').textContent).toBe(
     "Transactions",
   );
   expect(
-    find('.account-tabs a[href$="#staked-from"]').getAttribute("href"),
+    find('#account-sections a[href$="#staked-from"]').getAttribute("href"),
   ).toContain("?nodeUrl=local");
-  await click('.account-tabs a[aria-current="page"]');
-  expect(find(".account-tabs").hidden).toBe(true);
-  expect(document.activeElement).toBe(
-    find('[aria-controls="account-sections"]'),
-  );
   expect(find(".account-resources").getAttribute("aria-expanded")).toBe(
     "false",
   );
@@ -164,7 +157,7 @@ test("compact account keeps all tabs, filters and query parameters available", a
   );
 });
 
-test("shows both parties for contract activity, copies the full ID and expands long data", async () => {
+test("shows both parties for contract activity, shows long data inline and copies the full ID", async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   await render();
@@ -178,15 +171,14 @@ test("shows both parties for contract activity, copies the full ID and expands l
   expect(find(".activity-id a").getAttribute("href")).toBe(
     "/transaction/" + id,
   );
-  expect(find(".activity-data")).toBeNull();
+  expect(find(".activity-action").textContent).toBe("eosio.token transfer");
+  expect(find(".activity-list").textContent).not.toContain(id);
+  expect(find(".activity-data .action-memo").textContent).toContain(
+    transfer.act.data.memo,
+  );
+  expect(find(".activity-list details")).toBeNull();
   await click('[aria-label^="Copy transaction ID"]');
   expect(writeText).toHaveBeenCalledWith(id);
-  await click('[aria-label="View data"]');
-  expect(find(".activity-data").textContent).toContain("eosio.token transfer");
-  expect(find(".activity-data").textContent).toContain(id);
-  expect(find(".activity-data").textContent).toContain(transfer.act.data.memo);
-  await click('[aria-label="Hide data"]');
-  expect(find(".activity-data")).toBeNull();
 });
 
 test("refresh accepts alternate timestamps and amounts and tolerates omitted fields", async () => {
@@ -223,7 +215,6 @@ test("refresh accepts alternate timestamps and amounts and tolerates omitted fie
   expect(list.textContent).toContain("12:34:56 UTC");
   expect(list.textContent).toContain("Time unavailable");
   expect(list.querySelector('a[href*="undefined"]')).toBeNull();
-  await click('.activity-list li:last-child [aria-label="View data"]');
   expect(list.textContent).toContain("Data unavailable");
 });
 
@@ -253,7 +244,7 @@ test.each([true, false])(
 
 test("desktop retains the four-column table and visible filters", async () => {
   await render(false);
-  expect(find(".account-tabs").hidden).toBe(false);
+  expect(find("#account-sections").hidden).toBe(false);
   expect(container.querySelectorAll(".pagination")).toHaveLength(2);
   expect(find("#activity-filters").hidden).toBe(false);
   expect(container.querySelectorAll(".activity-results th")).toHaveLength(4);
@@ -290,7 +281,6 @@ test.each([
   expect(find(".activity-transfer").textContent).toContain(
     "Received 2 NFTs from alice",
   );
-  await click('[aria-label="View data"]');
   expect(find(".activity-data .action-assets a").getAttribute("href")).toBe(
     "/nft/" + account + "/123",
   );
