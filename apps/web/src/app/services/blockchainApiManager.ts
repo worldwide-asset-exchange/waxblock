@@ -88,11 +88,12 @@ const BlockchainApiManager = {
       },
     );
   },
-  getTableByScope(params) {
+  getTableByScope(params, signal?: AbortSignal) {
     return FetchManager.post(
       { [config.endpoints.default]: 100 },
       {
         path: "/v1/chain/get_table_by_scope",
+        signal,
         data: Object.assign(
           {
             code: "",
