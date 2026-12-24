@@ -1,20 +1,18 @@
 import { Helmet } from "react-helmet-async";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import Explorer from "./components/explorer";
 import LatestActivity from "./components/latest-activity";
 import RecentActivity from "./components/recent-activity";
-import { SocketContext } from "../../app/contexts/socket-context";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
-import config from "../../app/config";
+import { useNetworkActivity } from "./use-network-activity";
+import "./home.css";
 
 const Home = () => {
-  const socket = useContext(SocketContext);
-
-  const [chainInfo, setChainInfo] = useState(null);
-  const [statistics, setStatistics] = useState(null);
+  const activity = useNetworkActivity();
   const explorerRef = useRef<HTMLDivElement>(null);
   const [showExplorer, setShowExplorer] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const supportsIntersectionObserver =
     typeof IntersectionObserver !== "undefined";
 
@@ -35,80 +33,46 @@ const Home = () => {
     return () => observer.disconnect();
   }, [supportsIntersectionObserver]);
 
-  useEffect(() => {
-    //////////No socket for localnet//////////
-    if (config.network_type === "localnet") {
-      const chainInfoInterval = setInterval(
-        (function getInfo() {
-          BlockchainApiManager.getInfo()
-            .then((chainInfo) => {
-              setChainInfo(chainInfo);
-            })
-            .catch((err) => console.log("getInfo error", err));
-
-          return getInfo;
-        })(),
-        30000,
-      );
-
-      setStatistics({
-        market_data: {
-          current_price: {
-            usd: 0,
-          },
-          market_cap: {
-            usd: 0,
-          },
-          fully_diluted_valuation: {
-            usd: 0,
-          },
-          price_change_percentage_24h: 0,
-        },
-      });
-
-      return () => {
-        clearInterval(chainInfoInterval);
-      };
-    }
-    //////////No socket for localnet//////////
-
-    if (!socket) return;
-
-    socket.off("chainInfo").on("chainInfo", (chainInfo) => {
-      setChainInfo(chainInfo);
-    });
-
-    socket.off("statistics").on("statistics", (statistics) => {
-      setStatistics(statistics);
-    });
-  }, [socket, socket?.connected]);
-
   return (
-    <>
+    <div className="wax-home">
       <Helmet>
         <title>The Official WAX Blockchain Explorer</title>
       </Helmet>
-
-      <LatestActivity chainInfo={chainInfo} statistics={statistics} />
-      {config.network_type === "mainnet" ||
-      config.network_type === "testnet" ? (
-        <div ref={explorerRef}>
-          <Explorer showChart={showExplorer || !supportsIntersectionObserver} />
-        </div>
-      ) : null}
-      <RecentActivity chainInfo={chainInfo} />
-    </>
+      <section
+        className="cont_sec home-network"
+        aria-labelledby="network-title"
+      >
+        <LatestActivity activity={activity} />
+        {activity.connection !== "Local" && (
+          <>
+            <button
+              type="button"
+              className="home-toggle"
+              aria-controls="home-charts"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              Contract activity and network TPS
+              {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+            <div id="home-charts" ref={explorerRef}>
+              <Explorer
+                activity={activity}
+                showChart={showExplorer || !supportsIntersectionObserver}
+              />
+            </div>
+          </>
+        )}
+      </section>
+      <RecentActivity producer={activity.head?.head_block_producer} />
+    </div>
   );
 };
 
-const HomeWrapper = () => {
-  return (
-    <>
-      <SocketContextProvider>
-        <Home />
-      </SocketContextProvider>
-    </>
-  );
-};
+const HomeWrapper = () => (
+  <SocketContextProvider>
+    <Home />
+  </SocketContextProvider>
+);
 
 export default HomeWrapper;

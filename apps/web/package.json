@@ -12,7 +12,7 @@
   "dependencies": {
     "@base-ui/react": "1.6.0",
     "@date-fns/utc": "2.1.1",
-    "@highcharts/react": "5.5.0",
+    "@tanstack/charts": "1.6.1",
     "@tanstack/react-query": "5.101.4",
     "@wharfkit/abicache": "4.0.2",
     "@wharfkit/antelope": "4.0.2",
@@ -21,8 +21,8 @@
     "@wharfkit/wallet-plugin-cleos": "4.0.2",
     "@wharfkit/wallet-plugin-cloudwallet": "4.0.2",
     "@wharfkit/web-ui": "4.0.2",
+    "d3-shape": "3.2.0",
     "date-fns": "4.4.0",
-    "highcharts": "13.0.0",
     "html-react-parser": "6.1.5",
     "lucide-react": "1.27.0",
     "react": "19.2.8",
@@ -38,6 +38,7 @@
     "socket.io-client": "4.8.3"
   },
   "devDependencies": {
+    "@types/d3-shape": "3.2.0",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@vitejs/plugin-react": "6.3.1",

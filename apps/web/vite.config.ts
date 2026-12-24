@@ -1,4 +1,3 @@
-/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import react from "@vitejs/plugin-react";
@@ -17,13 +16,7 @@ export default defineConfig({
     react(),
   ],
   optimizeDeps: {
-    // Preserve Highcharts' ESM series registration order in the dev server.
-    exclude: ["highcharts"],
     needsInterop: ["react-jdenticon"],
-  },
-  test: {
-    // Highcharts 13.0 uses extensionless ESM imports that Node cannot resolve directly.
-    server: { deps: { inline: ["@highcharts/react", "highcharts"] } },
   },
   build: {
     outDir: "build",

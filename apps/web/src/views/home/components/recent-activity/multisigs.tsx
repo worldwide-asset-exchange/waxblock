@@ -6,7 +6,7 @@ import BlockchainApiManager from "../../../../app/services/blockchainApiManager"
 
 const Multisigs = () => {
   const navigate = useNavigate();
-  const [, setLoader] = useState(0);
+  const [, setLoader] = useState(false);
 
   const { error, data: msigProposals } = useQuery({
     queryKey: [`msigProposals`],
