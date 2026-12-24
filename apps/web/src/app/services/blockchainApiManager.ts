@@ -61,11 +61,12 @@ const BlockchainApiManager = {
       },
     );
   },
-  getAccount(account_name) {
+  getAccount(account_name, signal?: AbortSignal) {
     return FetchManager.post(
       { [config.endpoints.default]: 100 },
       {
         path: "/v1/chain/get_account",
+        signal,
         data: { account_name: account_name },
       },
     );

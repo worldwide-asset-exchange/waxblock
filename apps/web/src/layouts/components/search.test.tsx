@@ -11,10 +11,11 @@ import Search from "./search";
 const navigate = vi.fn();
 vi.mock("react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("../../app/services/blockchainApiManager", () => ({
-  default: { getTableByScope: vi.fn() },
+  default: { getTableByScope: vi.fn(), getAccount: vi.fn() },
 }));
 
 const lookup = vi.mocked(BlockchainApiManager.getTableByScope);
+const getAccount = vi.mocked(BlockchainApiManager.getAccount);
 let root: Root;
 let container: HTMLDivElement;
 let input: HTMLInputElement;
@@ -92,6 +93,27 @@ test("one account match waits for selection and commits only once", async () => 
   expect(input.getAttribute("aria-expanded")).toBe("false");
   await debounce();
   expect(lookup).toHaveBeenCalledOnce();
+  expect(getAccount).not.toHaveBeenCalled();
+});
+
+test("mobile search offers an exact account missing from userres without navigating until tapped", async () => {
+  await resize(375);
+  lookup.mockResolvedValueOnce({ rows: [] });
+  getAccount.mockResolvedValueOnce({ account_name: "eosio.token" });
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>(".open_search")!.click(),
+  );
+  await type("eosio.token");
+  await debounce();
+  expect(getAccount).toHaveBeenCalledWith(
+    "eosio.token",
+    lookup.mock.calls[0][1],
+  );
+  const option = popup()!.querySelector<HTMLElement>('[role="option"]')!;
+  expect(option.textContent).toContain("eosio.token");
+  expect(navigate).not.toHaveBeenCalled();
+  await act(async () => option.click());
+  expect(navigate).toHaveBeenCalledExactlyOnceWith("/account/eosio.token");
 });
 
 test("Enter submits the typed account, even with a longer match", async () => {
@@ -192,6 +214,9 @@ test.each([
 );
 
 test("invalid input, empty matches and failed lookups give distinct feedback", async () => {
+  getAccount.mockRejectedValueOnce({
+    data: { error: { name: "account_query_exception" } },
+  });
   lookup
     .mockResolvedValueOnce({ rows: [] })
     .mockRejectedValueOnce(new Error("offline"));

@@ -100,18 +100,25 @@ const Search = () => {
               isAccount(name),
           )
           .map(accountItem);
-        setSuggestions({
-          items,
-          status: items.length
-            ? undefined
-            : "No matching accounts. Press Enter to try the exact name.",
-        });
-      } catch {
+        // System accounts can exist without an eosio.userres row.
+        if (!items.length) {
+          const account = await BlockchainApiManager.getAccount(prefix, signal);
+          if (signal.aborted) return;
+          if (account?.account_name !== prefix)
+            throw new Error("Unexpected account response");
+          items.push(accountItem(prefix));
+        }
+        setSuggestions({ items });
+      } catch (error) {
         if (!signal.aborted) {
+          const missing =
+            (error as { data?: { error?: { name?: string } } })?.data?.error
+              ?.name === "account_query_exception";
           setSuggestions({
             items: [],
-            status:
-              "Account suggestions unavailable. Press Enter to try the exact name or try again later.",
+            status: missing
+              ? "No matching accounts."
+              : "Account suggestions unavailable. Press Enter to try the exact name or try again later.",
           });
         }
       }
