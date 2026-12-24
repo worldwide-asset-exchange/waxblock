@@ -1,13 +1,16 @@
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import { getShortTrxId } from "../../../app/utilities/transaction";
-import React from "react";
-import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
-import { formatTimestamp, unixSeconds } from "../../../app/utilities/date";
-import { useEffect } from "react";
-import { useState } from "react";
+import ActivityRow from "./activity-row";
+import {
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { unixSeconds } from "../../../app/utilities/date";
 import {
   CONTRACT_UPDATE_FILTER,
   decrementDecimalString,
@@ -38,7 +41,9 @@ const getPageFromSearchParams = (searchParams: URLSearchParams) => {
   return Number.isInteger(queryPage) && queryPage > 0 ? queryPage - 1 : 0;
 };
 
-const Transactions = ({ balances }) => {
+const Transactions = ({ balances, compact }) => {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const historyStart = React.useRef<HTMLDivElement>(null);
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -261,6 +266,8 @@ const Transactions = ({ balances }) => {
   const {
     refetch,
     isPending,
+    isFetching,
+    isError,
     data: actions,
   } = useQuery({
     queryKey: [
@@ -286,7 +293,7 @@ const Transactions = ({ balances }) => {
           }),
         );
 
-        resolvedTotal = totalResults.total?.value || 0;
+        resolvedTotal = totalResults.total?.value ?? null;
         totalForQueryRef.current = resolvedTotal;
       }
 
@@ -364,19 +371,10 @@ const Transactions = ({ balances }) => {
     typeof totalCount === "number" ? totalCount : stableTotalItems;
   const pageCount = Math.ceil(totalItems / itemsPerPage);
 
-  const handlePageClick = (event) => {
-    //setCurrentItems([]);
-    updatePageSearchParam(event.selected);
-
-    //const newOffset = ((page - 1) * itemsPerPage) % proxies.length;
-
-    //setItemOffset(newOffset);
-  };
-
   const sortAction = (rowA, rowB) => {
     return (
-      unixSeconds(rowB.timestamp || rowB["@timestamp"]) -
-      unixSeconds(rowA.timestamp || rowA["@timestamp"])
+      unixSeconds(rowB.timestamp || rowB["@timestamp"] || 0) -
+      unixSeconds(rowA.timestamp || rowA["@timestamp"] || 0)
     );
   };
 
@@ -431,56 +429,167 @@ const Transactions = ({ balances }) => {
     applyFilters();
   }, [applyFilters, filterResetKey]);
 
-  const resetFilters = (e) => {
-    e.preventDefault();
+  const resetFilters = () => {
     setFilters(initialFilters);
     setSettings(initialSettings);
     setContractInput("");
     setActionInput("");
+    setTokenFilterOpen(false);
   };
 
-  const refreshActions = (e) => {
-    e.preventDefault();
-    refetch();
+  const filterCount = [
+    ...Object.values(filters.actions),
+    filters.contract.code || filters.contract.action,
+    filters.date.start || filters.date.end,
+    filters.token && filters.token !== "all",
+    filters.hideSmallTransfers,
+    filters.hideSpam,
+    filters.search,
+  ].filter(Boolean).length;
+
+  const changePage = (next: number) => {
+    updatePageSearchParam(next);
+    historyStart.current?.scrollIntoView?.({ block: "start" });
   };
+
+  const unknownTotal =
+    !pageCount && (page > 0 || actions?.actions.length === itemsPerPage);
+  const lastPage = unknownTotal
+    ? actions?.actions.length !== itemsPerPage
+    : page >= pageCount - 1;
+  const pagination =
+    (pageCount > 1 || unknownTotal || page > 0) &&
+    (compact || unknownTotal ? (
+      <nav className="activity-pages" aria-label="Transaction pages">
+        <button
+          type="button"
+          aria-label="First page"
+          disabled={!page}
+          onClick={() => changePage(0)}
+        >
+          <ChevronFirst aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Previous page"
+          disabled={!page}
+          onClick={() => changePage(page - 1)}
+        >
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        <span aria-live="polite">
+          {pageCount ? page + 1 + " of " + pageCount : "Page " + (page + 1)}
+        </span>
+        <button
+          type="button"
+          aria-label="Next page"
+          disabled={lastPage}
+          onClick={() => changePage(page + 1)}
+        >
+          <ChevronRight aria-hidden="true" />
+        </button>
+        {!unknownTotal && (
+          <button
+            type="button"
+            aria-label="Last page"
+            disabled={lastPage}
+            onClick={() => changePage(pageCount - 1)}
+          >
+            <ChevronLast aria-hidden="true" />
+          </button>
+        )}
+      </nav>
+    ) : (
+      <Pagination onPageChange={changePage} pageCount={pageCount} page={page} />
+    ));
+
+  const rows = actions?.actions
+    .filter(filterAction)
+    .sort(sortAction)
+    .map((action, index) => {
+      const timestamp = action.timestamp || action["@timestamp"];
+      return (
+        <ActivityRow
+          key={[
+            action.trx_id,
+            action.global_sequence ?? action.action_ordinal,
+            action.global_sequence == null ? index : "",
+          ].join("-")}
+          action={action}
+          accountName={params.account}
+          datesInUtc={settings.datesInUtc}
+          compact={compact}
+          status={
+            timestamp && unixSeconds(timestamp) * 1000 > reversibleAfter ? (
+              <span
+                className="tooltip"
+                role="img"
+                aria-label="Reversible transaction"
+                data-tip="This is a reversible transaction since it has not been confirmed by at least 15/21 validators."
+              >
+                <Icon name="clock" color="#f2711c" />
+              </span>
+            ) : null
+          }
+        />
+      );
+    });
 
   return (
     <>
       <div className="filter_sec">
-        <ul className="extra_btns">
-          <li>
-            <a
-              data-tip="Reset Filters"
-              href="#"
-              className="reset_btn"
+        <div className="activity-controls">
+          {compact ? (
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="activity-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <Icon name="filter" /> Filters ({filterCount})
+            </button>
+          ) : (
+            <strong>Filters ({filterCount})</strong>
+          )}
+          {(!compact || filtersOpen) && (
+            <button
+              type="button"
+              aria-label="Reset filters"
               onClick={resetFilters}
             >
-              <Icon name="x" />
-            </a>
-          </li>
-          <li>
-            <a
-              data-tip="Refresh Actions"
-              href="#"
-              className="refresh_btn"
-              onClick={refreshActions}
-            >
-              <Icon name="refresh" />
-            </a>
-          </li>
-        </ul>
-        <div className="filter_row">
+              <Icon name="x" /> Reset
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Refresh actions"
+            aria-busy={isFetching}
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            <Icon name="refresh" /> Refresh
+          </button>
+        </div>
+        <div
+          className="filter_row"
+          id="activity-filters"
+          hidden={compact && !filtersOpen}
+        >
+          <details className="activity-help">
+            <summary>How filters work</summary>
+            Category, contract or action, date range and token filters search
+            the entire history. Search, Hide Spam and Hide Small Balances apply
+            to this page only. Hide Small Balances excludes incoming transfers
+            below {settings.smallTransfersThreshold}. Hide Spam is on by default
+            and counts as one filter.
+          </details>
           <div className="filter_box">
-            <h4>
-              Category Action Filter:{" "}
-              <span data-tip="Filters entire history for category type.">
-                <Icon name="info" />
-              </span>
-            </h4>
+            <h4>Category Action Filter</h4>
             <div className="cat_btns">
               <input
                 type="button"
                 defaultValue="Receive Token"
+                aria-pressed={filters.actions.receive_token}
                 className={`${filters.actions.receive_token ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -500,6 +609,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="button"
                 defaultValue="Send Token"
+                aria-pressed={filters.actions.send_token}
                 className={`${filters.actions.send_token ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -519,6 +629,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="button"
                 defaultValue="Contract"
+                aria-pressed={filters.actions.contract}
                 className={`${filters.actions.contract ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -535,6 +646,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="button"
                 defaultValue="Account"
+                aria-pressed={filters.actions.account}
                 className={`${filters.actions.account ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -551,6 +663,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="button"
                 defaultValue="RAM / CPU / NET"
+                aria-pressed={filters.actions.resource}
                 className={`${filters.actions.resource ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -567,6 +680,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="button"
                 defaultValue="Producer"
+                aria-pressed={filters.actions.producer}
                 className={`${filters.actions.producer ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -583,6 +697,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="button"
                 defaultValue="Vote"
+                aria-pressed={filters.actions.vote}
                 className={`${filters.actions.vote ? "active" : ""}`}
                 onClick={() => {
                   setFilters((filters) => ({
@@ -599,16 +714,12 @@ const Transactions = ({ balances }) => {
             </div>
           </div>
           <div className="filter_box">
-            <h4>
-              Contract/Action Filter:{" "}
-              <span data-tip="Filters entire history for contract and/or action.">
-                <Icon name="info" />
-              </span>
-            </h4>
+            <h4>Contract/Action Filter</h4>
             <div className="cont_filter">
               <input
                 type="text"
                 name="contract_code"
+                aria-label="Contract name"
                 placeholder="Contract name"
                 value={contractInput}
                 onChange={(el) => {
@@ -618,6 +729,7 @@ const Transactions = ({ balances }) => {
               <input
                 type="text"
                 name="contract_action"
+                aria-label="Action name"
                 placeholder="Action name"
                 value={actionInput}
                 onChange={(el) => {
@@ -642,14 +754,10 @@ const Transactions = ({ balances }) => {
             </div>
           </div>
           <div className="filter_box">
-            <h4>
-              Date Filter:{" "}
-              <span data-tip="Filters action by date range.">
-                <Icon name="info" />
-              </span>
-            </h4>
+            <h4>Date Filter</h4>
             <div className="date_filter">
               <DateRangeFilter
+                key={[filters.date.start, filters.date.end].join("/")}
                 value={filters.date}
                 onChange={(date) =>
                   setFilters((filters) => ({
@@ -661,16 +769,12 @@ const Transactions = ({ balances }) => {
             </div>
           </div>
           <div className="filter_box">
-            <h4>
-              Token Filter:{" "}
-              <span data-tip="Filters entire history for token actions.">
-                <Icon name="info" />
-              </span>
-            </h4>
+            <h4>Token Filter</h4>
             <div className="token_filter">
               <button
                 type="button"
                 className="search_token_btn"
+                aria-expanded={tokenFilterOpen}
                 onClick={() => setTokenFilterOpen((open) => !open)}
               >
                 <Icon name="filter" />
@@ -678,84 +782,80 @@ const Transactions = ({ balances }) => {
                   ? "All Tokens"
                   : `${filters.token_balance.currency} ${filters.token_balance.contract}`}
               </button>
-              <div className={`search_box ${tokenFilterOpen ? "active" : ""}`}>
-                <div className="autocomplete" style={{ width: "100%" }}>
-                  <input
-                    id="tokenInput"
-                    type="text"
-                    name="id"
-                    autoComplete="off"
-                    value={filters.token_search}
-                    onChange={(e) => {
-                      setFilters((filters) => ({
-                        ...filters,
-                        token_search: e.target.value.toLowerCase(),
-                      }));
-                    }}
-                  />
-                  <div className="autocomplete-items">
-                    <div
-                      onClick={(e) => {
-                        e.preventDefault();
+              {tokenFilterOpen && (
+                <div className="search_box active">
+                  <div className="autocomplete" style={{ width: "100%" }}>
+                    <input
+                      id="tokenInput"
+                      aria-label="Find token"
+                      type="text"
+                      name="id"
+                      autoComplete="off"
+                      value={filters.token_search}
+                      onChange={(e) => {
                         setFilters((filters) => ({
                           ...filters,
-                          token: "all",
-                          token_balance: null,
+                          token_search: e.target.value.toLowerCase(),
                         }));
-                        setTokenFilterOpen(false);
                       }}
-                    >
-                      <a href="#">All Tokens</a>
+                    />
+                    <div className="autocomplete-items">
+                      <div
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setFilters((filters) => ({
+                            ...filters,
+                            token: "all",
+                            token_balance: null,
+                          }));
+                          setTokenFilterOpen(false);
+                        }}
+                      >
+                        <a href="#">All Tokens</a>
+                      </div>
+                      {balances &&
+                        balances.balances &&
+                        [...balances.balances]
+                          .sort((a, b) => (a.currency > b.currency ? 1 : -1))
+                          //.filter((balance) => balance.amount > 0)
+                          .filter((balance) => {
+                            if (
+                              [" ", balance.currency, balance.contract]
+                                .join(" ")
+                                .toLowerCase()
+                                .indexOf(filters.token_search.toLowerCase()) ===
+                              -1
+                            ) {
+                              return false;
+                            }
+                            return true;
+                          })
+                          .map((balance, index) => (
+                            <div
+                              key={index}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setFilters((filters) => ({
+                                  ...filters,
+                                  token: balance.contract,
+                                  token_balance: balance,
+                                }));
+                                setTokenFilterOpen(false);
+                              }}
+                            >
+                              <a href="#">
+                                {balance.currency} {balance.contract}
+                              </a>
+                            </div>
+                          ))}
                     </div>
-                    {balances &&
-                      balances.balances &&
-                      [...balances.balances]
-                        .sort((a, b) => (a.currency > b.currency ? 1 : -1))
-                        //.filter((balance) => balance.amount > 0)
-                        .filter((balance) => {
-                          if (
-                            [" ", balance.currency, balance.contract]
-                              .join(" ")
-                              .toLowerCase()
-                              .indexOf(filters.token_search.toLowerCase()) ===
-                            -1
-                          ) {
-                            return false;
-                          }
-                          return true;
-                        })
-                        .map((balance, index) => (
-                          <div
-                            key={index}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              setFilters((filters) => ({
-                                ...filters,
-                                token: balance.contract,
-                                token_balance: balance,
-                              }));
-                              setTokenFilterOpen(false);
-                            }}
-                          >
-                            <a href="#">
-                              {balance.currency} {balance.contract}
-                            </a>
-                          </div>
-                        ))}
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
           <div className="filter_box">
-            <h4>
-              Action Settings:{" "}
-              <span
-                data-tip={`Hide small balances: Less than ${settings.smallTransfersThreshold}.`}
-              >
-                <Icon name="info" />
-              </span>
-            </h4>
+            <h4>Action Settings</h4>
             <div className="action_settings">
               <div className="checkbox">
                 <input
@@ -814,8 +914,8 @@ const Transactions = ({ balances }) => {
             <div className="memo">
               <input
                 type="search"
-                placeholder="Search ..."
-                aria-label="Search"
+                placeholder="Search this page"
+                aria-label="Search this page"
                 value={filters.search}
                 onChange={(el) => {
                   setFilters((filters) => ({
@@ -829,124 +929,48 @@ const Transactions = ({ balances }) => {
         </div>
       </div>
 
-      {pageCount > 0 ? (
-        <Pagination
-          onPageChange={(selected) => handlePageClick({ selected })}
-          pageRangeDisplayed={3}
-          marginPagesDisplayed={1}
-          pageCount={pageCount}
-          page={pageCount > 0 ? page : 0}
-        />
-      ) : null}
-
-      <div className="table_row">
-        <div className="table_row_inner">
-          <table>
-            <thead>
-              <tr>
-                <th style={{ width: "15%" }}>TX ID</th>
-                <th style={{ width: "15%" }}>Date</th>
-                <th style={{ width: "15%" }}>Action</th>
-                <th style={{ width: "55%" }}>Data</th>
-              </tr>
-            </thead>
-            <tbody>
-              {isPending &&
-                Array(5)
-                  .fill(0)
-                  .map((item, index) => (
-                    <tr key={index}>
-                      <td style={{ width: "15%" }}>
-                        <Skeleton />
-                      </td>
-                      <td style={{ width: "15%" }}>
-                        <Skeleton />
-                      </td>
-                      <td style={{ width: "15%" }}>
-                        <Skeleton />
-                      </td>
-                      <td style={{ width: "55%" }}>
-                        <Skeleton />
-                      </td>
+      <div
+        ref={historyStart}
+        className="activity-results"
+        aria-busy={isFetching}
+      >
+        {(!compact || page > 0) && pagination}
+        {isError && (
+          <p role="alert">Unable to load activity. Use Refresh to try again.</p>
+        )}
+        {isPending ? (
+          <Skeleton count={5} height={40} />
+        ) : rows?.length ? (
+          compact ? (
+            <ul className="activity-list" aria-label="Transactions">
+              {rows}
+            </ul>
+          ) : (
+            <div className="table_row">
+              <div className="table_row_inner">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>TX ID</th>
+                      <th>Date</th>
+                      <th>Action</th>
+                      <th>Data</th>
                     </tr>
-                  ))}
-
-              {!isPending &&
-                actions &&
-                actions.actions
-                  .filter(filterAction)
-                  .sort(sortAction)
-                  .map((action, index) => {
-                    const account =
-                      getContractUpdateAccount(action.act) ??
-                      action.act.account;
-                    return (
-                      <tr key={index}>
-                        <td style={{ width: "15%" }}>
-                          <Link to={`/transaction/${action.trx_id}`}>
-                            {getShortTrxId(action.trx_id)}
-                          </Link>
-                          &nbsp;
-                          {unixSeconds(
-                            action.timestamp || action["@timestamp"],
-                          ) *
-                            1000 >
-                          reversibleAfter ? (
-                            <span
-                              className="tooltip"
-                              data-tip="This is a reversible transaction since it has not been confirmed by at least 15/21 validators."
-                            >
-                              <Icon name="clock" color="#f2711c" />
-                            </span>
-                          ) : null}
-                        </td>
-                        <td style={{ width: "15%", whiteSpace: "nowrap" }}>
-                          {formatTimestamp(
-                            action.timestamp || action["@timestamp"],
-                            "MMM dd yyyy, HH:mm:ss",
-                            settings.datesInUtc,
-                          )}
-                        </td>
-                        <td style={{ width: "15%", whiteSpace: "nowrap" }}>
-                          <Link to={`/account/${account}`}>
-                            <span className="type">{account}</span>
-                          </Link>
-                          &nbsp;
-                          <span className="type">{action.act.name}</span>
-                        </td>
-                        <td style={{ width: "55%" /*,wordBreak:'break-all'*/ }}>
-                          <DisplayActionData
-                            action={action.act}
-                            account_name={params.account}
-                          />
-                        </td>
-                      </tr>
-                    );
-                  })}
-              {!isPending &&
-              actions &&
-              actions.actions.filter(filterAction).sort(sortAction).length ===
-                0 ? (
-                <tr>
-                  <td colSpan={4}>
-                    No Actions Found (check filters or load more actions)
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+                  </thead>
+                  <tbody>{rows}</tbody>
+                </table>
+              </div>
+            </div>
+          )
+        ) : (
+          !isError && (
+            <p role="status">
+              No actions found. Check filters or try another page.
+            </p>
+          )
+        )}
+        {pagination}
       </div>
-
-      {pageCount > 0 ? (
-        <Pagination
-          onPageChange={(selected) => handlePageClick({ selected })}
-          pageRangeDisplayed={3}
-          marginPagesDisplayed={1}
-          pageCount={pageCount}
-          page={pageCount > 0 ? page : 0}
-        />
-      ) : null}
     </>
   );
 };
