@@ -1,315 +1,143 @@
-import type {
-  ChartOptions,
-  HighchartsReactRefObject,
-} from "../../../app/utilities/highcharts";
-import {
-  lazy,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { lazy, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 import ChartBoundary from "../../../app/components/chart-boundary";
-import { SocketContext } from "../../../app/contexts/socket-context";
 import { numberFormat } from "../../../app/utilities/format";
+import { formatTimestamp } from "../../../app/utilities/date";
+import { historySeconds } from "../activity-history";
+import type { NetworkActivity } from "../use-network-activity";
 
-const Chart = lazy(() =>
-  import("../../../app/utilities/highcharts").then(({ Chart }) => ({
-    default: Chart,
-  })),
-);
+const ActivityChart = lazy(() => import("./activity-chart"));
+const loadingChart = <Skeleton height={270} />;
 
-type DappActivitySample = {
-  timestamp: string;
-  data: { name: string; count: number }[];
-};
-
-const sampleLimit = 10;
-
-const appendSamples = (
-  chart: HighchartsReactRefObject["chart"],
-  samples: DappActivitySample[],
-) => {
-  const names = chart.series.map(({ name }) => name);
-  const counts: number[] = [];
-  for (const sample of samples) {
-    const timestamp = new Date(`${sample.timestamp}Z`).getTime();
-    const dapps = [...sample.data].sort((a, b) =>
-      a.name.toLowerCase() > b.name.toLowerCase() ? 1 : -1,
+const Explorer = ({
+  activity: { tps, contracts, connection },
+  showChart,
+}: {
+  activity: NetworkActivity;
+  showChart: boolean;
+}) => {
+  const [mode, setMode] = useState<"contracts" | "tps">("contracts");
+  const [hidden, setHidden] = useState(new Set<string>());
+  const [highlighted, setHighlighted] = useState<string>();
+  if (connection === "Disconnected") {
+    return (
+      <p className="home-offline">Waiting for the live feed to reconnect.</p>
     );
-    chart.series.forEach((series, index) => {
-      const dapp = dapps[index];
-      names[index] = dapp?.name ?? names[index];
-      counts[index] = dapp?.count ?? 0;
-      const shift =
-        "data" in series.options &&
-        (series.options.data?.length ?? 0) >= sampleLimit;
-      series.addPoint({ x: timestamp, y: counts[index] }, false, shift);
-    });
   }
 
-  chart.series
-    .map((series, index) => ({
-      series,
-      name: names[index],
-      count: counts[index],
-    }))
-    .sort((a, b) => b.count - a.count)
-    .forEach(({ series, name }, legendIndex) => {
-      series.update({ type: "areaspline", name, legendIndex }, false);
-    });
-  chart.redraw();
-};
-
-const Explorer = ({ showChart = true }: { showChart?: boolean }) => {
-  const socket = useContext(SocketContext);
-  const chartRef = useRef<HighchartsReactRefObject>(null);
-  const pendingSamples = useRef<DappActivitySample[]>([]);
-  const [hasActivity, setHasActivity] = useState(false);
-  const [seriesFilters, setSeriesFilters] = useState<
-    { name: string; color: string; visible: boolean }[]
-  >([]);
-
-  const syncSeriesFilters = useCallback(
-    (chart: HighchartsReactRefObject["chart"]) => {
-      setSeriesFilters(
-        chart.series.map((series) => ({
-          name: series.name,
-          color: typeof series.color === "string" ? series.color : "#26264E",
-          visible: series.visible,
-        })),
-      );
-    },
-    [],
-  );
-
-  const [options] = useState<ChartOptions>({
-    chart: {
-      type: "areaspline",
-      backgroundColor: "#1B1B41",
-    },
-    title: {
-      text: "",
-    },
-    accessibility: {
-      description:
-        "Live area spline chart showing recent transactions per dapp on the WAX network.",
-    },
-    legend: {
-      layout: "vertical",
-      align: "left",
-      verticalAlign: "top",
-      enabled: window.innerWidth < 768 ? false : true,
-      x: 300,
-      y: 0,
-      floating: true,
-      shadow: true,
-      borderWidth: 0,
-      borderRadius: 3,
-      backgroundColor: "#0A0A27",
-      //labelFormat: "{name}&nbsp;&nbsp;180,034",
-      title: {
-        text: "LATEST TXNS PER DAPP",
-        style: {
-          color: "#ffffff",
-        },
-      },
-      labelFormatter: function () {
-        const record = "data" in this ? this.data[this.data.length - 1] : this;
-        return this.name + " " + numberFormat(record ? record.y : 0) + " TXNS";
-      },
-      padding: 12,
-      itemMarginBottom: 3,
-      itemMarginTop: 3,
-      itemStyle: {
-        color: "#ffffff",
-        fontWeight: "normal",
-        fontSize: "14px",
-      },
-      itemHoverStyle: {
-        color: "#878787",
-      },
-    },
-    xAxis: {
-      // categories: [
-      //   "12:01",
-      //   "12:02",
-      //   "12:03",
-      //   "12:04",
-      //   "12:05",
-      //   "12:06",
-      //   "12:07",
-      //   "12:08",
-      //   "12:09",
-      //   "12:10",
-      //   "12:11",
-      // ],
-      gridLineWidth: 1,
-      minorGridLineWidth: 0,
-      gridLineDashStyle: "LongDash",
-      gridLineColor: "#37376C",
-      lineColor: "transparent",
-      type: "datetime",
-      labels: {
-        overflow: "justify",
-        style: { color: "#ffffff", fontSize: "8px" },
-      },
-    },
-    yAxis: {
-      title: {
-        text: "Transactions",
-      },
-      gridLineWidth: 0,
-      minorGridLineWidth: 0,
-      labels: {
-        style: { color: "#ffffff", fontSize: "8px" },
-      },
-    },
-    tooltip: {
-      shared: true,
-      valueSuffix: " transactions",
-    },
-    credits: {
-      enabled: false,
-    },
-    plotOptions: {
-      areaspline: {
-        fillOpacity: 0.5,
-      },
-    },
-    series: [
-      { name: "Top 1", color: "#FF2CC4", lineWidth: 3, data: [] },
-      { name: "Top 2", color: "#7C00A8", lineWidth: 3, data: [] },
-      { name: "Top 3", color: "#0075FF", lineWidth: 3, data: [] },
-      { name: "Top 4", color: "#0BBD7D", lineWidth: 3, data: [] },
-      { name: "Top 5", color: "#7798BF", lineWidth: 3, data: [] },
-    ],
-  });
-
-  useEffect(() => {
-    if (!socket?.connected) return;
-
-    const onActivity = (sample: DappActivitySample) => {
-      const chart = chartRef.current?.chart;
-      if (chart) {
-        appendSamples(chart, [sample]);
-        syncSeriesFilters(chart);
-        return;
-      }
-
-      const samples = pendingSamples.current;
-      if (!samples.length) {
-        if (!sample.data.length) return;
-        setHasActivity(true);
-      }
-      samples.push(sample);
-      if (samples.length > sampleLimit) samples.shift();
-    };
-    socket.on("topPerSecondDapps", onActivity);
-    return () => {
-      socket.off("topPerSecondDapps", onActivity);
-    };
-  }, [socket, socket?.connected, syncSeriesFilters]);
-
-  const onChartReady = (chart: HighchartsReactRefObject["chart"]) => {
-    const samples = pendingSamples.current;
-    if (samples.length) {
-      appendSamples(chart, samples);
-      pendingSamples.current = [];
-    }
-    syncSeriesFilters(chart);
+  const byContract = mode === "contracts";
+  const feed = byContract ? contracts : tps;
+  const series = byContract ? contracts?.series : undefined;
+  const hasSeries = !!series?.length;
+  const toggle = (name: string) => {
+    const next = new Set(hidden);
+    if (next.has(name)) next.delete(name);
+    else next.add(name);
+    setHidden(next);
   };
 
-  const loadingChart = <Skeleton height={400} />;
+  let message: string;
+  if (feed === null)
+    message = byContract ? "Contract updates delayed" : "TPS updates delayed";
+  else if (series && !hasSeries) message = "No contract activity reported yet.";
+  else if (feed && feed.time === null)
+    message = "No timestamp for this sample.";
+  else if (hasSeries && series.every(({ name }) => hidden.has(name)))
+    message = "Select a contract to show its activity.";
 
   return (
-    <>
-      <div className="cont_sec exp_sec">
-        <h2>WAX Explorer</h2>
-        <p>Transactions on WAX</p>
-        {/* <div className="chart_tabbing">
-          <a href="#" className="toggle_tabs">
-            Transactions
-          </a>
-          <ul className="chart_tabs">
-            <li className="faded">
-              <a className="filtered active" href="#" data-title="transactions">
-                Transactions
-              </a>
-            </li>
-            <li>
-              <a className="filtered" href="#" data-title="cpu-usage">
-                CPU Usage
-              </a>
-            </li>
-          </ul>
+    <section className="home-activity" aria-label="Network activity">
+      <div className="home-chart-heading">
+        <div
+          className="home-chart-modes"
+          role="group"
+          aria-label="Activity chart"
+        >
+          <button
+            type="button"
+            aria-pressed={byContract}
+            onClick={() => setMode("contracts")}
+          >
+            Contract Activity
+          </button>
+          <button
+            type="button"
+            aria-pressed={!byContract}
+            onClick={() => setMode("tps")}
+          >
+            Network TPS
+          </button>
         </div>
-        <div className="time_list">
-          <ul>
-            <li className="active">
-              <a href="#">1H</a>
-            </li>
-            <li>
-              <a href="#">1D</a>
-            </li>
-            <li>
-              <a href="#">1W</a>
-            </li>
-            <li>
-              <a href="#">1M</a>
-            </li>
-            <li>
-              <a href="#">1Y</a>
-            </li>
-          </ul>
-        </div> */}
-        <div className="chart_block transactions" id="transactions">
-          <div className="box_inner">
-            {showChart && hasActivity ? (
-              <ChartBoundary loading={loadingChart}>
-                <Chart
-                  options={options}
-                  ref={chartRef}
-                  callback={onChartReady}
-                />
-              </ChartBoundary>
-            ) : (
-              loadingChart
-            )}
-          </div>
-          <div className="filters" style={{ justifyContent: "center" }}>
-            {seriesFilters.map((series, index) => (
-              <a
-                href="#"
-                className="filter"
-                key={index}
-                style={{
-                  borderColor: series.visible ? series.color : "#26264E",
-                }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  const chart = chartRef.current?.chart;
-                  if (!chart) return;
-                  const chartSeries = chart.series[index];
-                  chartSeries.setVisible(!chartSeries.visible);
-                  syncSeriesFilters(chart);
-                }}
-              >
-                {/* <span
-                    style={{
-                      background:
-                        "url(/common/images/icon.png) no-repeat center center",
-                    }}
-                  /> */}
-                &nbsp;&nbsp;&nbsp;{series.name}
-              </a>
-            ))}
-          </div>
-        </div>
+        <small>
+          {byContract ? "Actions per second" : "Transactions per second"}
+          {feed?.time != null &&
+            ` · ${formatTimestamp(feed.time, "HH:mm:ss", true)} UTC`}
+        </small>
       </div>
-    </>
+      <div className="home-plot">
+        <div className="home-trend">
+          {message ? (
+            <p role="status">{message}</p>
+          ) : showChart && feed ? (
+            <ChartBoundary loading={loadingChart}>
+              <ActivityChart
+                feed={feed}
+                hidden={hidden}
+                highlighted={byContract ? highlighted : undefined}
+              />
+            </ChartBoundary>
+          ) : (
+            loadingChart
+          )}
+        </div>
+        {hasSeries && (
+          <div
+            className="home-contracts"
+            role="group"
+            aria-label="Toggle contract lines"
+          >
+            <div>
+              <strong>Contract</strong>
+              <span>Actions/s</span>
+              <span>
+                {feed.time === null ? "Actions" : `${historySeconds}s total`}
+              </span>
+            </div>
+            {series.map(({ name, color, symbol, total, points }) => {
+              const last = points[points.length - 1]?.[1];
+              return (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={!hidden.has(name)}
+                  aria-label={`${name}, ${numberFormat(total)} reported actions, ${last == null ? "no latest sample" : numberFormat(last) + " actions per second"}`}
+                  disabled={feed.time === null}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setHighlighted(name);
+                  }}
+                  onPointerLeave={() => setHighlighted(undefined)}
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible"))
+                      setHighlighted(name);
+                  }}
+                  onBlur={() => setHighlighted(undefined)}
+                  onClick={() => toggle(name)}
+                >
+                  <span
+                    data-marker={symbol}
+                    style={{ backgroundColor: color }}
+                    aria-hidden="true"
+                  />
+                  <span>{name}</span>
+                  <span>{last == null ? "—" : numberFormat(last)}</span>
+                  <strong>{numberFormat(total)}</strong>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 

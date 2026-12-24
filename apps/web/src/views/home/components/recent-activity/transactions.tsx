@@ -11,34 +11,24 @@ const Transactions = () => {
   const [status, setStatus] = useState("started");
 
   useEffect(() => {
-    //////////No socket for localnet//////////
-    if (config.network_type === "localnet") return;
-    //////////No socket for localnet//////////
-
-    if (status === "paused") {
-      socket.emit("leave", "transactions");
-    } else {
-      socket.emit("join", "transactions");
-    }
-  }, [socket, status]);
-
-  useEffect(() => {
-    //////////No socket for localnet//////////
-    if (config.network_type === "localnet") return;
-    //////////No socket for localnet//////////
-
-    if (!socket) return;
-
-    socket.emit("join", "transactions");
-    socket.off("transactions").on("transactions", (recentTransactions) => {
+    if (config.network_type === "localnet" || !socket || status === "paused")
+      return;
+    const join = () => socket.emit("join", "transactions");
+    const onTransactions = (recentTransactions) => {
+      if (!Array.isArray(recentTransactions)) return;
       setTransactions((transactions) =>
         [...recentTransactions, ...transactions].slice(0, 20),
       );
-    });
-    return () => {
-      socket.emit("leave", "transactions");
     };
-  }, [socket, socket?.connected]);
+    socket.on("connect", join);
+    socket.on("transactions", onTransactions);
+    if (socket.connected) join();
+    return () => {
+      socket.off("connect", join);
+      socket.off("transactions", onTransactions);
+      if (socket.connected) socket.emit("leave", "transactions");
+    };
+  }, [socket, status]);
 
   const itemsPerPage = 20;
 
@@ -56,7 +46,8 @@ const Transactions = () => {
   return (
     <>
       <div>
-        <a
+        <button
+          type="button"
           className={`more_btn ${
             status === "started" ? "btn-primary" : "btn-success"
           } `}
@@ -69,7 +60,7 @@ const Transactions = () => {
           }}
         >
           {status === "started" ? "Pause" : "Play"}
-        </a>
+        </button>
         &nbsp; <label style={{ color: "#CDCDCD" }}>Live WAX Transactions</label>
       </div>
       <table>
@@ -85,7 +76,7 @@ const Transactions = () => {
           {!currentItems.length ? (
             <>
               <tr>
-                <td colSpan="4">Loading live transactions...</td>
+                <td colSpan={4}>Loading live transactions...</td>
               </tr>
             </>
           ) : null}

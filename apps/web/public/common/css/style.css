@@ -3653,8 +3653,7 @@ header .notifications {
     height: 150px;
 }
 
-.body_cont .acc_sec_wide .acc_sec .util_box .util_chart .util_container>div,
-.body_cont .acc_sec_wide .acc_sec .util_box .util_chart .util_container .highcharts-container {
+.body_cont .acc_sec_wide .acc_sec .util_box .util_chart .util_container>div {
     height: 150px !important;
 }
 
@@ -3860,8 +3859,7 @@ header .notifications {
     height: 150px;
 }
 
-.body_cont .wallet_sec .acc_sec .util_box .util_chart .util_container>div,
-.body_cont .wallet_sec .acc_sec .util_box .util_chart .util_container .highcharts-container {
+.body_cont .wallet_sec .acc_sec .util_box .util_chart .util_container>div {
     height: 150px !important;
 }
 

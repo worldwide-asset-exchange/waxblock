@@ -1,32 +1,151 @@
 // @vitest-environment happy-dom
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { io } from "socket.io-client";
-import { expect, test, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
+import { io, type Socket } from "socket.io-client";
+import { afterEach, expect, test, vi } from "vitest";
 import { SocketContext } from "../../app/contexts/socket-context";
+import FetchManager from "../../app/services/fetchManager";
+import config from "../../app/config";
 import Home from "./home";
 
 const loadExplorer = vi.hoisted(() => vi.fn());
 
-vi.mock("../../app/utilities/highcharts", () => {
+vi.mock("./components/activity-chart", () => {
   loadExplorer();
   return {
-    Chart: () => <div role="img" aria-label="Live transactions" />,
+    default: () => <div role="img" aria-label="Contract activity" />,
   };
 });
-vi.mock("./components/latest-activity", () => ({ default: () => null }));
-vi.mock("./components/recent-activity", () => ({ default: () => null }));
+vi.mock("../../app/components/blockchain/action/display-action-data", () => ({
+  default: () => null,
+}));
 vi.mock("../../app/services/blockchainApiManager", () => ({ default: {} }));
-vi.mock("../../app/config", () => ({ default: { network_type: "mainnet" } }));
+vi.mock("../../app/services/fetchManager", () => ({
+  default: { get: vi.fn() },
+}));
+vi.mock("../../app/services/apiManager", () => ({ default: {} }));
 vi.mock("../../app/contexts/socket-provider", () => ({
   SocketContextProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-test("loads the live chart when its section approaches the viewport", async () => {
+const mountHome = async (socket: Socket | null) => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity } },
+  });
+  client.setQueryData(["producers"], {
+    producers: [{ rank: 1, owner: "guild" }],
+  });
+  const render = (provider: Socket | null) =>
+    act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={client}>
+            <SocketContext.Provider value={provider}>
+              <Home />
+            </SocketContext.Provider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+  await render(socket);
+  return {
+    container,
+    render,
+    async cleanup() {
+      await act(async () => root.unmount());
+      client.clear();
+      container.remove();
+    },
+  };
+};
+
+afterEach(() => {
+  vi.mocked(FetchManager.get).mockReset();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+test("uses the configured Light API for missing accounts, caches the result and defers to a recovered provider", async () => {
+  const socket = io({ autoConnect: false });
+  socket.connected = true;
+  const get = vi.mocked(FetchManager.get).mockResolvedValue("22270851");
+  const { container, render, cleanup } = await mountHome(socket);
+  const accounts = () =>
+    Array.from(container.querySelectorAll("dt")).find(
+      (dt) => dt.textContent === "Accounts",
+    ).nextElementSibling.textContent;
+  try {
+    const [statistics] = socket.listeners("statistics");
+    await act(async () =>
+      statistics({ total_accounts: 902, total_accounts_change: 21 }),
+    );
+    expect(accounts()).toContain("902+21 (24h)");
+    expect(get).not.toHaveBeenCalled();
+
+    await act(async () => {
+      statistics({ total_accounts: 0, total_accounts_change: 21 });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(get).toHaveBeenCalledWith(
+      config.endpoints.lightapi,
+      expect.objectContaining({
+        path: `/api/usercount/${config.network}`,
+      }),
+    );
+    expect(accounts()).toBe((22270851).toLocaleString());
+
+    await act(async () => statistics({}));
+    expect(accounts()).toBe((22270851).toLocaleString());
+    const replacement = io({ autoConnect: false });
+    replacement.connected = true;
+    await render(replacement);
+    const [updated] = replacement.listeners("statistics");
+    await act(async () => updated({ total_accounts: "905" }));
+    expect(accounts()).toBe("905");
+    await act(async () => updated({ market_data: {} }));
+    expect(accounts()).toBe((22270851).toLocaleString());
+    expect(get).toHaveBeenCalledOnce();
+    await act(async () =>
+      replacement.listeners("disconnect")[0]("transport close"),
+    );
+    expect(accounts()).toBe("—");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("never displays an invalid fallback total or derives a daily change from it", async () => {
+  const socket = io({ autoConnect: false });
+  socket.connected = true;
+  vi.mocked(FetchManager.get).mockResolvedValue({ error: "unavailable" });
+  const { container, cleanup } = await mountHome(socket);
+  try {
+    await act(async () =>
+      socket.listeners("statistics")[0]({ total_accounts_change: 12 }),
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const accounts = Array.from(container.querySelectorAll("dt")).find(
+      (dt) => dt.textContent === "Accounts",
+    );
+    expect(accounts.nextElementSibling.textContent).toBe("—");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("loads the contract chart only when its section approaches the viewport", async () => {
   let reportIntersection: IntersectionObserverCallback;
   const observe = vi.fn();
   const disconnect = vi.fn();
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal(
     "IntersectionObserver",
     class {
@@ -37,29 +156,22 @@ test("loads the live chart when its section approaches the viewport", async () =
       disconnect = disconnect;
     },
   );
-  const container = document.body.appendChild(document.createElement("div"));
-  const root = createRoot(container);
   const socket = io({ autoConnect: false });
   socket.connected = true;
-
+  const { container, cleanup } = await mountHome(socket);
   try {
-    await act(async () =>
-      root.render(
-        <SocketContext.Provider value={socket}>
-          <Home />
-        </SocketContext.Provider>,
-      ),
-    );
-    const [updateChart] = socket.listeners("topPerSecondDapps");
     await act(async () => {
-      updateChart({
+      socket.listeners("topPerSecondDapps")[0]({
         timestamp: "2026-01-01T00:00:00",
-        data: [{ name: "Example Dapp", count: 1 }],
+        data: [{ name: "contract", count: 1 }],
       });
     });
     expect(observe).toHaveBeenCalledOnce();
     expect(loadExplorer).not.toHaveBeenCalled();
-
+    const toggle = container.querySelector<HTMLButtonElement>(".home-toggle");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await act(async () => toggle.click());
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await act(async () => {
       reportIntersection(
         [{ isIntersecting: true } as IntersectionObserverEntry],
@@ -70,13 +182,163 @@ test("loads the live chart when its section approaches the viewport", async () =
       await vi.waitFor(() => expect(loadExplorer).toHaveBeenCalledOnce());
     });
     expect(
-      container.querySelector('[aria-label="Live transactions"]'),
+      container.querySelector('[aria-label="Contract activity"]'),
     ).not.toBeNull();
     expect(disconnect).toHaveBeenCalled();
   } finally {
-    await act(async () => root.unmount());
+    await cleanup();
+  }
+});
+
+test("ends loading when no provider connects and joins the optional transactions tab only while playing", async () => {
+  vi.useFakeTimers();
+  const { container, render, cleanup } = await mountHome(null);
+  const socket = io({ autoConnect: false });
+  const emit = vi.spyOn(socket, "emit").mockReturnValue(socket);
+  try {
+    await act(async () => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(container.textContent).toContain("Disconnected");
+    expect(container.querySelector(".react-loading-skeleton")).toBeNull();
+    await act(async () =>
+      container
+        .querySelector<HTMLAnchorElement>('a[href$="#transactions"]')
+        .click(),
+    );
+    socket.connected = true;
+    await render(socket);
+    expect(emit).toHaveBeenCalledExactlyOnceWith("join", "transactions");
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>("#transactions button")
+        .click(),
+    );
+    expect(emit).toHaveBeenLastCalledWith("leave", "transactions");
+    expect(socket.listeners("transactions")).toHaveLength(0);
+    await act(async () =>
+      socket.listeners("connect").forEach((listener) => listener()),
+    );
+    expect(emit).toHaveBeenCalledTimes(2);
+    await act(async () =>
+      container
+        .querySelector<HTMLButtonElement>("#transactions button")
+        .click(),
+    );
+    expect(emit).toHaveBeenLastCalledWith("join", "transactions");
+  } finally {
+    await cleanup();
+    emit.mockRestore();
+  }
+});
+
+test("keeps guilds first, expires stalled feeds and isolates replacement and reconnect payloads", async () => {
+  vi.useFakeTimers();
+  const socket = io({ autoConnect: false });
+  const otherListener = vi.fn();
+  socket.connected = true;
+  const { container, render, cleanup } = await mountHome(socket);
+  socket.on("chainInfo", otherListener);
+  try {
+    await act(async () => {
+      socket.listeners("chainInfo")[0]({
+        head_block_num: 105,
+        last_irreversible_block_num: 95,
+        head_block_producer: "guild",
+      });
+      socket.listeners("statistics")[0]({
+        market_data: { current_price: { usd: 0.15 } },
+        atomicassets: { assets_count: 123 },
+      });
+      socket.listeners("txsPerSecond")[0]({
+        timestamp: "2026-01-01T00:00:10",
+        data: 12,
+      });
+      socket.listeners("topPerSecondDapps")[0]({
+        timestamp: "2026-01-01T00:00:10",
+        data: [{ name: "contract.one", count: 24 }],
+      });
+    });
+    const metric = (label: string) =>
+      Array.from(container.querySelectorAll("dt")).find(
+        (dt) => dt.textContent === label,
+      )?.nextElementSibling;
+    expect(metric("Head block").querySelector("a").getAttribute("href")).toBe(
+      "/block/105",
+    );
+    expect(
+      metric("Last irreversible").querySelector("a").getAttribute("href"),
+    ).toBe("/block/95");
+    expect(metric("NFTs created").textContent).toBe("123");
+    expect(container.querySelector('.home-heading [role="status"]')).toBeNull();
+    expect(container.querySelector("a[aria-current]").textContent).toBe(
+      "Guilds",
+    );
+    expect(container.querySelector("table").textContent).toContain("Producing");
+    expect(container.textContent).not.toMatch(
+      /NaN|undefined|TPS Record|carbon neutral/,
+    );
+
+    await act(async () => {
+      vi.advanceTimersByTime(10_000);
+      socket.listeners("chainInfo")[0]({ head_block_num: 105 });
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(container.textContent).toContain("Block updates delayed");
+    expect(container.textContent).toContain("Contract updates delayed");
+    const [contracts, tps] = container.querySelectorAll<HTMLButtonElement>(
+      ".home-chart-modes button",
+    );
+    await act(async () => tps.click());
+    expect(container.textContent).toContain("TPS updates delayed");
+    await act(async () => contracts.click());
+    expect(container.textContent).not.toContain("Producing");
+
+    const replacement = io({ autoConnect: false });
+    replacement.connected = true;
+    await render(replacement);
+    expect(socket.listeners("chainInfo")).toEqual([otherListener]);
+    expect(socket.listeners("topPerSecondDapps")).toHaveLength(0);
+    await act(async () => {
+      replacement.listeners("chainInfo")[0]({ head_block_num: 99 });
+      replacement.listeners("statistics")[0]({
+        market_data: {},
+        atomicassets: { transfers_24h: "0" },
+      });
+      replacement.listeners("txsPerSecond")[0]({
+        timestamp: "2026-01-01T00:00:05",
+        data: "7",
+      });
+      replacement.listeners("topPerSecondDapps")[0]({
+        timestamp: "2026-01-01T00:00:05",
+        data: [{ name: "older", count: 23 }],
+      });
+    });
+    expect(metric("Transactions / sec").textContent).toBe("7");
+    expect(metric("NFT transfers (24h)").textContent).toBe("0");
+    expect(metric("NFTs created").textContent).toBe("—");
+    expect(metric("Last irreversible").querySelector("a")).toBeNull();
+    expect(container.textContent).toContain("older");
+    expect(container.textContent).not.toContain("contract.one");
+
+    await act(async () =>
+      replacement.listeners("disconnect")[0]("transport close"),
+    );
+    expect(container.textContent).toContain("Disconnected");
+    expect(container.textContent).not.toContain("older");
+    await act(async () => {
+      replacement.listeners("connect")[0]();
+      replacement.listeners("txsPerSecond")[0]({ data: 3 });
+      replacement.listeners("topPerSecondDapps")[0]({
+        data: [{ name: "legacy", count: 9 }],
+      });
+    });
+    expect(metric("Transactions / sec").textContent).toBe("3");
+    expect(container.textContent).toContain("No timestamp");
+    expect(container.textContent).toContain("legacy");
+    expect(container.textContent).not.toMatch(/NaN|undefined/);
+  } finally {
+    await cleanup();
     socket.off();
-    container.remove();
-    vi.unstubAllGlobals();
   }
 });

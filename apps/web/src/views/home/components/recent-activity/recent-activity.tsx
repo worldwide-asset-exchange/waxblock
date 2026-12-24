@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link, useLocation } from "react-router";
 import Producers from "./producers";
 import Transactions from "./transactions";
@@ -8,85 +9,63 @@ import Multisigs from "./multisigs";
 import config from "../../../../app/config";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
 
-const RecentActivity = ({ chainInfo }) => {
+const tabs = [
+  { id: "producers", label: "Guilds" },
+  {
+    id: "transactions",
+    label: "Transactions",
+    hidden: config.network_type === "localnet",
+  },
+  {
+    id: "proxies",
+    label: "Proxies",
+    hidden: config.network_type !== "mainnet",
+  },
+  {
+    id: "richlist",
+    label: "Rich List",
+    hidden: config.network_type === "localnet",
+  },
+  { id: "namebids", label: "Name Bids" },
+  { id: "multisigs", label: "Multisigs" },
+].filter((tab) => !tab.hidden);
+
+const RecentActivity = memo(function RecentActivity({
+  producer,
+}: {
+  producer?: string;
+}) {
   const { hash, search } = useLocation();
-  const activeTab = getHomeTabFromHash(hash);
+  const active =
+    tabs.find(({ id }) => id === getHomeTabFromHash(hash)) ?? tabs[0];
 
   return (
-    <>
-      <div className="cont_sec tab_sec">
-        <h2>Recent Activity</h2>
-        <ul className="tabbbing">
-          <li className={`${activeTab === "producers" ? "active" : ""}`}>
-            <Link to={{ search, hash: "#producers" }}>Guilds</Link>
+    <section className="cont_sec tab_sec" aria-labelledby="home-rankings">
+      <h2 id="home-rankings">
+        {active.id === "producers" ? "Guild rankings" : active.label}
+      </h2>
+      <ul className="tabbbing">
+        {tabs.map(({ id, label }) => (
+          <li className={active.id === id ? "active" : ""} key={id}>
+            <Link
+              to={{ search, hash: `#${id}` }}
+              aria-current={active.id === id ? "page" : undefined}
+            >
+              {label}
+            </Link>
           </li>
-          {config.network_type === "mainnet" ||
-          config.network_type === "testnet" ? (
-            <li className={`${activeTab === "transactions" ? "active" : ""}`}>
-              <Link to={{ search, hash: "#transactions" }}>Transactions</Link>
-            </li>
-          ) : null}
-          {config.network_type === "mainnet" ? (
-            <li className={`${activeTab === "proxies" ? "active" : ""}`}>
-              <Link to={{ search, hash: "#proxies" }}>Proxies</Link>
-            </li>
-          ) : null}
-
-          {config.network_type === "mainnet" ||
-          config.network_type === "testnet" ? (
-            <li className={`${activeTab === "richlist" ? "active" : ""}`}>
-              <Link to={{ search, hash: "#richlist" }}>Rich List</Link>
-            </li>
-          ) : null}
-
-          <li className={`${activeTab === "namebids" ? "active" : ""}`}>
-            <Link to={{ search, hash: "#namebids" }}>Name Bids</Link>
-          </li>
-          <li className={`${activeTab === "multisigs" ? "active" : ""}`}>
-            <Link to={{ search, hash: "#multisigs" }}>Multisigs</Link>
-          </li>
-        </ul>
-        <div
-          className={`tab ${activeTab === "producers" ? "active" : ""}`}
-          id="producers"
-        >
-          {activeTab === "producers" ? (
-            <Producers chainInfo={chainInfo} />
-          ) : null}
-        </div>
-        <div
-          className={`tab ${activeTab === "transactions" ? "active" : ""}`}
-          id="transactions"
-        >
-          {activeTab === "transactions" ? <Transactions /> : null}
-        </div>
-        <div
-          className={`tab ${activeTab === "proxies" ? "active" : ""}`}
-          id="proxies"
-        >
-          {activeTab === "proxies" ? <Proxies /> : null}
-        </div>
-        <div
-          className={`tab ${activeTab === "richlist" ? "active" : ""}`}
-          id="richlist"
-        >
-          {activeTab === "richlist" ? <Richlist /> : null}
-        </div>
-        <div
-          className={`tab ${activeTab === "namebids" ? "active" : ""}`}
-          id="namebids"
-        >
-          {activeTab === "namebids" ? <Namebids /> : null}
-        </div>
-        <div
-          className={`tab ${activeTab === "multisigs" ? "active" : ""}`}
-          id="multisigs"
-        >
-          {activeTab === "multisigs" ? <Multisigs /> : null}
-        </div>
+        ))}
+      </ul>
+      <div className="tab active" id={active.id}>
+        {active.id === "producers" && <Producers producer={producer} />}
+        {active.id === "transactions" && <Transactions />}
+        {active.id === "proxies" && <Proxies />}
+        {active.id === "richlist" && <Richlist />}
+        {active.id === "namebids" && <Namebids />}
+        {active.id === "multisigs" && <Multisigs />}
       </div>
-    </>
+    </section>
   );
-};
+});
 
 export default RecentActivity;
