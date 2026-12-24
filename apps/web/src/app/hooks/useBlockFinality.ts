@@ -13,7 +13,7 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
   const highest = Math.max(0, ...heights);
   const chainId = config.chain_id;
   const network = config.network;
-  const { data, isError, isLoading, isFetching, isStale, refetch } = useQuery({
+  const { data, isError, isLoading, isStale, refetch } = useQuery({
     queryKey: ["blockFinality", network, chainId],
     enabled: highest > 0 && !!chainId,
     queryFn: async () => {
@@ -33,7 +33,12 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
         return null;
       }
       // Clock skew or a lagging node can't undo an already final height.
-      return { lib, head, delayed: Math.abs(age) > 15 };
+      return {
+        lib,
+        head,
+        checkedThrough: Math.max(head, highest),
+        delayed: Math.abs(age) > 15,
+      };
     },
     // A verified irreversible block stays final. Pending observations expire
     // even when the tab was hidden or a provider is slow to respond.
@@ -46,16 +51,22 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
     },
   });
 
-  // A navigation or history refresh can outrun a still-fresh cached head.
+  // A new height can outrun a fresh snapshot. Once checked, a lagging
+  // head stays unavailable through background polls.
+  const checkedThrough = isError ? undefined : data?.checkedThrough;
   const checkHead = useEffectEvent((height: number) => {
-    if (data && height > data.head) void refetch({ cancelRefetch: false });
+    if (checkedThrough !== undefined && height > checkedThrough)
+      void refetch({ cancelRefetch: false });
   });
   useEffect(() => {
     checkHead(highest);
-  }, [chainId, highest, network]);
+  }, [checkedThrough, highest]);
 
   return heights.map((height) => {
-    if (height && (isLoading || (isFetching && data && height > data.head)))
+    if (
+      height &&
+      (isLoading || (checkedThrough !== undefined && height > checkedThrough))
+    )
       return "Checking finality";
     if (!height || !data || isError || height > data.head)
       return "Finality unavailable";

@@ -58,15 +58,7 @@ test("uses the same WAX statistics as the list when a provider has no listing qu
   client.setQueryData(["token_supply", "WAX", "eosio.token"], null);
   client.setQueryData(["tokens_holdersCount", waxKey], 0);
   client.setQueryData(["tokens_topHolders", waxKey], []);
-  await render(
-    {
-      symbol: "WAX",
-      account: "eosio.token",
-      pairs: [],
-      marketdata: { price_usd: 0, marketcap_usd: 0, price: 0 },
-    },
-    waxKey,
-  );
+  await render(null, waxKey);
   expect(container.querySelector(".token-quote strong").textContent).toBe(
     "$0.003",
   );

@@ -99,13 +99,22 @@ test("a delayed clock only invalidates pending heights", async () => {
 test("checks a newly opened height immediately even when a cached head is fresh", async () => {
   fetchMock
     .mockResolvedValueOnce(Response.json(snapshot()))
-    .mockResolvedValueOnce(
-      Response.json({ ...snapshot(), head_block_num: 111 }),
-    );
+    .mockResolvedValueOnce(Response.json(snapshot()))
+    .mockImplementationOnce(() => new Promise(() => {}));
   await render([100]);
+  const states: string[] = [];
+  const observer = new MutationObserver(() =>
+    states.push(container.textContent),
+  );
+  observer.observe(container, { subtree: true, characterData: true });
   await render([111]);
-  expect(container.textContent).toBe("Pending irreversibility");
+  observer.disconnect();
+  expect(states[0]).toBe("Checking finality");
+  expect(container.textContent).toBe("Finality unavailable");
   expect(fetchMock).toHaveBeenCalledTimes(2);
+  await advance(5_000);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(container.textContent).toBe("Finality unavailable");
 });
 
 test.each([

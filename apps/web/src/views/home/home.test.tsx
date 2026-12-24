@@ -196,9 +196,14 @@ test("ends loading when no provider connects and joins the optional transactions
   const socket = io({ autoConnect: false });
   const emit = vi.spyOn(socket, "emit").mockReturnValue(socket);
   try {
-    await act(async () => {
-      vi.advanceTimersByTime(15_000);
-    });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await render(io({ autoConnect: false }));
+      await act(async () => {
+        vi.advanceTimersByTime(5_000);
+      });
+    }
+    expect(container.textContent).toContain("Disconnected");
+    await render(io({ autoConnect: false }));
     expect(container.textContent).toContain("Disconnected");
     expect(container.querySelector(".react-loading-skeleton")).toBeNull();
     await act(async () =>
