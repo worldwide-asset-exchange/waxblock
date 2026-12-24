@@ -109,7 +109,7 @@ header .network_box .network {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 32px;
+  min-height: 40px;
   padding: 3px 38px 3px 8px;
   border: 1px solid #26264e;
   border-radius: 9px;
@@ -207,6 +207,57 @@ header .mobile_nav_drawer {
   display: none;
 }
 
+header .desktop_header_nav :focus-visible,
+header .search_box .close_search:focus-visible {
+  outline-offset: -3px;
+}
+
+header .user_box button {
+  cursor: pointer;
+}
+
+header .user_box > button {
+  min-height: 40px;
+  text-align: left;
+}
+
+header .user_box .login_acc_row button {
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+header .user_box .acc_actions {
+  display: flex;
+}
+
+header .user_box .acc_actions > *,
+header .user_box .acc_row .search_btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+
+header .user_box .user_detail {
+  max-width: calc(100vw - 32px);
+}
+
+header .notifications,
+header .toggle_menu,
+header .open_search {
+  width: 40px;
+  height: 40px;
+}
+
+header .notifications {
+  padding: 10px;
+}
+
+header .open_search {
+  background-position: 12px center;
+}
+
 header .toggle_menu {
   padding: 0;
   background: transparent;
@@ -217,7 +268,7 @@ header .header_actions {
   display: contents;
 }
 
-@media only screen and (min-width: 1320.01px) {
+@media only screen and (width > 1200px) {
   header .wrapper {
     display: flex;
     align-items: center;
@@ -227,7 +278,15 @@ header .header_actions {
   header .header_logo {
     float: none;
     flex: 0 0 139px;
-    margin-top: 0;
+    margin: 0 0 0 12px;
+  }
+
+  header nav ul.site_menu {
+    padding-left: 32px;
+  }
+
+  header nav ul.site_menu > li {
+    margin-right: 28px;
   }
 
   header nav {
@@ -260,7 +319,18 @@ header .header_actions {
   }
 }
 
-@media only screen and (max-width: 1320px) {
+@media only screen and (max-width: 1200px) {
+  header .toggle_menu,
+  header .open_search {
+    width: 44px;
+    height: 44px;
+  }
+
+  header .user_box > button,
+  header .network_box .network {
+    min-height: 44px;
+  }
+
   header .mobile_nav_drawer[open] {
     position: fixed;
     inset: 0 0 0 auto;
@@ -376,7 +446,7 @@ header .header_actions {
 }
 
 @media only screen and (max-width: 1027px) {
-  header .user_box > a {
+  header .user_box > button {
     padding-left: 35px;
     font-size: 12px;
     transition: none;
@@ -430,11 +500,11 @@ header .header_actions {
     width: 125px;
   }
 
-  header .user_box > a {
+  header .user_box > button {
     padding-left: 35px;
   }
 
-  header .user_box > a span {
+  header .user_box > button span {
     display: block;
     left: 7px;
     width: 20px;
@@ -443,6 +513,10 @@ header .header_actions {
 }
 
 @media only screen and (max-width: 479px) {
+  header .user_box .user_detail {
+    right: -52px;
+  }
+
   header .header_logo_mobile {
     margin: 0 auto 0 10px;
   }
@@ -1058,6 +1132,29 @@ header .header_actions {
   transform: translateX(20px);
 }
 
+.field_help {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.body_cont .mid_sec .form_sec .form_box .field_help label {
+  width: auto;
+  padding: 0;
+}
+
+.help_button {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  min-width: 32px;
+  min-height: 32px;
+  background: transparent;
+  color: #b9b2ff;
+  cursor: help;
+}
+
 .wb-tooltip-positioner {
   z-index: 10000;
 }
@@ -1103,6 +1200,43 @@ header .header_actions {
     grid-template-columns: 1fr;
     grid-template-areas: "copyright" "version";
   }
+}
+
+.block_tabs {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid #26264e;
+}
+
+.block_tabs button {
+  min-width: 48px;
+  min-height: 44px;
+  background: transparent;
+  color: #dcdcdc;
+  border-bottom: 3px solid transparent;
+  font:
+    600 14px "Open Sans",
+    sans-serif;
+  cursor: pointer;
+}
+
+.block_tabs button:is(:hover, [aria-selected="true"]) {
+  color: #fff;
+  border-color: #958aff;
+}
+
+.body_cont .block_detail .tab[inert] {
+  display: none;
+}
+
+.block_detail .raw pre {
+  background: transparent;
+  padding: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #f2f1ff;
+  font: 14px/1.55 monospace;
 }
 
 .wb-json-viewer {

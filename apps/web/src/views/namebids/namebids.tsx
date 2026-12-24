@@ -6,7 +6,6 @@ import { tokenInputFormat } from "../../app/utilities/format";
 import config from "../../app/config";
 import { useContext } from "react";
 import { WalletContext } from "../../app/contexts/wallet-context";
-import Skeleton from "react-loading-skeleton";
 import { useNameBids } from "../../app/hooks/useNameBids";
 
 const Namebids = () => {
@@ -65,23 +64,24 @@ const Namebids = () => {
   return (
     <>
       <div className="cont_sec tab_sec block_detail">
-        <h2>
+        <h2 className="bids_heading">
           Name Bids
-          {isRefetching ? (
-            <Skeleton width={50} style={{ float: "right" }} />
-          ) : (
-            <a
-              data-tip="Refresh Bids"
-              href="#"
-              className="refresh_bids"
-              onClick={(e) => {
-                e.preventDefault();
-                refetch();
-              }}
-            >
-              <Icon name="refresh" /> Refresh
-            </a>
-          )}
+          <button
+            type="button"
+            aria-label="Refresh bids"
+            aria-disabled={isRefetching}
+            aria-busy={isRefetching}
+            className="refresh_bids"
+            onClick={() => !isRefetching && refetch()}
+          >
+            {isRefetching ? (
+              "Refreshing…"
+            ) : (
+              <>
+                <Icon name="refresh" /> Refresh
+              </>
+            )}
+          </button>
         </h2>
 
         <ul className="tabbbing">

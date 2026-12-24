@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router";
+import { Tabs } from "@base-ui/react/tabs";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
@@ -7,14 +8,16 @@ import {
   Fact,
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getShortTrxId } from "../../app/utilities/transaction";
 import { diffSeconds, formatTimestamp } from "../../app/utilities/date";
-import JsonViewer from "../../app/components/ui/JsonViewer";
 
 const Block = () => {
   const [now, setNow] = useState(() => new Date());
   const params = useParams();
+  const { hash, search } = useLocation();
+  const navigate = useNavigate();
+  const activeTab = hash === "#raw" ? "raw" : "transactions";
 
   const {
     error,
@@ -26,6 +29,12 @@ const Block = () => {
     queryFn: () => BlockchainApiManager.getBlock(params.id),
     enabled: Boolean(params.id),
   });
+
+  const rawBlock = useMemo(
+    () =>
+      activeTab === "raw" && block ? JSON.stringify(block, null, 2) : null,
+    [activeTab, block],
+  );
 
   useEffect(() => {
     const intervalId = setInterval(() => setNow(new Date()), 1000);
@@ -129,19 +138,19 @@ const Block = () => {
         </dl>
       </DetailSummary>
 
-      <div className="cont_sec tab_sec block_detail">
+      <Tabs.Root
+        className="cont_sec tab_sec block_detail"
+        value={activeTab}
+        onValueChange={(tab) => navigate({ search, hash: `#${tab}` })}
+      >
         <h2>Block details</h2>
 
-        <ul className="tabbbing">
-          <li className="active">
-            <a href="#transactions">Transactions</a>
-          </li>
-          <li>
-            <a href="#raw">Raw</a>
-          </li>
-        </ul>
+        <Tabs.List className="block_tabs" aria-label="Block activity">
+          <Tabs.Tab value="transactions">Transactions</Tabs.Tab>
+          <Tabs.Tab value="raw">Raw</Tabs.Tab>
+        </Tabs.List>
 
-        <div className="tab transactions active" id="transactions">
+        <Tabs.Panel value="transactions" className="tab transactions active">
           {transactions.length === 0 ? (
             <p>No transactions in this block.</p>
           ) : (
@@ -190,12 +199,12 @@ const Block = () => {
               </tbody>
             </table>
           )}
-        </div>
+        </Tabs.Panel>
 
-        <div className="tab raw" id="raw">
-          <JsonViewer value={block} />
-        </div>
-      </div>
+        <Tabs.Panel value="raw" className="tab raw active">
+          <pre>{rawBlock}</pre>
+        </Tabs.Panel>
+      </Tabs.Root>
     </>
   );
 };

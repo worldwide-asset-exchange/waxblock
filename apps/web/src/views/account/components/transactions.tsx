@@ -23,6 +23,7 @@ import {
 } from "../../../app/services/historyAdapters";
 import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
 import Pagination from "../../../app/components/ui/Pagination";
+import HelpButton from "../../../app/components/ui/HelpButton";
 import Icon from "../../../app/components/ui/Icon";
 
 const REVERSIBLE_WINDOW_MS = 3 * 60 * 1000;
@@ -521,14 +522,12 @@ const Transactions = ({ balances, compact }) => {
           compact={compact}
           status={
             timestamp && unixSeconds(timestamp) * 1000 > reversibleAfter ? (
-              <span
-                className="tooltip"
-                role="img"
-                aria-label="Reversible transaction"
-                data-tip="This is a reversible transaction since it has not been confirmed by at least 15/21 validators."
+              <HelpButton
+                label="Transaction finality"
+                description="The block containing this transaction is not finalized yet."
               >
                 <Icon name="clock" color="#f2711c" />
-              </span>
+              </HelpButton>
             ) : null
           }
         />
