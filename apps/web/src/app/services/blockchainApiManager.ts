@@ -38,10 +38,16 @@ const BlockchainApiManager = {
       },
     );
 
-    const normalizedTransaction = normalizeV2Transaction(transaction);
-
-    if (!normalizedTransaction) {
+    if (
+      transaction?.executed === false &&
+      Array.isArray(transaction.actions) &&
+      transaction.actions.length === 0
+    ) {
       throw new Error("Transaction not found");
+    }
+    const normalizedTransaction = normalizeV2Transaction(transaction);
+    if (!normalizedTransaction?.id) {
+      throw new Error("Incomplete transaction response");
     }
 
     return normalizedTransaction;

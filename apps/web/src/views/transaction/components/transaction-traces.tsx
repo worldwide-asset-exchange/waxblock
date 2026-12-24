@@ -1,4 +1,3 @@
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import { Fragment, useMemo } from "react";
@@ -17,7 +16,7 @@ const TransactionTrace = ({ trace }) => {
       if (trace.act.data?.from) accounts.push(trace.act.data.from);
       if (trace.act.data?.to) accounts.push(trace.act.data.to);
     }
-    return [...new Set(accounts)];
+    return [...new Set(accounts.filter(Boolean))];
   }, [trace]);
 
   return (
@@ -29,37 +28,40 @@ const TransactionTrace = ({ trace }) => {
         </td>
         <td style={{ width: "10%" }}>{trace.act.name}</td>
         <td style={{ width: "15%" }}>
-          {trace.act.authorization.map((authorization) => (
-            <>
-              <div style={{ paddingBottom: "5px" }}>
-                <Link
-                  to={`/account/${authorization.actor}`}
-                  className="btn btn-primary btn-sm"
-                >
-                  <span className="type"> {authorization.actor}</span>
-                </Link>
-                &nbsp;
-                <span className="type">{authorization.permission}</span>
-              </div>
-            </>
+          {trace.act.authorization?.map((authorization) => (
+            <div
+              key={`${authorization.actor}@${authorization.permission}`}
+              style={{ paddingBottom: "5px" }}
+            >
+              <Link
+                to={`/account/${authorization.actor}`}
+                className="btn btn-primary btn-sm"
+              >
+                <span className="type"> {authorization.actor}</span>
+              </Link>
+              &nbsp;
+              <span className="type">{authorization.permission}</span>
+            </div>
           ))}
         </td>
         <td style={{ width: "10%" }}>
           {notifiedAccounts.map((account) => (
-            <>
-              <div style={{ paddingBottom: "5px" }}>
-                <Link
-                  to={`/account/${account}`}
-                  className="btn btn-primary btn-sm"
-                >
-                  <span className="type"> {account}</span>
-                </Link>
-              </div>
-            </>
+            <div key={account} style={{ paddingBottom: "5px" }}>
+              <Link
+                to={`/account/${account}`}
+                className="btn btn-primary btn-sm"
+              >
+                <span className="type"> {account}</span>
+              </Link>
+            </div>
           ))}
         </td>
         <td style={{ width: "55%" /*wordBreak:'break-all'*/ }}>
-          <DisplayActionData action={trace.act} />
+          {trace.act.data ? (
+            <DisplayActionData action={trace.act} />
+          ) : (
+            "Unavailable"
+          )}
         </td>
       </tr>
       {trace.children && trace.children.length > 0 ? (
@@ -88,10 +90,12 @@ function buildTransactionTracesTree(transactionTraces, parentId = 0) {
     if (
       transactionTrace.closest_unnotified_ancestor_action_ordinal === parentId
     ) {
-      const children = buildTransactionTracesTree(
-        transactionTraces,
-        transactionTrace.action_ordinal,
-      );
+      const children = transactionTrace.action_ordinal
+        ? buildTransactionTracesTree(
+            transactionTraces,
+            transactionTrace.action_ordinal,
+          )
+        : [];
 
       const childrenAvoidDuplicates = children.filter(
         (trace) =>
@@ -109,7 +113,7 @@ function buildTransactionTracesTree(transactionTraces, parentId = 0) {
   return results;
 }
 
-const TransactionTraces = ({ transaction, transactionTraces }) => {
+const TransactionTraces = ({ transactionTraces }) => {
   const transactionTracesTree = useMemo(
     () => buildTransactionTracesTree(transactionTraces),
     [transactionTraces],
@@ -127,34 +131,11 @@ const TransactionTraces = ({ transaction, transactionTraces }) => {
         </tr>
       </thead>
       <tbody>
-        {!transaction &&
-          Array(5)
-            .fill(0)
-            .map((item, index) => (
-              <tr key={index}>
-                <td style={{ width: "10%" }}>
-                  <Skeleton />
-                </td>
-                <td style={{ width: "10%" }}>
-                  <Skeleton />
-                </td>
-                <td style={{ width: "15%" }}>
-                  <Skeleton />
-                </td>
-                <td style={{ width: "10%" }}>
-                  <Skeleton />
-                </td>
-                <td style={{ width: "55%" }}>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
-        {transaction &&
-          transactionTracesTree.map((trace, index) => (
-            <Fragment key={index}>
-              <TransactionTrace trace={trace} />
-            </Fragment>
-          ))}
+        {transactionTracesTree.map((trace, index) => (
+          <Fragment key={index}>
+            <TransactionTrace trace={trace} />
+          </Fragment>
+        ))}
       </tbody>
     </table>
   );
