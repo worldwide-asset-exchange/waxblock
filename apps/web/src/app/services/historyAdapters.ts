@@ -1,5 +1,6 @@
 import { processTraces } from "./traceProcessing";
 import {
+  type ChainAction,
   HyperionAction,
   HyperionTransactionResponse,
   toNumeric,
@@ -34,7 +35,7 @@ export const normalizeLightApiKeyAccounts = (
 export const normalizeV2Transaction = (
   response: HyperionTransactionResponse,
 ) => {
-  if (!response || response.executed !== true || !response.actions?.length) {
+  if (!Array.isArray(response?.actions) || !response.actions.length) {
     return null;
   }
 
@@ -46,6 +47,18 @@ export const normalizeV2Transaction = (
   });
 
   const processedActions = processTraces(response.actions);
+  const hasAction = (
+    action: HyperionAction,
+  ): action is HyperionAction & { act: ChainAction } => {
+    const act = action.act;
+    if (!act?.account || !act.name) return false;
+    return (
+      !act.authorization ||
+      act.authorization.every((auth) => auth.actor && auth.permission)
+    );
+  };
+  if (!processedActions.every(hasAction)) return null;
+
   const firstAction = rawActions[0];
   const rootActions = processedActions
     .filter((action) => toNumber(action.creator_action_ordinal) === 0)
@@ -55,30 +68,43 @@ export const normalizeV2Transaction = (
   const traces = processedActions.map((action) => ({
     ...action,
     receipts: action.receipts || [],
-    account_ram_deltas: action.account_ram_deltas || [],
+    account_ram_deltas: (action.account_ram_deltas ?? []).flatMap((entry) => {
+      if (
+        !entry ||
+        typeof entry !== "object" ||
+        !("account" in entry) ||
+        !("delta" in entry)
+      )
+        return [];
+      const delta = Number(entry.delta);
+      return typeof entry.account === "string" && Number.isFinite(delta)
+        ? [{ account: entry.account, delta }]
+        : [];
+    }),
     receiver: action.receipts?.[0]?.receiver || action.act?.account,
     closest_unnotified_ancestor_action_ordinal:
       toNumber(action.creator_action_ordinal) || 0,
   }));
 
-  const cpuUsage = rawActions.reduce(
-    (total, action) => total + toNumber(action.cpu_usage_us),
-    0,
-  );
-  const netUsage = rawActions.reduce(
-    (total, action) => total + toNumber(action.net_usage_words),
-    0,
-  );
+  const totalUsage = (field: "cpu_usage_us" | "net_usage_words") =>
+    rawActions.some((action) => action[field] != null)
+      ? rawActions.reduce((total, action) => total + toNumber(action[field]), 0)
+      : undefined;
 
   return {
-    id: response.trx_id,
+    id: response.trx_id || firstAction.trx_id,
     block_num: toNumber(firstAction.block_num),
     block_time: firstAction.timestamp || firstAction["@timestamp"],
     trx: {
       receipt: {
-        cpu_usage_us: cpuUsage,
-        net_usage_words: netUsage,
-        status: "executed",
+        cpu_usage_us: totalUsage("cpu_usage_us"),
+        net_usage_words: totalUsage("net_usage_words"),
+        status:
+          response.executed === true
+            ? "executed"
+            : response.executed === false
+              ? "not_executed"
+              : "unknown",
       },
       trx: {
         actions: rootActions,

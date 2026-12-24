@@ -1,0 +1,169 @@
+.body_cont .cont_sec.chain-summary {
+  display: grid;
+  gap: 18px;
+  padding: 24px 30px;
+  margin-bottom: 24px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.chain-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.chain-summary h1 {
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.chain-heading time,
+.chain-summary dt,
+.chain-id > span {
+  color: #c5c5df;
+}
+
+.chain-facts {
+  display: grid;
+  margin: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.chain-facts dt {
+  font-weight: 400;
+}
+
+.chain-facts dd {
+  margin: 3px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.chain-summary a {
+  color: #b9b2ff;
+  text-underline-offset: 3px;
+}
+
+.chain-summary a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.chain-success {
+  color: #69e4bc;
+}
+
+.chain-failure {
+  color: #ff9caa;
+}
+
+.chain-id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.chain-summary code {
+  font-family: monospace;
+  font-size: 14px;
+  user-select: all;
+}
+
+.chain-id code {
+  min-width: 0;
+}
+
+.chain-id [role="status"]:empty {
+  display: none;
+}
+
+.chain-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 36px;
+  padding: 6px 12px;
+  background: transparent;
+  color: #d3cfff;
+  border: 1px solid #595987;
+  border-radius: 6px;
+  cursor: pointer;
+  font:
+    600 14px/1.4 "Open Sans",
+    sans-serif;
+}
+
+.chain-button:hover {
+  background: #26264e;
+  color: #fff;
+}
+
+.chain-summary :focus-visible,
+.chain-button:focus-visible {
+  outline: 2px solid #b9b2ff;
+  outline-offset: 3px;
+}
+
+.chain-metrics {
+  border-top: 1px solid #26264e;
+  padding-top: 14px;
+}
+
+.chain-metrics dd {
+  font-size: 14px;
+}
+
+.body_cont .block_detail .chain-heading {
+  padding-bottom: 20px;
+}
+
+.body_cont .cont_sec.block_detail .chain-heading h2 {
+  padding: 0;
+}
+
+@media (max-width: 900px) {
+  .chain-id {
+    justify-content: space-between;
+  }
+
+  .chain-id code {
+    order: 1;
+    width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .body_cont .cont_sec.chain-summary {
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .chain-summary h1 {
+    font-size: 20px;
+  }
+
+  .chain-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .chain-facts dd {
+    font-size: 14px;
+  }
+
+  .chain-button {
+    min-height: 42px;
+  }
+}

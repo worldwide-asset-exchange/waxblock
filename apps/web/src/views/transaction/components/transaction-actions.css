@@ -1,0 +1,146 @@
+.body_cont .tab_sec ul.tabbbing.transaction-tabs {
+  margin-bottom: 6px;
+}
+
+.transaction-actions {
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 100px;
+  padding-bottom: 16px;
+}
+
+.transaction-actions > ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.transaction-actions > ol > li {
+  display: grid;
+  grid-template-columns: minmax(260px, 30%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 4px 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid #26264e;
+}
+
+.transaction-actions > ol > li:last-child {
+  border-bottom: 0;
+}
+
+.transaction-actions a,
+.transaction-actions summary {
+  color: #b9b2ff;
+  cursor: pointer;
+  text-underline-offset: 3px;
+}
+
+.transaction-actions a:hover,
+.transaction-actions summary:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.transaction-actions :focus-visible {
+  outline: 2px solid #b9b2ff;
+  outline-offset: 2px;
+}
+
+.action-contract {
+  font-weight: 600;
+}
+
+.action-auth,
+.action-memo,
+.action-paging {
+  color: #c5c5df;
+  font-size: 13px;
+}
+
+.action-auth,
+.action-assets,
+.action-transfer,
+.action-paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.action-data {
+  grid-area: 1 / 2 / 3 / 3;
+  min-width: 0;
+}
+
+.action-data > * + * {
+  margin-top: 4px;
+}
+
+.action-transfer strong {
+  font-size: 16px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-memo,
+.action-memo bdi {
+  white-space: pre-wrap;
+}
+
+.action-memo bdi {
+  margin-left: 4px;
+  color: #fff;
+}
+
+.action-paging {
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 8px;
+}
+
+.transaction-actions .pagination {
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.transaction-actions .pagination .page-item .page-link {
+  padding: 4px 7px;
+  margin: 2px;
+  font-size: 14px;
+  color: #d3cfff;
+  min-width: 34px;
+}
+
+.transaction-actions .pagination .page-item.active .page-link,
+.transaction-actions .pagination .page-link:hover {
+  color: #fff;
+  background: #594bc8;
+}
+
+.transaction-actions .pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .transaction-actions {
+    padding-bottom: 0;
+  }
+
+  .transaction-actions > ol > li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 8px;
+  }
+
+  .action-data {
+    grid-area: auto;
+  }
+
+  .action-transfer strong {
+    width: 100%;
+  }
+}

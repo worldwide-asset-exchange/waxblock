@@ -2,7 +2,11 @@ import { Link, useParams } from "react-router";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
-import Skeleton from "react-loading-skeleton";
+import {
+  DetailSummary,
+  Fact,
+  LookupState,
+} from "../../app/components/blockchain/detail-summary";
 import { useEffect, useState } from "react";
 import { getShortTrxId } from "../../app/utilities/transaction";
 import { diffSeconds, formatTimestamp } from "../../app/utilities/date";
@@ -12,10 +16,15 @@ const Block = () => {
   const [now, setNow] = useState(() => new Date());
   const params = useParams();
 
-  const { error, data: block } = useQuery({
+  const {
+    error,
+    isPending,
+    refetch,
+    data: block,
+  } = useQuery({
     queryKey: [`block`, params.id],
     queryFn: () => BlockchainApiManager.getBlock(params.id),
-    suspense: false,
+    enabled: Boolean(params.id),
   });
 
   useEffect(() => {
@@ -23,183 +32,105 @@ const Block = () => {
     return () => clearInterval(intervalId);
   }, []);
 
-  const elapsedSeconds = block ? diffSeconds(`${block.timestamp}Z`, now) : null;
+  const elapsedSeconds = block?.timestamp
+    ? diffSeconds(block.timestamp, now)
+    : null;
   const isPendingIrreversibility =
     elapsedSeconds !== null && elapsedSeconds <= 180;
   const timeLeft = isPendingIrreversibility
     ? Math.max(0, 180 - elapsedSeconds)
     : null;
 
-  const getTotalCpuUsage = () => {
-    const totalCpuUsage = block.transactions
-      .filter(function (transaction) {
-        return transaction.cpu_usage_us;
-      })
-      .reduce(function (totalCpuUsage, transaction) {
-        return totalCpuUsage + transaction.cpu_usage_us;
-      }, 0);
-
-    return totalCpuUsage;
-  };
-
-  const getTotalNetUsage = () => {
-    const totalNetUsage = block.transactions
-      .filter(function (transaction) {
-        return transaction.net_usage_words;
-      })
-      .reduce(function (totalNetUsage, transaction) {
-        return totalNetUsage + transaction.net_usage_words;
-      }, 0);
-
-    return totalNetUsage;
-  };
-
-  const getTotalActions = () => {
-    const totalActions = block.transactions
-      .filter(function (transaction) {
-        return transaction.trx.transaction
-          ? transaction.trx.transaction.actions.length
-          : 0;
-      })
-      .reduce(function (totalActions, transaction) {
-        return (
-          totalActions +
-          (transaction.trx.transaction
-            ? transaction.trx.transaction.actions.length
-            : 0)
-        );
-      }, 0);
-
-    return totalActions;
-  };
-
-  if (!params.id) {
+  if (
+    !params.id ||
+    !block?.id ||
+    !block.block_num ||
+    !Array.isArray(block.transactions)
+  ) {
     return (
-      <>
-        <div className="block_detail_sec">
-          <div className="cont_sec acc_sec">
-            <h2>Block Not Found</h2>
-          </div>
-        </div>
-      </>
+      <LookupState
+        kind="Block"
+        id={params.id}
+        error={error}
+        loading={isPending}
+        retry={refetch}
+      />
     );
   }
 
-  if (error) {
-    return (
-      <>
-        <div className="block_detail_sec">
-          <div className="cont_sec acc_sec">
-            <h2>Block Not Found</h2>
-            <p>Cannot find Block {params.id.toLocaleString()}</p>
-          </div>
-        </div>
-      </>
-    );
-  }
+  const number = Number(block.block_num);
+  const transactions = block.transactions.map((entry) => ({
+    id: typeof entry.trx === "string" ? entry.trx : entry.trx?.id,
+    expiration: entry.trx?.transaction?.expiration,
+    cpu: entry.cpu_usage_us,
+    net: entry.net_usage_words,
+    actions: entry.trx?.transaction?.actions?.length,
+  }));
+
+  // ID-only receipts have no action list. Do not report a partial sum as a total.
+  const total = (field: "actions" | "cpu" | "net") =>
+    transactions.reduce((sum, row) => sum + Number(row[field] ?? NaN), 0);
+  const cpu = total("cpu");
+  const net = total("net");
+  const actions = total("actions");
 
   return (
     <>
       <Helmet>
-        <title>{params?.id || ""} | Block - WAX Explorer</title>
+        <title>{params.id} | Block - WAX Explorer</title>
       </Helmet>
-      <div className="block_detail_sec">
-        <div className="cont_sec acc_sec">
-          <h2>Block Detail</h2>
-
-          <div className="util_box">
-            <div className="util_block">
-              <div className="block_id">
-                <h3>
-                  Block #
-                  {(block && block.block_num.toLocaleString()) || <Skeleton />}
-                  <span>{(block && block.id) || <Skeleton />}</span>
-                  <span>
-                    {(block &&
-                      formatTimestamp(
-                        block.timestamp,
-                        "MMM dd yyyy, HH:mm:ss.SSS",
-                      )) || <Skeleton />}
-                  </span>
-                </h3>
-              </div>
-
-              <div className="performance_box">
-                <ul className="performance">
-                  <li>
-                    {block ? (
-                      <Link to={`/account/${block.producer}`}>
-                        {block.producer}
-                      </Link>
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>Producer Name</span>
-                  </li>
-                  <li>
-                    {block ? <>{getTotalCpuUsage()} μs</> : <Skeleton />}
-                    <span>CPU Usage</span>
-                  </li>
-                  <li>
-                    {block ? <>{getTotalNetUsage() * 8} bytes</> : <Skeleton />}
-                    <span>NET Usage</span>
-                  </li>
-                  <li>
-                    {block ? getTotalActions() : <Skeleton />}
-                    <span>Number of Actions</span>
-                  </li>
-                  <li>
-                    {(block && block.transactions.length) || <Skeleton />}
-                    <span>Number of Transactions</span>
-                  </li>
-                </ul>
-
-                <ul className="performance">
-                  <li>
-                    {block ? (
-                      isPendingIrreversibility ? (
-                        <>Pending Irreversibility ({timeLeft}s)</>
-                      ) : (
-                        <>Irreversible</>
-                      )
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>Status</span>
-                  </li>
-                  <li>
-                    {(block && block.id) || <Skeleton />}
-                    <span>Block ID</span>
-                  </li>
-                  <li>
-                    {block ? (
-                      <Link to={`/block/${block.block_num - 1}`}>
-                        {(block.block_num - 1).toLocaleString()}
-                      </Link>
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>Previous Block</span>
-                  </li>
-                  <li>
-                    {block ? (
-                      <Link to={`/block/${block.block_num + 1}`}>
-                        {(block.block_num + 1).toLocaleString()}
-                      </Link>
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>Next Block</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <DetailSummary
+        kind="Block"
+        title={`Block #${number.toLocaleString()}`}
+        id={block.id}
+        timestamp={block.timestamp}
+        metrics={
+          <>
+            <Fact label="CPU usage">
+              {Number.isFinite(cpu) ? `${cpu.toLocaleString()} µs` : null}
+            </Fact>
+            <Fact label="NET usage">
+              {Number.isFinite(net)
+                ? `${(net * 8).toLocaleString()} bytes`
+                : null}
+            </Fact>
+            {number > 1 && (
+              <Fact label="Previous block">
+                <Link to={`/block/${number - 1}`}>
+                  {(number - 1).toLocaleString()}
+                </Link>
+              </Fact>
+            )}
+            <Fact label="Next block">
+              <Link to={`/block/${number + 1}`}>
+                {(number + 1).toLocaleString()}
+              </Link>
+            </Fact>
+          </>
+        }
+      >
+        <dl className="chain-facts">
+          <Fact label="Finality">
+            {!Number.isFinite(elapsedSeconds)
+              ? "Unknown"
+              : isPendingIrreversibility
+                ? `Pending (${timeLeft}s)`
+                : "Irreversible"}
+          </Fact>
+          <Fact label="Producer">
+            {block.producer ? (
+              <Link to={`/account/${block.producer}`}>{block.producer}</Link>
+            ) : null}
+          </Fact>
+          <Fact label="Transactions">{transactions.length}</Fact>
+          <Fact label="Actions">
+            {Number.isFinite(actions) ? actions : null}
+          </Fact>
+        </dl>
+      </DetailSummary>
 
       <div className="cont_sec tab_sec block_detail">
-        <h2>Recent Activity</h2>
+        <h2>Block details</h2>
 
         <ul className="tabbbing">
           <li className="active">
@@ -211,80 +142,54 @@ const Block = () => {
         </ul>
 
         <div className="tab transactions active" id="transactions">
-          <table>
-            <thead>
-              <tr>
-                <th>TX ID</th>
-                <th>Expiration</th>
-                <th>CPU Usage</th>
-                <th>NET Usage</th>
-                <th>Number of Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {!block &&
-                Array(5)
-                  .fill(0)
-                  .map((item, index) => (
-                    <tr key={index}>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                    </tr>
-                  ))}
-              {block &&
-                block.transactions.map((transaction, index) => (
+          {transactions.length === 0 ? (
+            <p>No transactions in this block.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>TX ID</th>
+                  <th>Expiration</th>
+                  <th>CPU Usage</th>
+                  <th>NET Usage</th>
+                  <th>Number of Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((transaction, index) => (
                   <tr key={index}>
                     <td>
-                      <Link
-                        to={`/transaction/${
-                          transaction.trx.id
-                            ? transaction.trx.id
-                            : transaction.trx
-                        }`}
-                      >
-                        {transaction.trx.id
-                          ? getShortTrxId(transaction.trx.id)
-                          : getShortTrxId(transaction.trx)}
-                      </Link>
+                      {transaction.id ? (
+                        <Link to={`/transaction/${transaction.id}`}>
+                          {getShortTrxId(transaction.id)}
+                        </Link>
+                      ) : (
+                        "Unknown"
+                      )}
                     </td>
                     <td>
-                      {transaction.trx.transaction
-                        ? formatTimestamp(
-                            transaction.trx.transaction.expiration,
-                            "MMM dd yyyy, HH:mm:ss",
-                          )
-                        : "N/A"}
+                      {formatTimestamp(
+                        transaction.expiration,
+                        "MMM dd yyyy, HH:mm:ss 'UTC'",
+                        true,
+                      ) || "N/A"}
                     </td>
                     <td>
-                      {transaction.cpu_usage_us || 0}
-                      μs
+                      {transaction.cpu != null
+                        ? `${transaction.cpu} µs`
+                        : "Unknown"}
                     </td>
                     <td>
-                      {(transaction.net_usage_words || 0) * 8}
-                      Bytes
+                      {transaction.net != null
+                        ? `${transaction.net * 8} bytes`
+                        : "Unknown"}
                     </td>
-                    <td>
-                      {transaction.trx.transaction
-                        ? transaction.trx.transaction.actions.length
-                        : "0"}
-                    </td>
+                    <td>{transaction.actions ?? "Unknown"}</td>
                   </tr>
                 ))}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          )}
         </div>
 
         <div className="tab raw" id="raw">
