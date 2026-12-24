@@ -7,11 +7,10 @@ import {
   Fact,
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
-import TransferSummary from "./components/transfer-summary";
+import TransactionActions from "./components/transaction-actions";
 
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { useContext, useEffect, useState } from "react";
-import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
 import { diffSeconds } from "../../app/utilities/date";
 import TransactionTraces from "./components/transaction-traces";
 import JsonViewer from "../../app/components/ui/JsonViewer";
@@ -67,9 +66,10 @@ const Transaction = () => {
 
   const actions = transaction.trx.trx.actions;
   const { status, cpu_usage_us, net_usage_words } = transaction.trx.receipt;
-  const ramDeltas = transactionTraces.flatMap(
-    (trace) => trace.account_ram_deltas ?? [],
-  );
+  const ramDeltas =
+    activeTab === "ram"
+      ? transactionTraces.flatMap((trace) => trace.account_ram_deltas ?? [])
+      : [];
 
   const copyAsMsig = () => {
     setMultisig((multisig) => ({
@@ -130,13 +130,6 @@ const Transaction = () => {
             ) : null}
           </Fact>
         </dl>
-        <TransferSummary
-          actions={
-            transactionTraces.length
-              ? transactionTraces.map((trace) => trace.act)
-              : actions
-          }
-        />
       </DetailSummary>
       <div className="cont_sec tab_sec block_detail">
         <div className="chain-heading">
@@ -147,7 +140,7 @@ const Transaction = () => {
             </button>
           )}
         </div>
-        <ul className="tabbbing">
+        <ul className="tabbbing transaction-tabs">
           <li className={`${activeTab === "actions" ? "active" : ""}`}>
             <a
               href="#actions"
@@ -179,93 +172,54 @@ const Transaction = () => {
           className={`tab actions ${activeTab === "actions" ? "active" : ""}`}
           id="actions"
         >
-          <table>
-            <thead>
-              <tr>
-                <th style={{ width: "10%" }}>Contract</th>
-                <th style={{ width: "10%" }}>Name</th>
-                <th style={{ width: "15%" }}>Authorization</th>
-                <th style={{ width: "65%" }}>Data</th>
-              </tr>
-            </thead>
-            <tbody>
-              {actions.map((action, index) => (
-                <tr key={index}>
-                  <td style={{ width: "10%" }}>
-                    <Link to={`/account/${action.account}`}>
-                      {action.account}
-                    </Link>
-                  </td>
-                  <td style={{ width: "10%" }}>{action.name}</td>
-                  <td style={{ width: "15%" }}>
-                    {action.authorization?.map((authorization) => (
-                      <div
-                        key={`${authorization.actor}@${authorization.permission}`}
-                        style={{ paddingBottom: "5px" }}
-                      >
-                        <Link
-                          to={`/account/${authorization.actor}`}
-                          className="btn btn-primary btn-sm"
-                        >
-                          <span className="type"> {authorization.actor}</span>
-                        </Link>
-                        &nbsp;
-                        <span className="type">{authorization.permission}</span>
-                      </div>
-                    ))}
-                  </td>
-                  <td style={{ width: "65%" /*wordBreak:'break-all'*/ }}>
-                    {action.data ? (
-                      <DisplayActionData action={action} />
-                    ) : (
-                      "Unavailable"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <TransactionActions key={transaction.id} actions={actions} />
         </div>
         <div
           className={`tab traces ${activeTab === "traces" ? "active" : ""}`}
           id="traces"
         >
-          <TransactionTraces transactionTraces={transactionTraces} />
+          {activeTab === "traces" && (
+            <TransactionTraces transactionTraces={transactionTraces} />
+          )}
         </div>
         <div
           className={`tab ram ${activeTab === "ram" ? "active" : ""}`}
           id="ram"
         >
-          <table>
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Change</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ramDeltas.map((delta, index) => (
-                <tr key={index}>
-                  <td>{delta.account}</td>
-                  <td>
-                    {delta.delta > 0 ? "Consumed" : "Released"}{" "}
-                    {Math.abs(delta.delta)} Bytes
-                  </td>
-                </tr>
-              ))}
-              {!ramDeltas.length && (
+          {activeTab === "ram" && (
+            <table>
+              <thead>
                 <tr>
-                  <td colSpan={2}>No RAM Deltas for this transaction</td>
+                  <th>Account</th>
+                  <th>Change</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {ramDeltas.map((delta, index) => (
+                  <tr key={index}>
+                    <td>{delta.account}</td>
+                    <td>
+                      {delta.delta > 0 ? "Consumed" : "Released"}{" "}
+                      {Math.abs(delta.delta)} Bytes
+                    </td>
+                  </tr>
+                ))}
+                {!ramDeltas.length && (
+                  <tr>
+                    <td colSpan={2}>No RAM Deltas for this transaction</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
         <div
           className={`tab raw ${activeTab === "raw" ? "active" : ""}`}
           id="raw"
         >
-          <JsonViewer value={transaction?.raw || transaction} />
+          {activeTab === "raw" && (
+            <JsonViewer value={transaction.raw || transaction} />
+          )}
         </div>
       </div>
     </>

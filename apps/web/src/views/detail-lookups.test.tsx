@@ -113,9 +113,14 @@ test("shows the transfer and execution while finality is pending, copies the ful
   await render(`/transaction/${id}`);
   expect(fact("Execution")).toBe("Executed");
   expect(fact("Finality")).toContain("Pending");
-  expect(fact("Amount")).toBe("0.00000001 WAX");
+  expect(container.querySelector(".chain-summary").textContent).not.toContain(
+    "WAX",
+  );
+  expect(container.querySelector("#actions").textContent).toContain(
+    "0.00000001 WAX",
+  );
   expect(fact("NET usage")).toBe("24 bytes");
-  expect(fact("Memo")).toBe("Order 51");
+  expect(container.querySelector("#actions").textContent).toContain("Order 51");
   expect(container.querySelector("time")?.textContent).toContain(
     "00:00:00.500 UTC",
   );
@@ -123,10 +128,10 @@ test("shows the transfer and execution while finality is pending, copies the ful
     "/account/alice",
     "/account/bob",
     "/account/eosio.token",
-    "/block/100",
   ]) {
-    expect(container.querySelector(`section a[href="${path}"]`)).toBeTruthy();
+    expect(container.querySelector(`#actions a[href="${path}"]`)).toBeTruthy();
   }
+  expect(container.querySelector('section a[href="/block/100"]')).toBeTruthy();
   await act(async () =>
     container
       .querySelector<HTMLButtonElement>('[aria-label="Copy transaction ID"]')
@@ -164,7 +169,9 @@ test("a retry can return sparse history without inventing success, usage, time o
   expect(fact("Execution")).toBe("Unknown");
   expect(fact("Finality")).toBe("Unknown");
   expect(fact("CPU usage")).toBe("Unknown");
-  expect(fact("From")).toBe("alice");
+  expect(container.querySelector("#actions").textContent).toContain(
+    "From alice to bob",
+  );
   expect(container.querySelector("time")).toBeNull();
 });
 
@@ -186,7 +193,15 @@ test("keeps a non-executed result with actions distinct from an empty history lo
   });
   await render(`/transaction/${id}`);
   expect(fact("Execution")).toBe("Not executed");
-  expect(container.querySelector("details")?.textContent).toContain("2 TKN");
+  expect(container.querySelector("#actions").textContent).not.toContain(
+    "carol",
+  );
+  await act(async () =>
+    container.querySelector<HTMLAnchorElement>('a[href="#traces"]').click(),
+  );
+  expect(container.querySelector("#traces.active")?.textContent).toContain(
+    "carol",
+  );
   expect(fact("Actions")).toBe("1");
 });
 
@@ -202,11 +217,105 @@ test("non-transfer lookups keep advanced data without showing a transfer", async
     ],
   });
   await render(`/transaction/${id}?tab=ram`);
-  expect(fact("Amount")).toBeUndefined();
+  expect(container.querySelector("#actions").textContent).toContain(
+    "Data unavailable",
+  );
   expect(container.querySelector("#ram.active")?.textContent).toContain(
     "Released 14 Bytes",
   );
-  expect(container.querySelector("#raw")?.textContent).toContain("noop");
+  await act(async () =>
+    container.querySelector<HTMLAnchorElement>('a[href="#raw"]').click(),
+  );
+  expect(container.querySelector("#raw.active")?.textContent).toContain("noop");
+});
+
+test("renders custom tokens, NFT links and unrecognized action data in order", async () => {
+  const assetId = "1234567890123456789";
+  const longMemo = "x".repeat(256);
+  const actions = [
+    {
+      account: "exampletoken",
+      name: "transfer",
+      data: {
+        from: "alice",
+        to: "bob",
+        amount: "2.5000",
+        symbol: "TKN",
+        memo: longMemo,
+        reference: "custom transfer metadata",
+      },
+      authorization: [{ actor: "alice", permission: "active" }],
+    },
+    {
+      account: "atomicassets",
+      name: "transfer",
+      data: {
+        from: "bob",
+        to: "alice",
+        asset_ids: [assetId, "42", "43", "44"],
+      },
+    },
+    {
+      account: "simpleassets",
+      name: "transfer",
+      data: { from: "alice", to: "bob", assetids: ["101"] },
+    },
+    { account: "custom", name: "transfer", data: { ref: "different payload" } },
+    { account: "eosio", name: "claimrewards", data: { owner: "guild" } },
+    { account: "custom", name: "other", data: { note: "unrecognized action" } },
+  ];
+  get.mockResolvedValue({
+    executed: true,
+    trx_id: id,
+    actions: actions.map((act, index) => ({ act, action_ordinal: index + 1 })),
+  });
+  await render(`/transaction/${id}`);
+  const rows = container.querySelectorAll("#actions ol > li");
+  expect(rows[0].textContent).toContain("2.5000 TKN");
+  expect(rows[0].textContent).toContain("alice@active");
+  expect(rows[0].querySelector("details")?.textContent).toContain(longMemo);
+  expect(rows[0].textContent).toContain("custom transfer metadata");
+  expect(rows[1].textContent).toContain("4 NFTs");
+  expect(
+    rows[1].querySelector(`a[href="/nft/atomicassets/${assetId}"]`),
+  ).toBeTruthy();
+  expect(rows[2].querySelector('a[href="/nft/simpleassets/101"]')).toBeTruthy();
+  expect(rows[3].textContent).toContain("different payload");
+  expect(rows[4].textContent).toContain("claimed validator rewards");
+  expect(rows[5].textContent).toContain("unrecognized action");
+  expect(container.querySelector(".chain-summary").textContent).not.toContain(
+    "alice",
+  );
+});
+
+test("paginates hundreds of actions without mounting hidden traces or truncating MSIG", async () => {
+  const actions = Array.from({ length: 203 }, (_, i) => ({
+    act: { ...actData, data: { ...actData.data, memo: `Payment ${i + 1}` } },
+    action_ordinal: i + 1,
+  }));
+  get.mockResolvedValue({ executed: true, trx_id: id, actions });
+  await render(`/transaction/${id}`);
+  expect(fact("Actions")).toBe("203");
+  expect(container.querySelectorAll("#actions ol > li")).toHaveLength(20);
+  expect(container.querySelector("#traces table")).toBeNull();
+  expect(container.querySelector("#raw .wb-json-viewer")).toBeNull();
+  const last = Array.from(
+    container.querySelectorAll<HTMLButtonElement>("#actions button"),
+  ).find((button) => button.textContent === "11");
+  await act(async () => last.click());
+  expect(container.querySelectorAll("#actions ol > li")).toHaveLength(3);
+  expect(container.querySelector("#actions").textContent).toContain(
+    "Payment 203",
+  );
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>(".chain-heading button").click(),
+  );
+  const update = setMultisig.mock.calls[0][0];
+  expect(
+    typeof update === "function" &&
+      update({ mode: false, walletTransaction: null }).walletTransaction
+        .actions,
+  ).toHaveLength(203);
 });
 
 test("shows zero only after an empty block loads and keeps the ID selectable if copy fails", async () => {

@@ -47,14 +47,12 @@
   font-weight: 600;
 }
 
-.chain-summary a,
-.chain-summary summary {
+.chain-summary a {
   color: #b9b2ff;
   text-underline-offset: 3px;
 }
 
-.chain-summary a:hover,
-.chain-summary summary:hover {
+.chain-summary a:hover {
   color: #fff;
   text-decoration: underline;
 }
@@ -65,40 +63,6 @@
 
 .chain-failure {
   color: #ff9caa;
-}
-
-.chain-transfers {
-  background: #1b1b41;
-  margin-inline: -30px;
-  padding-inline: 30px;
-}
-
-.chain-transfer {
-  padding-block: 14px;
-}
-
-.chain-transfers > details > summary {
-  cursor: pointer;
-  border-top: 1px solid #393964;
-  padding-block: 10px;
-}
-
-.chain-memo {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.chain-memo dt {
-  flex: none;
-}
-
-.chain-memo dd {
-  white-space: pre-wrap;
-  font-size: 14px;
-  font-weight: 400;
-  margin: 0;
 }
 
 .chain-id {
@@ -197,11 +161,6 @@
 
   .chain-facts dd {
     font-size: 14px;
-  }
-
-  .chain-transfers {
-    margin-inline: -16px;
-    padding-inline: 16px;
   }
 
   .chain-button {
