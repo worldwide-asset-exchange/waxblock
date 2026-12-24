@@ -1,43 +1,20 @@
 # AGENTS.md
 
-## Project Overview
+Waxblock is a WAX block explorer. The React/Vite frontend lives in `apps/web` and the Fastify/Socket.IO API in `apps/api`. Run npm from the repository root and keep a single root `package-lock.json`.
 
-Block explorer for the WAX blockchain.
+Prioritize correctness, reliability and performance. Choose the simplest maintainable solution. Keep single-use logic inline and reuse existing code. Extract a function when it removes meaningful duplication, clarifies complex logic or isolates behaviour worth testing independently.
 
-npm monorepo: the React/Vite frontend is in `apps/web` and the
-Fastify/Socket.IO API is in `apps/api`. Dependencies use one root `package-lock.json`.
+Keep API business logic in services and transport handling in routes and socket handlers. For new blockchain features, use `@wharfkit/antelope` and related WharfKit packages. Do not use `waxjs` or `eosjs` for new features.
 
-## Core Priorities
+Before handing back changes, ensure `npm run lint` and `npm run build` pass. Use `npm test` for the web and API suites and `npm run format` for Prettier fixes. Never regenerate `eslint-suppressions.json` to accept new violations. Report any check that fails or cannot run.
 
-1. Performance first.
-2. Reliability first.
+Reuse a running development server when it serves the intended checkout.
 
-If a tradeoff is required, choose correctness and robustness over short-term convenience.
+## Testing
 
-## Maintainability
+Test observable behaviour at the smallest stable boundary that captures it.
 
-Long term maintainability is a core priority. If you add new functionality, first check if there is shared logic that can be extracted to a separate module. Duplicate logic across multiple files is a code smell and should be avoided. Don't be afraid to change existing code. Don't take shortcuts by just adding local logic to solve a problem.
-
-Do not use waxjs or eosjs packages for new features, use the @wharfkit/antelope and accompanying packages instead.
-
-## Simplicity
-
-Follow YAGNI principles, and one-liner-solutions.
-
-Do not add helper functions or abstractions by default. Keep simple one-off logic inline.
-
-Extract only when it clearly reduces duplication, improves readability, isolates meaningful edge cases, or matches an existing project pattern.
-
-## Task Completion Requirements
-
-Run commands from the repo `root` with **npm**.
-
-- `npm run lint` and `npm run build` must pass before considering tasks completed.
-  - `npm run lint` — ESLint across the monorepo.
-  - `npm run build` — TypeScript + Vite production build.
-- `npm test` runs the frontend and API test suites.
-- Imported API lint debt is recorded in `eslint-suppressions.json`; do not
-  regenerate the baseline to accept new violations.
-- Use `npm run format` to apply Prettier when formatting fixes are needed.
-
-The dev server is probably already running. If you start a new instance make sure to stop it after you're done.
+- Test collaborating modules together when separating them requires extensive mocking. Mock external services at their boundaries.
+- Use typed fixtures and table-driven tests for variations in chain data and API responses. Use property-based tests for invariants across large input spaces.
+- Reserve component tests for meaningful interactions and browser tests for critical journeys or behaviour that depends on browser APIs.
+- Cover each regression once at the most useful layer. Assert exact token amounts, precision and transaction status where relevant.
