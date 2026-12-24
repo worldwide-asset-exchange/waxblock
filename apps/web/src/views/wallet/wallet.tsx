@@ -1,7 +1,8 @@
-import { useContext, useRef } from "react";
-import { ChevronUp, X } from "lucide-react";
+import { useContext, useRef, useState } from "react";
+import { ChevronDown, LayoutGrid, X } from "lucide-react";
 import { Link, Outlet, useLocation } from "react-router";
 import { WalletContext } from "../../app/contexts/wallet-context";
+import "./wallet.css";
 import AccountSummary from "./components/account-summary";
 import config from "../../app/config";
 import { getWalletActiveMenu } from "../../app/utilities/route-tabs";
@@ -115,13 +116,58 @@ const WalletNavList = ({
   </ul>
 );
 
+function WalletTaskSummary() {
+  const { session, walletAccount } = useContext(WalletContext);
+  const [expanded, setExpanded] = useState(false);
+  const actor = session.actor.toString();
+  const account = walletAccount.account;
+  const current = account?.account_name === actor;
+  const balance = walletAccount.balances?.find(
+    (token) =>
+      token.contract === "eosio.token" &&
+      token.currency === config.token_symbol,
+  );
+  const available = current ? account.core_liquid_balance : undefined;
+
+  return (
+    <>
+      <section className="wallet-context" aria-label="Wallet account">
+        <div>
+          <span>WAX {config.network_type}</span>
+          <strong>{actor}</strong>
+        </div>
+        <div>
+          <span>Available</span>
+          <strong>
+            {available ||
+              (balance?.amount != null && (!account || current)
+                ? `${balance.amount} ${config.token_symbol}`
+                : "Unavailable")}
+          </strong>
+        </div>
+        {current && (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="wallet-details"
+            onClick={() => setExpanded(!expanded)}
+          >
+            Account details <ChevronDown size={16} aria-hidden="true" />
+          </button>
+        )}
+      </section>
+      <div id="wallet-details">{expanded && current && <AccountSummary />}</div>
+    </>
+  );
+}
+
 const Wallet = () => {
   const wallet = useContext(WalletContext);
   const { session, restoringSession } = wallet;
   const mobileNavRef = useRef<HTMLDialogElement>(null);
 
   const location = useLocation();
-  const activeMenu = getWalletActiveMenu(location.pathname);
+  const activeMenu = getWalletActiveMenu(location.pathname.replace(/\/+$/, ""));
   const showPublicNetworkItems =
     config.network_type === "mainnet" || config.network_type === "testnet";
   const visibleNavItems = walletNavItems.filter(
@@ -142,7 +188,7 @@ const Wallet = () => {
               <p role="status">Restoring wallet session…</p>
             ) : (
               <>
-                <p>Please login to view your wallet.</p>
+                <p>Please log in to view your wallet.</p>
                 <input
                   type="button"
                   value="Login"
@@ -158,7 +204,11 @@ const Wallet = () => {
 
   return (
     <>
-      <AccountSummary />
+      {activeMenu === "wallet" ? (
+        <AccountSummary />
+      ) : (
+        <WalletTaskSummary key={activeMenu} />
+      )}
       <div className="mid_sec wallet_tools_layout">
         <div className="side_menu wallet_menu_desktop">
           <WalletNavList items={visibleNavItems} activeMenu={activeMenu} />
@@ -167,11 +217,13 @@ const Wallet = () => {
           type="button"
           className="wallet_tools_trigger"
           aria-haspopup="dialog"
-          aria-label={`Open wallet navigation. Current page: ${activeNavItem.label}`}
+          aria-label={`Wallet tools. Current page: ${activeNavItem.label}`}
           onClick={() => mobileNavRef.current?.showModal()}
         >
+          <LayoutGrid aria-hidden="true" />
+          <strong>Wallet tools</strong>
           <span>{activeNavItem.label}</span>
-          <ChevronUp aria-hidden="true" />
+          <ChevronDown aria-hidden="true" />
         </button>
         <dialog
           ref={mobileNavRef}
@@ -186,7 +238,7 @@ const Wallet = () => {
           <div className="wallet_tools_sheet">
             <div className="wallet_tools_handle" aria-hidden="true" />
             <div className="wallet_tools_header">
-              <h2 id="wallet-tools-title">{activeNavItem.label}</h2>
+              <h2 id="wallet-tools-title">Wallet tools</h2>
               <button
                 type="button"
                 onClick={closeMobileNav}
@@ -204,9 +256,15 @@ const Wallet = () => {
             </nav>
           </div>
         </dialog>
-        <div className="form_sec">
+        <fieldset
+          className="form_sec"
+          key={session.actor.toString() + "@" + session.permission?.toString()}
+          disabled={wallet.transactionPending}
+          aria-busy={wallet.transactionPending}
+          aria-label={activeNavItem.label}
+        >
           <Outlet />
-        </div>
+        </fieldset>
       </div>
     </>
   );

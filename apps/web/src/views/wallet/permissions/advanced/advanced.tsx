@@ -1,3 +1,6 @@
+import PermissionReview from "../permission-review";
+import WalletInput from "../../components/wallet-input";
+import { useWalletForm, accountError } from "../../use-wallet-form";
 import { useContext, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
@@ -25,10 +28,12 @@ const Advanced = () => {
   const wallet = useContext(WalletContext);
   const { session } = wallet;
   const { account } = wallet.walletAccount;
+  const [review, setReview] = useState<WalletTransaction | null>(null);
+  const [authorityError, setAuthorityError] = useState("");
   const [formData, setFormData] = useState<AdvancedFormData>({
     current_permission: "",
     permission: "",
-    parent: "",
+    parent: "active",
     threshold: 1,
     authorities: [],
     authorized_by: "",
@@ -37,20 +42,20 @@ const Advanced = () => {
   const buildPermissionFormData = (
     current_permission: string,
   ): AdvancedFormData => {
-    const selectedPermission = account?.permissions.find(
+    const selectedPermission = account?.permissions?.find(
       (permission) => permission.perm_name === current_permission,
     );
 
     const authorities: EditableAuthority[] = [];
     if (selectedPermission) {
-      selectedPermission.required_auth.keys.forEach((authority) => {
+      selectedPermission.required_auth.keys?.forEach((authority) => {
         authorities.push({
           type: "key",
           authority: normalizePublicKey(authority.key),
           weight: authority.weight,
         });
       });
-      selectedPermission.required_auth.accounts.forEach((authority) => {
+      selectedPermission.required_auth.accounts?.forEach((authority) => {
         authorities.push({
           type: "account",
           authority:
@@ -58,7 +63,7 @@ const Advanced = () => {
           weight: authority.weight,
         });
       });
-      selectedPermission.required_auth.waits.forEach((authority) => {
+      selectedPermission.required_auth.waits?.forEach((authority) => {
         authorities.push({
           type: "wait",
           authority: authority.wait_sec,
@@ -98,44 +103,65 @@ const Advanced = () => {
     });
   };
 
-  const handleUpdateAuth = async () => {
-    const walletTransaction: WalletTransaction = {
-      type: "updateauth",
-      actions: [],
-    };
-
-    let action: ChainAction;
-    try {
-      action = {
-        account: "eosio",
-        name: "updateauth",
-        data: {
-          account: session ? session.actor.toString() : null,
-          permission: formData.permission,
-          parent: formData.parent,
-          auth: buildSortedAuthority(formData.threshold, formData.authorities),
-        },
+  const { field, onSubmit } = useWalletForm(
+    {
+      permission:
+        accountError(formData.permission) && "Enter a valid permission name.",
+      parent:
+        formData.permission === "owner"
+          ? formData.parent
+            ? "Owner must have no parent."
+            : undefined
+          : accountError(formData.parent) ||
+              formData.parent === formData.permission
+            ? "Enter a different, valid parent permission."
+            : undefined,
+      threshold:
+        Number.isInteger(Number(formData.threshold)) &&
+        Number(formData.threshold) > 0
+          ? undefined
+          : "Enter a positive whole number.",
+    },
+    () => {
+      const walletTransaction: WalletTransaction = {
+        type: "updateauth",
+        actions: [],
       };
 
-      if (formData.authorized_by.trim() !== "") {
-        action.authorization = [parseAuthorization(formData.authorized_by)];
+      let action: ChainAction;
+      try {
+        action = {
+          account: "eosio",
+          name: "updateauth",
+          data: {
+            account: session ? session.actor.toString() : null,
+            permission: formData.permission,
+            parent: formData.parent,
+            auth: buildSortedAuthority(
+              formData.threshold,
+              formData.authorities,
+            ),
+          },
+        };
+
+        if (formData.authorized_by.trim() !== "") {
+          action.authorization = [parseAuthorization(formData.authorized_by)];
+        }
+      } catch (error) {
+        setAuthorityError(
+          error instanceof Error ? error.message : "Invalid authority.",
+        );
+        return;
       }
-    } catch (error) {
-      wallet.setTransactionAlert({
-        type: "error",
-        message: error instanceof Error ? error.message : "Invalid authority.",
-        walletTransaction: null,
-      });
-      return;
-    }
 
-    walletTransaction.actions.push(action);
+      walletTransaction.actions.push(action);
 
-    wallet.submitTransaction(walletTransaction);
-  };
+      setReview(walletTransaction);
+    },
+  );
 
   const handleDeleteAuth = (permission) => {
-    wallet.submitTransaction({
+    setReview({
       type: "deleteauth",
       actions: [
         {
@@ -156,11 +182,18 @@ const Advanced = () => {
         <title>Advanced Permissions | Wallet - WAX Explorer</title>
       </Helmet>
 
-      <form id="advanced" className="forms_type active">
+      <form
+        id="advanced"
+        className="forms_type active"
+        noValidate
+        onSubmit={onSubmit}
+        onChange={() => setAuthorityError("")}
+      >
         <div className="field_row">
           <div className="field_col">
-            <label>Change Permission</label>
+            <label htmlFor="change-permission">Change permission</label>
             <select
+              id="change-permission"
               className="cars"
               value={formData.current_permission}
               onChange={(event) =>
@@ -168,12 +201,11 @@ const Advanced = () => {
               }
             >
               <option value="">--New--</option>
-              {account &&
-                account.permissions.map((permission, index) => (
-                  <option key={index} value={permission.perm_name}>
-                    {permission.perm_name}
-                  </option>
-                ))}
+              {account?.permissions?.map((permission, index) => (
+                <option key={index} value={permission.perm_name}>
+                  {permission.perm_name}
+                </option>
+              ))}
             </select>
           </div>
           {!["", "owner", "active"].includes(formData.current_permission) ? (
@@ -183,7 +215,7 @@ const Advanced = () => {
                 <input
                   type="button"
                   className="delete_pubkey"
-                  value={`Delete ${formData.current_permission}`}
+                  value={`Review deletion of ${formData.current_permission}`}
                   onClick={() => {
                     handleDeleteAuth(formData.current_permission);
                   }}
@@ -196,8 +228,9 @@ const Advanced = () => {
           <div className="field_col">
             <div className="field_row">
               <div className="field_col">
-                <label>Permission name</label>
-                <input
+                <WalletInput
+                  {...field("permission")}
+                  label="Permission name"
                   type="text"
                   value={formData.permission}
                   onChange={(event) =>
@@ -209,8 +242,9 @@ const Advanced = () => {
                 />
               </div>
               <div className="field_col">
-                <label>Parent</label>
-                <input
+                <WalletInput
+                  {...field("parent")}
+                  label="Parent"
                   type="text"
                   value={formData.parent}
                   onChange={(event) =>
@@ -226,8 +260,9 @@ const Advanced = () => {
           <div className="field_col">
             <div className="field_row">
               <div className="field_col">
-                <label>Threshold</label>
-                <input
+                <WalletInput
+                  {...field("threshold")}
+                  label="Threshold"
                   type="number"
                   value={formData.threshold}
                   onChange={(event) =>
@@ -239,8 +274,9 @@ const Advanced = () => {
                 />
               </div>
               <div className="field_col">
-                <label>Authorized by (optional)</label>
-                <input
+                <WalletInput
+                  {...field("authorized_by")}
+                  label="Authorized by (optional)"
                   type="text"
                   value={formData.authorized_by}
                   onChange={(event) =>
@@ -260,8 +296,9 @@ const Advanced = () => {
               <div className="field_col">
                 <div className="field_row">
                   <div className="field_col">
-                    <label>Type</label>
+                    <label htmlFor={`authority-${index}-type`}>Type</label>
                     <select
+                      id={`authority-${index}-type`}
                       className="cars"
                       value={authority.type}
                       onChange={(event) => {
@@ -288,8 +325,11 @@ const Advanced = () => {
                   </div>
                   {authority.type === "key" ? (
                     <div className="field_col">
-                      <label>Public key</label>
+                      <label htmlFor={`authority-${index}-public-key`}>
+                        Public key
+                      </label>
                       <input
+                        id={`authority-${index}-public-key`}
                         type="text"
                         value={authority.authority}
                         onChange={(event) => {
@@ -311,8 +351,11 @@ const Advanced = () => {
                   ) : null}
                   {authority.type === "account" ? (
                     <div className="field_col">
-                      <label>Actor@permission</label>
+                      <label htmlFor={`authority-${index}-actor-permission`}>
+                        Actor@permission
+                      </label>
                       <input
+                        id={`authority-${index}-actor-permission`}
                         type="text"
                         value={authority.authority}
                         onChange={(event) => {
@@ -334,8 +377,13 @@ const Advanced = () => {
                   ) : null}
                   {authority.type === "wait" ? (
                     <div className="field_col">
-                      <label>Time in seconds to wait</label>
+                      <label
+                        htmlFor={`authority-${index}-time-in-seconds-to-wait`}
+                      >
+                        Time in seconds to wait
+                      </label>
                       <input
+                        id={`authority-${index}-time-in-seconds-to-wait`}
                         type="number"
                         value={authority.authority}
                         onChange={(event) => {
@@ -360,8 +408,9 @@ const Advanced = () => {
               <div className="field_col">
                 <div className="field_row">
                   <div className="field_col">
-                    <label>Weight</label>
+                    <label htmlFor={`authority-${index}-weight`}>Weight</label>
                     <input
+                      id={`authority-${index}-weight`}
                       type="number"
                       value={authority.weight}
                       onChange={(event) => {
@@ -401,25 +450,24 @@ const Advanced = () => {
           <input
             type="button"
             className="clone_perm"
-            value="Add NEW +"
+            value="Add authority +"
             onClick={() => {
               addAuthority();
             }}
           />
         </div>
         <div className="field_row1">
-          <input
-            type="button"
-            //defaultValue="UPDATE KEYS"
-            value={
-              formData.current_permission !== ""
-                ? "Update permission"
-                : "Add new permission"
-            }
-            onClick={handleUpdateAuth}
-          />
+          {authorityError && (
+            <p role="alert" className="wallet-error">
+              {authorityError}
+            </p>
+          )}
+          <input type="submit" value="Review permission changes" />
         </div>
       </form>
+      {review && (
+        <PermissionReview transaction={review} cancel={() => setReview(null)} />
+      )}
     </>
   );
 };

@@ -1,3 +1,9 @@
+import WalletInput from "../../components/wallet-input";
+import {
+  useWalletForm,
+  accountError,
+  resourceErrors,
+} from "../../use-wallet-form";
 import { useContext, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import config from "../../../../app/config";
@@ -12,38 +18,41 @@ const Unstake = () => {
 
   const [formData, setFormData] = useState({
     receiver: "",
-    unstake_net_quantity: 0,
-    unstake_cpu_quantity: 0,
+    unstake_net_quantity: "0",
+    unstake_cpu_quantity: "0",
   });
   const [showAutocompleteItems, setShowAutocompleteItems] = useState(false);
 
-  const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "undelegatebw";
-    // walletTransaction.account = {
-    //   account: null,
-    //   permission: "active",
-    // };
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "undelegatebw",
-      data: {
-        from: sessionActor,
-        receiver: formData.receiver,
-        unstake_cpu_quantity: `${tokenInputFormat(
-          formData.unstake_cpu_quantity,
-        )} ${config.token_symbol}`,
-        unstake_net_quantity: `${tokenInputFormat(
-          formData.unstake_net_quantity,
-        )} ${config.token_symbol}`,
-        transfer: formData.transfer,
-      },
-    });
-
-    wallet.submitTransaction(walletTransaction);
-  };
+  const { field, onSubmit } = useWalletForm(
+    {
+      receiver: accountError(formData.receiver),
+      ...resourceErrors(
+        formData.unstake_cpu_quantity,
+        formData.unstake_net_quantity,
+      ),
+    },
+    () => {
+      wallet.submitTransaction({
+        type: "undelegatebw",
+        actions: [
+          {
+            account: "eosio",
+            name: "undelegatebw",
+            data: {
+              from: sessionActor,
+              receiver: formData.receiver,
+              unstake_cpu_quantity: `${tokenInputFormat(
+                formData.unstake_cpu_quantity,
+              )} ${config.token_symbol}`,
+              unstake_net_quantity: `${tokenInputFormat(
+                formData.unstake_net_quantity,
+              )} ${config.token_symbol}`,
+            },
+          },
+        ],
+      });
+    },
+  );
 
   return (
     <>
@@ -51,11 +60,17 @@ const Unstake = () => {
         <title>Unstake | Wallet - WAX Explorer</title>
       </Helmet>
 
-      <form id="unstake" className="forms_type active">
+      <form
+        id="unstake"
+        className="forms_type active"
+        noValidate
+        onSubmit={onSubmit}
+      >
         <div className="field_row1 autocomplete">
-          <label>Account name to unstake from</label>
-          <input
-            type="text"
+          <WalletInput
+            {...field("receiver")}
+            label="Account to unstake from"
+            required
             value={formData.receiver}
             onChange={(event) =>
               setFormData({
@@ -64,6 +79,7 @@ const Unstake = () => {
               })
             }
             onBlur={() => {
+              field("receiver").onBlur();
               setShowAutocompleteItems(false);
             }}
             onFocus={() => {
@@ -75,35 +91,35 @@ const Unstake = () => {
               className="autocomplete-items"
               style={{ maxHeight: "282px", overflowY: "scroll" }}
             >
-              {delband &&
-                delband.rows.map((row, index) => (
-                  <div
-                    key={index}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setFormData({
-                        ...formData,
-                        receiver: row.to,
-                        unstake_net_quantity: `${tokenInputFormat(
-                          row.net_weight,
-                        )}`,
-                        unstake_cpu_quantity: `${tokenInputFormat(
-                          row.cpu_weight,
-                        )}`,
-                      });
-                      setShowAutocompleteItems(false);
-                    }}
-                  >
-                    {`${row.to} (CPU: ${row.cpu_weight} , NET: ${row.net_weight})`}
-                  </div>
-                ))}
+              {delband?.rows?.map((row, index) => (
+                <div
+                  key={index}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setFormData({
+                      ...formData,
+                      receiver: String(row.to),
+                      unstake_net_quantity: `${tokenInputFormat(
+                        row.net_weight,
+                      )}`,
+                      unstake_cpu_quantity: `${tokenInputFormat(
+                        row.cpu_weight,
+                      )}`,
+                    });
+                    setShowAutocompleteItems(false);
+                  }}
+                >
+                  {`${row.to} (CPU: ${row.cpu_weight} , NET: ${row.net_weight})`}
+                </div>
+              ))}
             </div>
           ) : null}
         </div>
         <div className="field_row1">
-          <label>Amount of {config.token_symbol} to unstake from CPU</label>
-          <input
-            type="number"
+          <WalletInput
+            {...field("cpu")}
+            label={`CPU to unstake (${config.token_symbol})`}
+            inputMode="decimal"
             value={formData.unstake_cpu_quantity}
             onChange={(event) =>
               setFormData({
@@ -114,9 +130,10 @@ const Unstake = () => {
           />
         </div>
         <div className="field_row1">
-          <label>Amount of {config.token_symbol} to unstake from NET</label>
-          <input
-            type="number"
+          <WalletInput
+            {...field("net")}
+            label={`NET to unstake (${config.token_symbol})`}
+            inputMode="decimal"
             value={formData.unstake_net_quantity}
             onChange={(event) =>
               setFormData({
@@ -128,12 +145,11 @@ const Unstake = () => {
         </div>
         <div className="field_row1">
           <input
-            type="button"
-            onClick={() => handleClick()}
+            type="submit"
             value={`${
-              formData.unstake_cpu_quantity > 0 ||
-              formData.unstake_net_quantity > 0
-                ? `Unstake ${formData.unstake_cpu_quantity} ${config.token_symbol} of CPU and ${formData.unstake_net_quantity} ${config.token_symbol} of NET`
+              Number(formData.unstake_cpu_quantity) > 0 ||
+              Number(formData.unstake_net_quantity) > 0
+                ? `Unstake ${formData.unstake_cpu_quantity || 0} ${config.token_symbol} of CPU and ${formData.unstake_net_quantity || 0} ${config.token_symbol} of NET`
                 : `Unstake`
             }`}
           />

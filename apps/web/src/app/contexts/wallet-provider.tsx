@@ -3,7 +3,6 @@ import { WalletContext, type WalletContextType } from "./wallet-context";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { useQuery } from "@tanstack/react-query";
 import FetchManager from "../services/fetchManager";
-import { getShortTrxId } from "../utilities/transaction";
 import config from "../config";
 import {
   NetworkEndpoints,
@@ -21,6 +20,14 @@ import type {
   TableRowsResponse,
   WalletAccount,
 } from "../types/blockchain";
+
+const emptyWalletAccount: WalletAccount = {
+  account: null,
+  userres: null,
+  delband: null,
+  balances: null,
+  accInfo: null,
+};
 
 const getChainId = () => {
   return (
@@ -124,20 +131,9 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     return sessionKitPromise.current;
   }, []);
 
-  const [walletAccount, setWalletAccount] = useState({
-    account: null,
-    userres: null,
-    delband: null,
-    balances: [
-      {
-        contract: "eosio.token",
-        decimals: config.token_precision,
-        currency: config.token_symbol,
-        amount: "0.00000000",
-      },
-    ],
-    accInfo: null,
-  });
+  const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
+  const signing = useRef(false);
+  const [transactionPending, setTransactionPending] = useState(false);
   const [transactionAlert, setTransactionAlert] = useState(null);
   const [multisig, setMultisig] = useState({
     mode: false,
@@ -158,55 +154,35 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
     const actor = activeSession.actor.toString();
 
-    BlockchainApiManager.getAccount(actor).then((account) => {
-      setWalletAccount((walletAccount) => ({
-        ...walletAccount,
-        account: account,
-      }));
-    });
+    const version = sessionVersion.current;
+    const update = (fields: Partial<WalletAccount>) => {
+      if (version !== sessionVersion.current) return;
+      setWalletAccount((previous) => ({ ...previous, ...fields }));
+    };
 
-    BlockchainApiManager.getTableRows({
-      code: "eosio",
-      scope: actor,
-      table: "delband",
-      limit: -1,
-    }).then((response: TableRowsResponse) => {
-      setWalletAccount((walletAccount) => ({
-        ...walletAccount,
-        delband: response,
-      }));
-    });
-
-    BlockchainApiManager.getTableRows({
-      code: "eosio",
-      scope: actor,
-      table: "userres",
-      limit: -1,
-    }).then((response) => {
-      setWalletAccount((walletAccount) => ({
-        ...walletAccount,
-        userres: response,
-      }));
-    });
-
-    BlockchainApiManager.getBalances(actor).then(
-      (response: { balances?: WalletAccount["balances"] }) => {
-        const balances = response.balances || null;
-        setWalletAccount((walletAccount) => ({
-          ...walletAccount,
-          balances: balances,
-        }));
-      },
+    BlockchainApiManager.getAccount(actor).then(
+      (account) => update({ account }),
+      () => update({ account: null }),
     );
-
+    for (const table of ["delband", "userres"] as const) {
+      BlockchainApiManager.getTableRows({
+        code: "eosio",
+        scope: actor,
+        table,
+        limit: -1,
+      }).then(
+        (response: TableRowsResponse) =>
+          update({ [table]: Array.isArray(response?.rows) ? response : null }),
+        () => update({ [table]: null }),
+      );
+    }
+    BlockchainApiManager.getBalances(actor).then(
+      (response) => update({ balances: response?.balances ?? null }),
+      () => update({ balances: null }),
+    );
     BlockchainApiManager.getAccInfo(actor).then(
-      (response: WalletAccount["accInfo"]) => {
-        const accInfo = response || null;
-        setWalletAccount((walletAccount) => ({
-          ...walletAccount,
-          accInfo: accInfo,
-        }));
-      },
+      (accInfo) => update({ accInfo: accInfo ?? null }),
+      () => update({ accInfo: null }),
     );
   }, []);
 
@@ -215,6 +191,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       sessionVersion.current++;
       const activeSession = newSession ?? null;
       setSession(activeSession);
+      setWalletAccount(emptyWalletAccount);
 
       if (!activeSession) return;
 
@@ -318,23 +295,6 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     [activateSession, initSessionKit, restoreSavedSession],
   );
 
-  const resetWalletAccount = () => {
-    setWalletAccount({
-      account: null,
-      userres: null,
-      delband: null,
-      balances: [
-        {
-          contract: "eosio.token",
-          decimals: config.token_precision,
-          currency: config.token_symbol,
-          amount: "0.00000000",
-        },
-      ],
-      accInfo: null,
-    });
-  };
-
   const logout = async () => {
     // Clear session and localStorage
     if (session) {
@@ -347,7 +307,6 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       }
     }
     activateSession(null);
-    resetWalletAccount();
   };
 
   const switchUser = async (selected: SerializedSession) => {
@@ -397,26 +356,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   );
 
   const transactionSuccess = useCallback(
-    (tx, walletTransaction) => {
-      let message = `<a href="/transaction/${tx.transaction_id}" target="_blank" rel="noopener noreferrer">Transaction success - ${getShortTrxId(tx.transaction_id)}...</a>`;
-
-      //Show extra message for MSIG
-      if (
-        walletTransaction.actions &&
-        walletTransaction.actions[0].account === "eosio.msig" &&
-        walletTransaction.actions[0].name === "propose"
-      ) {
-        message +=
-          "<br/>" +
-          `<a href="/msig/${walletTransaction.actions[0].data.proposer}/${walletTransaction.actions[0].data.proposal_name}" target="_blank" rel="noopener noreferrer" style="text-decoration: underline;">Show MSIG - ${walletTransaction.actions[0].data.proposal_name}</a>`;
-      }
-
+    (tx, walletTransaction, version: number) => {
       setTransactionAlert({
         type: "success",
-        message: message,
-        walletTransaction: walletTransaction,
+        message: "Transaction submitted.",
+        transactionId: tx.transaction_id,
+        walletTransaction,
       });
       setTimeout(() => {
+        if (version !== sessionVersion.current) return;
         setRefresh(new Date().toISOString());
         if (session) {
           loadWalletAccount(session);
@@ -427,55 +375,30 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   );
 
   const transactionError = useCallback((error, walletTransaction) => {
-    console.log("transactionError:", JSON.stringify(error));
-    console.log(error);
-    let message = "";
-    try {
-      error = JSON.parse(error);
-    } catch {
-      // do nothing
-    }
-
-    let errorV2: Record<string, unknown> = {};
-    try {
-      const errorStr = JSON.stringify(error);
-      errorV2 = JSON.parse(errorStr);
-    } catch {
-      // do nothing
-    }
-
-    if (
-      Array.isArray(errorV2.details) &&
-      errorV2.details[0] &&
-      typeof errorV2.details[0] === "object" &&
-      errorV2.details[0] !== null &&
-      "message" in errorV2.details[0]
-    ) {
-      message += "Transaction failed - " + String(errorV2.details[0].message);
-    } else if (error.code === 500) {
-      message = "Transaction failed ";
-      message += "<br/>" + error.code + ": " + error.message;
-      if (error.error.details[0]) {
-        message += "<br/>" + error.error.details[0].message;
+    if (typeof error === "string") {
+      try {
+        error = JSON.parse(error);
+      } catch {
+        // Some wallets return plain text.
       }
-    } else if (error.message) {
-      message = "Transaction failed - " + error.message;
-    } else {
-      message =
-        "Transaction failed - " +
-        "An unknown error occurred. Please try again later.";
     }
-
+    const detail =
+      error?.details?.[0]?.message ??
+      error?.error?.details?.[0]?.message ??
+      error?.message ??
+      (typeof error === "string" ? error : "");
     setTransactionAlert({
       type: "error",
-      message: message,
+      message: detail
+        ? String(detail)
+        : "The transaction failed. Check your wallet before trying again.",
       walletTransaction: walletTransaction,
     });
   }, []);
 
   const submitTransaction = useCallback(
     async (walletTransaction) => {
-      //Rediect to  Msig Page if ON and doing any tx
+      if (signing.current) return;
       if (multisig.mode === true && location.pathname !== "/wallet/msig") {
         walletTransaction.type = "msig";
 
@@ -497,6 +420,10 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
+      const version = sessionVersion.current;
+      signing.current = true;
+      setTransactionPending(true);
+      setTransactionAlert(null);
       try {
         walletTransaction.account = {
           account: session.actor.toString(),
@@ -542,9 +469,12 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
             apiResponse?.transaction_id || apiResponse?.transaction?.id || "",
           ),
         };
-        transactionSuccess(tx, walletTransaction);
+        transactionSuccess(tx, walletTransaction, version);
       } catch (error) {
         transactionError(error, walletTransaction);
+      } finally {
+        signing.current = false;
+        setTransactionPending(false);
       }
     },
     [
@@ -606,7 +536,8 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     showWalletConnectModal: showWalletConnectModal,
     connectWallet: connectWallet,
     submitTransaction: submitTransaction,
-    transactionAlert: transactionAlert,
+    transactionPending,
+    transactionAlert,
     setTransactionAlert: setTransactionAlert,
     multisig: multisig, //{ mode: false, walletTransaction: null }
     setMultisig: setMultisig,

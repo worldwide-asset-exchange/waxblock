@@ -349,6 +349,23 @@ describe("transfer form", () => {
     );
   });
 
+  test("uses chain stats when a provider returns a token without decimals", async () => {
+    vi.mocked(BlockchainApiManager.getBalances).mockResolvedValue({
+      balances: [{ ...waxBalance, decimals: undefined }],
+    });
+    vi.mocked(BlockchainApiManager.getCurrencyStats).mockResolvedValue({
+      WAX: { supply: "100.00000000 WAX" },
+    });
+    await renderTransfer();
+    await act(async () => vi.advanceTimersByTimeAsync(20));
+    await fill("to", "receiver");
+    await fill("quantity", "1.23456789");
+    await submit();
+    expect(submitTransaction.mock.calls[0][0].actions[0].data.quantity).toBe(
+      "1.23456789 WAX",
+    );
+  });
+
   test("shows a balance failure and keeps MAX disabled", async () => {
     vi.mocked(BlockchainApiManager.getBalances).mockRejectedValue(
       new Error("Offline"),

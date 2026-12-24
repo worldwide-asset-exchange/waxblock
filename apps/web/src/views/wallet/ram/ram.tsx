@@ -1,30 +1,10 @@
-import { useEffect, useState } from "react";
+import { useContext } from "react";
 import { Link, Outlet, useLocation } from "react-router";
-import BlockchainApiManager from "../../../app/services/blockchainApiManager";
+import { WalletContext } from "../../../app/contexts/wallet-context";
 
 const Ram = () => {
-  const [ramPrice, setRamPrice] = useState(0);
+  const { ramPrice } = useContext(WalletContext);
   const location = useLocation();
-
-  useEffect(() => {
-    BlockchainApiManager.getTableRows({
-      code: "eosio",
-      scope: "eosio",
-      table: "rammarket",
-      lower_bound: "",
-      upper_bound: "",
-      limit: 1,
-    }).then((response) => {
-      if (response && response.rows) {
-        const connectorBalance = parseFloat(response.rows[0].quote.balance);
-        const smartTokensOutstandingSupply = parseFloat(
-          response.rows[0].base.balance,
-        );
-        const ramPrice = connectorBalance / smartTokensOutstandingSupply;
-        setRamPrice(ramPrice);
-      }
-    });
-  }, []);
 
   return (
     <>

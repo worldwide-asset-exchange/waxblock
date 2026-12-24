@@ -15,6 +15,7 @@ export interface WalletContextType {
   walletLoadFailed: boolean;
   session: Session | null;
   walletAccount: WalletAccount;
+  transactionPending: boolean;
   transactionAlert: TransactionAlert;
   setTransactionAlert: (value: TransactionAlert) => void;
   tokenPrice: number | null;

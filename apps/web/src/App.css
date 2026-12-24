@@ -768,43 +768,35 @@ header .header_actions {
     padding-left: 14px;
   }
 
-  .body_cont .wallet_tools_layout {
-    padding-bottom: calc(84px + env(safe-area-inset-bottom));
-  }
-
   .body_cont .mid_sec .wallet_menu_desktop {
     display: none;
   }
 
   .body_cont .wallet_tools_trigger {
-    position: fixed;
-    right: auto;
-    bottom: max(20px, env(safe-area-inset-bottom));
-    left: 50%;
-    z-index: 10000;
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 8px;
-    width: calc(100% - 36px);
-    max-width: 480px;
-    min-height: 56px;
-    padding: 0 20px;
-    border: 0;
-    border-radius: 12px;
-    background: #7d70f6;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border: 1px solid #52527a;
+    border-radius: 10px;
+    background: #151536;
     color: #fff;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-    font-family: "Open Sans", sans-serif;
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 20px;
+    font:
+      14px/20px "Open Sans",
+      sans-serif;
     cursor: pointer;
-    transform: translateX(-50%);
-    -webkit-tap-highlight-color: transparent;
+  }
+
+  .body_cont .wallet_tools_trigger strong {
+    white-space: nowrap;
   }
 
   .body_cont .wallet_tools_trigger span {
+    margin-left: auto;
+    color: #c6c3eb;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -812,6 +804,8 @@ header .header_actions {
   }
 
   .body_cont .wallet_tools_trigger svg {
+    flex-shrink: 0;
+    color: #b5aaff;
     width: 19px;
     height: 19px;
     stroke-width: 2.25;

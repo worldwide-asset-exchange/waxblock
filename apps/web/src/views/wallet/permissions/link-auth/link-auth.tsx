@@ -1,322 +1,230 @@
-import { useContext, useState } from "react";
+import { useContext, useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
+import type { WalletTransaction } from "../../../../app/types/blockchain";
+import WalletInput from "../../components/wallet-input";
+import { accountError } from "../../use-wallet-form";
+import PermissionReview from "../permission-review";
 
-const LinkAuth = () => {
-  const wallet = useContext(WalletContext);
-  const { session } = wallet;
-  const { account } = wallet.walletAccount;
-  const [formData, setFormData] = useState({
-    permission: "",
-    contracts: [
-      {
-        contract_name: "",
-        contract_action: "",
-        contract_names: [],
-        contract_actions: [],
-        show_contract_names: false,
-      },
-    ],
+type Contract = { code: string; action: string };
+
+function ContractRow({
+  contract,
+  index,
+  update,
+  remove,
+  submitted,
+}: {
+  contract: Contract;
+  index: number;
+  update: (value: Contract) => void;
+  remove: () => void;
+  submitted: boolean;
+}) {
+  const { code, action } = contract;
+  const id = `contract-${index}`;
+  const { data: suggestions } = useQuery({
+    queryKey: ["linkauth-contracts", code],
+    enabled: Boolean(code),
+    queryFn: () =>
+      BlockchainApiManager.getTableByScope({
+        code: "eosio",
+        table: "userres",
+        lower_bound: code,
+        upper_bound: code.padEnd(12, "z"),
+        limit: 10,
+      }),
+    retry: false,
+  });
+  const { data: abi } = useQuery({
+    queryKey: ["linkauth-abi", code],
+    enabled: !accountError(code),
+    queryFn: () => BlockchainApiManager.getAbi(code),
+    retry: false,
   });
 
-  const autocompleteContractNames = (index) => {
-    // if (
-    //   !new RegExp("^[a-z1-5.]{1,12}$", "i").test(
-    //     formData.contracts[index].contract_name
-    //   )
-    // ) {
-    //   autocompleteAuthorizationActors[actionIndex][index] = [];
-    //   setAutocompleteAuthorizationActors([...autocompleteAuthorizationActors]);
-    //   return;
-    // }
+  return (
+    <div className="field_row_inner del_row">
+      <div className="field_col">
+        <WalletInput
+          label="Contract name"
+          id={id}
+          required
+          error={submitted ? accountError(code) : undefined}
+          list={id + "-names"}
+          value={code}
+          onChange={(event) =>
+            update({ code: event.target.value.toLowerCase(), action: "" })
+          }
+        />
+        <datalist id={id + "-names"}>
+          {suggestions?.rows?.map((row) => (
+            <option key={row.scope} value={row.scope} />
+          ))}
+        </datalist>
+      </div>
+      <div className="field_col">
+        <label htmlFor={id + "-action"}>Contract action</label>
+        <select
+          className="cars"
+          id={id + "-action"}
+          required
+          value={action}
+          onChange={(event) => update({ code, action: event.target.value })}
+          aria-invalid={submitted && !action}
+          aria-describedby={
+            submitted && !action ? id + "-action-error" : undefined
+          }
+        >
+          <option value="">Select action</option>
+          <option value="All">All actions</option>
+          {abi?.abi?.actions?.map((item) => (
+            <option key={item.name} value={item.name}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        {submitted && !action && (
+          <p className="wallet-error" id={id + "-action-error"} role="alert">
+            Choose a contract action.
+          </p>
+        )}
+      </div>
+      {index > 0 && (
+        <div className="field_col del_col">
+          <input
+            type="button"
+            className="delete_req"
+            value="Remove"
+            onClick={remove}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
-    let keywords = formData.contracts[index].contract_name;
+const LinkAuth = () => {
+  const { session, walletAccount } = useContext(WalletContext);
+  const [permission, setPermission] = useState("");
+  const [contracts, setContracts] = useState<Contract[]>([
+    { code: "", action: "" },
+  ]);
+  const [review, setReview] = useState<WalletTransaction | null>(null);
+  const [submitted, setSubmitted] = useState<"linkauth" | "unlinkauth" | null>(
+    null,
+  );
 
-    if (keywords === "") {
-      keywords = "eosio";
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name =
+      (event.nativeEvent as SubmitEvent).submitter?.id === "unlinkauth"
+        ? "unlinkauth"
+        : "linkauth";
+    setSubmitted(name);
+    const invalid = contracts.findIndex(
+      ({ code, action }) => accountError(code) || !action,
+    );
+    if (name === "linkauth" && !permission) {
+      event.currentTarget
+        .querySelector<HTMLElement>("#link-permission")
+        ?.focus();
+      return;
     }
-
-    keywords = keywords.toLowerCase();
-    BlockchainApiManager.getTableByScope({
-      code: "eosio",
-      table: "userres",
-      lower_bound: keywords,
-      upper_bound: keywords.padEnd(12, "z"),
-      limit: 10,
-    }).then((res) => {
-      formData.contracts[index].contract_names = [];
-      if (res && res.rows) {
-        res.rows.forEach((item) => {
-          formData.contracts[index].contract_names.push({
-            scope: item.scope,
-          });
-        });
-      }
-
-      setFormData({
-        ...formData,
-      });
-    });
-  };
-
-  const selectContractName = (index, item) => {
-    setFormData((prev) => ({
-      ...prev,
-      contracts: prev.contracts.map((contract, i) =>
-        i === index
-          ? { ...contract, contract_name: item.scope, contract_actions: [] }
-          : contract,
-      ),
-    }));
-
-    const keywords = item.scope.toLowerCase();
-    BlockchainApiManager.getAbi(keywords).then((res) => {
-      setFormData((prev) => ({
-        ...prev,
-        contracts: prev.contracts.map((contract, i) =>
-          i === index
-            ? {
-                ...contract,
-                contract_actions: res?.abi?.actions ?? [],
-              }
-            : contract,
-        ),
-      }));
-    });
-  };
-
-  const loadContractActions = (index) => {
-    const keywords = formData.contracts[index].contract_name.toLowerCase();
-    BlockchainApiManager.getAbi(keywords).then((res) => {
-      setFormData((prev) => ({
-        ...prev,
-        contracts: prev.contracts.map((contract, i) =>
-          i === index
-            ? {
-                ...contract,
-                contract_actions: res?.abi?.actions ?? [],
-              }
-            : contract,
-        ),
-      }));
-    });
-  };
-
-  const linkAuth = () => {
-    const walletTransaction = {};
-    walletTransaction.type = "linkauth";
-    walletTransaction.actions = [];
-
-    formData.contracts.forEach((contract) => {
-      walletTransaction.actions.push({
+    if (invalid !== -1) {
+      const suffix = accountError(contracts[invalid].code) ? "" : "-action";
+      event.currentTarget
+        .querySelector<HTMLElement>(`#contract-${invalid}${suffix}`)
+        ?.focus();
+      return;
+    }
+    setReview({
+      type: name,
+      actions: contracts.map(({ code, action }) => ({
         account: "eosio",
-        name: "linkauth",
+        name,
         data: {
-          account: session ? session.actor.toString() : null,
-          code: contract.contract_name,
-          type:
-            contract.contract_action === "All" ? "*" : contract.contract_action,
-          requirement: formData.permission,
+          account: session.actor.toString(),
+          code,
+          type: action === "All" ? "*" : action,
+          ...(name === "linkauth" ? { requirement: permission } : {}),
         },
-      });
+      })),
     });
+  }
 
-    wallet.submitTransaction(walletTransaction);
-  };
-
-  const unlinkAuth = () => {
-    const walletTransaction = {};
-    walletTransaction.type = "unlinkauth";
-    walletTransaction.actions = [];
-
-    formData.contracts.forEach((contract) => {
-      walletTransaction.actions.push({
-        account: "eosio",
-        name: "unlinkauth",
-        data: {
-          account: session ? session.actor.toString() : null,
-          code: contract.contract_name,
-          type:
-            contract.contract_action === "All" ? "*" : contract.contract_action,
-        },
-      });
-    });
-
-    wallet.submitTransaction(walletTransaction);
-  };
-
-  const addContract = () => {
-    formData.contracts.push({
-      contract_name: "",
-      contract_action: "",
-      contract_names: [],
-      contract_actions: [],
-    }); //Add new
-    setFormData({
-      ...formData,
-    });
-  };
-  const removeContract = (index) => {
-    formData.contracts.splice(index, 1);
-    setFormData({
-      ...formData,
-    });
-  };
-
+  const missingPermission = submitted === "linkauth" && !permission;
   return (
     <>
       <Helmet>
         <title>Link Auth Permissions | Wallet - WAX Explorer</title>
       </Helmet>
-
-      <form id="linkAuth" className="forms_type active">
-        <div className="field_row">
-          <div className="field_col">
-            <label>Permission (only needed for linking)</label>
-            <select
-              className="cars"
-              value={formData.permission}
-              onChange={(event) =>
-                setFormData({
-                  ...formData,
-                  permission: event.target.value,
-                })
-              }
-            >
-              <option value="">--Select--</option>
-              {account &&
-                account.permissions.map((permission, index) => (
-                  <option key={index} value={permission.perm_name}>
-                    {permission.perm_name}
-                  </option>
-                ))}
-            </select>
-          </div>
+      <form
+        id="linkAuth"
+        className="forms_type active"
+        noValidate
+        onSubmit={onSubmit}
+      >
+        <div className="field_row1">
+          <label htmlFor="link-permission">
+            Permission (only needed for linking)
+          </label>
+          <select
+            id="link-permission"
+            className="cars"
+            value={permission}
+            onChange={(event) => setPermission(event.target.value)}
+            aria-invalid={missingPermission}
+            aria-describedby={missingPermission ? "link-error" : undefined}
+          >
+            <option value="">Select permission</option>
+            {walletAccount.account?.permissions?.map((item) => (
+              <option key={item.perm_name} value={item.perm_name}>
+                {item.perm_name}
+              </option>
+            ))}
+          </select>
+          {missingPermission && (
+            <p role="alert" id="link-error" className="wallet-error">
+              Choose a permission to link.
+            </p>
+          )}
         </div>
-        {formData.contracts.map((contract, index) => (
-          <div className="field_row_inner del_row" key={index}>
-            <div className="field_col autocomplete">
-              <label>Contract Name</label>
-              <input
-                type="text"
-                value={contract.contract_name}
-                onChange={(event) => {
-                  formData.contracts[index].contract_name =
-                    event.target.value.toLowerCase();
-                  setFormData({
-                    ...formData,
-                  });
-                  autocompleteContractNames(index);
-                  loadContractActions(index);
-                }}
-                onBlur={() => {
-                  formData.contracts[index].show_contract_names = false;
-                  setFormData({ ...formData });
-                }}
-                onFocus={() => {
-                  formData.contracts[index].show_contract_names = true;
-                  setFormData({ ...formData });
-                }}
-              />
-              {formData.contracts[index].show_contract_names ? (
-                <div className="autocomplete-items">
-                  {formData.contracts[index].contract_names.map((item, key) => (
-                    <div
-                      key={key}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        selectContractName(index, item);
-                        formData.contracts[index].show_contract_names = false;
-
-                        setFormData({ ...formData });
-                      }}
-                    >
-                      {item.scope}
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-            <div className="field_col">
-              <label>Contract Action</label>
-              <select
-                className="cars"
-                value={contract.contract_action}
-                onChange={(event) => {
-                  setFormData((prev) => ({
-                    ...prev,
-                    contracts: prev.contracts.map((contract, i) =>
-                      i === index
-                        ? {
-                            ...contract,
-                            contract_action: event.target.value,
-                          }
-                        : contract,
-                    ),
-                  }));
-                }}
-              >
-                <option value="">--Select--</option>
-                <option value="All">All</option>
-                {contract.contract_actions.map((contract_action, index) => (
-                  <option key={index} value={contract_action.name}>
-                    {contract_action.name}
-                  </option>
-                ))}
-              </select>
-              {/* <input
-                  type="text"
-                  value={contract.contract_action}
-                  onChange={(event) => {
-                    formData.contracts[index].contract_action =
-                      event.target.value;
-                    setFormData({
-                      ...formData,
-                    });
-                  }}
-                /> */}
-            </div>
-            <div className="field_col del_col">
-              <label>&nbsp;</label>
-              {index > 0 ? (
-                <>
-                  <input
-                    type="button"
-                    className="delete_req"
-                    value="Delete"
-                    onClick={() => {
-                      removeContract(index);
-                    }}
-                  />
-                </>
-              ) : null}
-            </div>
-          </div>
+        {contracts.map((contract, index) => (
+          <ContractRow
+            key={index}
+            index={index}
+            contract={contract}
+            submitted={Boolean(submitted)}
+            update={(value) =>
+              setContracts(
+                contracts.map((row, i) => (i === index ? value : row)),
+              )
+            }
+            remove={() => setContracts(contracts.filter((_, i) => i !== index))}
+          />
         ))}
-
         <div className="field_row">
           <input
             type="button"
             className="clone_perm"
-            value="Add NEW +"
-            onClick={() => {
-              addContract();
-            }}
+            value="Add contract +"
+            onClick={() =>
+              setContracts([...contracts, { code: "", action: "" }])
+            }
           />
         </div>
-        <div className="field_row1">
-          <input type="button" defaultValue="Link Auth" onClick={linkAuth} />
-          &nbsp;
-          <input
-            type="button"
-            defaultValue="Unlink Auth"
-            onClick={unlinkAuth}
-          />
+        <div className="field_row">
+          <input type="submit" id="linkauth" value="Review link" />
+          <input type="submit" id="unlinkauth" value="Review unlink" />
         </div>
       </form>
+      {review && (
+        <PermissionReview transaction={review} cancel={() => setReview(null)} />
+      )}
     </>
   );
 };
-
 export default LinkAuth;

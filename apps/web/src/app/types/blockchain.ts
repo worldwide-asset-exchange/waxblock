@@ -1,3 +1,5 @@
+import type { BuiltAuthority } from "../utilities/authority";
+
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -56,6 +58,7 @@ export type WalletTransaction = {
 export type TransactionAlert = {
   type: "success" | "error" | "warning" | "info";
   message: string;
+  transactionId?: string;
   walletTransaction?: WalletTransaction | null;
 } | null;
 
@@ -67,11 +70,35 @@ export type WalletBalance = {
 };
 
 export type WalletAccount = {
-  account: unknown | null;
-  userres: unknown | null;
-  delband: unknown | null;
+  account: {
+    account_name: string;
+    core_liquid_balance?: string;
+    created?: string;
+    ram_quota?: number;
+    ram_usage?: number;
+    refund_request?: {
+      request_time: string;
+      cpu_amount: string;
+      net_amount: string;
+    };
+    voter_info?: {
+      producers?: string[];
+      proxy?: string;
+      staked?: number;
+      is_proxy?: number;
+    };
+    permissions?: {
+      perm_name: string;
+      parent: string;
+      required_auth: BuiltAuthority;
+    }[];
+  } | null;
+  userres: TableRowsResponse | null;
+  delband: TableRowsResponse | null;
   balances: WalletBalance[] | null;
-  accInfo: unknown | null;
+  accInfo: {
+    linkauth?: { code: string; type: string; requirement: string }[];
+  } | null;
 };
 
 export type MultisigState = {
