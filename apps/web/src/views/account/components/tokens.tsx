@@ -7,10 +7,14 @@ import { WalletContext } from "../../../app/contexts/wallet-context";
 import ApiManager from "../../../app/services/apiManager";
 import TokenLogo from "../../../app/components/token-logo";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
-import { currencyFormat } from "../../../app/utilities/format";
+import {
+  formatUsdBalance,
+  positivePrice,
+} from "../../../app/utilities/account-prices";
 
 import {
   getTokenKey,
+  isSystemToken,
   type TokenBalance as Balance,
   type TokenMarket,
 } from "../../../app/utilities/tokens";
@@ -24,17 +28,11 @@ const getBalanceRows = (balances: { balances?: Balance[] } | Balance[]) => {
 const getTokenPriceUsd = (
   balance: Balance,
   token: TokenMarket | undefined,
-  tokenPrice: number,
-) => {
-  if (
-    balance.contract === "eosio.token" &&
-    balance.currency === config.token_symbol
-  ) {
-    return tokenPrice > 0 ? tokenPrice : token?.marketdata?.price_usd;
-  }
-
-  return token?.marketdata?.price_usd;
-};
+  tokenPrice: number | undefined,
+) =>
+  isSystemToken(balance.contract, balance.currency) && tokenPrice
+    ? tokenPrice
+    : positivePrice(token?.marketdata?.price_usd);
 
 const formatTokenPrice = (value: number) =>
   value.toLocaleString(undefined, {
@@ -63,7 +61,7 @@ const Tokens = ({
 }) => {
   const wallet = useContext(WalletContext);
   const getLogoCandidates = useTokenLogos();
-  const tokenPrice = Number(wallet?.tokenPrice || 0);
+  const tokenPrice = positivePrice(wallet?.tokenPrice);
   const { data: tokens } = useQuery({
     queryKey: ["tokens"],
     queryFn: () => ApiManager.getTokens() as Promise<TokenMarket[]>,
@@ -171,15 +169,10 @@ const Tokens = ({
                 getTokenKey(balance.contract, balance.currency)
               ];
             const priceUsd = getTokenPriceUsd(balance, token, tokenPrice);
-            const priceWax =
-              balance.contract === "eosio.token" &&
-              balance.currency === config.token_symbol
-                ? 1
-                : typeof token?.marketdata?.price_wax === "number"
-                  ? token.marketdata.price_wax
-                  : typeof priceUsd === "number" && tokenPrice > 0
-                    ? priceUsd / tokenPrice
-                    : undefined;
+            const priceWax = isSystemToken(balance.contract, balance.currency)
+              ? 1
+              : (positivePrice(token?.marketdata?.price_wax) ??
+                (priceUsd && tokenPrice ? priceUsd / tokenPrice : undefined));
             const decimals = Number(balance.decimals ?? 4);
 
             return (
@@ -217,9 +210,7 @@ const Tokens = ({
                     {balance.currency}
                   </strong>
                   <span className="account-token-subvalue">
-                    {typeof priceUsd === "number"
-                      ? `$${currencyFormat(Number(balance.amount) * priceUsd)}`
-                      : "$0.00"}
+                    {formatUsdBalance(Number(balance.amount), priceUsd)}
                   </span>
                 </td>
                 <td>

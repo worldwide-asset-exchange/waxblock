@@ -1,5 +1,4 @@
 import {
-  lazy,
   useContext,
   useEffect,
   useRef,
@@ -7,11 +6,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ChevronDown } from "lucide-react";
-import ChartBoundary from "../../app/components/chart-boundary";
+import ResourceUtilization from "../../app/components/resource-utilization";
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { currencyFormat, tokenFormat } from "../../app/utilities/format";
+import { tokenFormat } from "../../app/utilities/format";
+import { formatUsdBalance } from "../../app/utilities/account-prices";
 import NftAssets from "./components/nft-assets";
 import Transactions from "./components/transactions";
 import { calculateBreakDown } from "../../app/utilities/account";
@@ -38,10 +38,6 @@ const subscribeToWidth = (notify: () => void) => {
   query.addEventListener("change", notify);
   return () => query.removeEventListener("change", notify);
 };
-
-const ResourceUtilization = lazy(
-  () => import("./components/resource-utilization"),
-);
 
 const Account = () => {
   const compact = useSyncExternalStore(
@@ -234,10 +230,8 @@ const Account = () => {
                           <Skeleton />
                         )}
                         <span className="sub_value">
-                          {account && tokenPrice >= 0 ? (
-                            `$${currencyFormat(
-                              breakdown.totalBalance * tokenPrice,
-                            )}`
+                          {account ? (
+                            formatUsdBalance(breakdown.totalBalance, tokenPrice)
                           ) : (
                             <Skeleton />
                           )}
@@ -260,10 +254,8 @@ const Account = () => {
                         <Skeleton />
                       )}
                       <span className="sub_value">
-                        {account && tokenPrice >= 0 ? (
-                          `$${currencyFormat(
-                            breakdown.liquidBalance * tokenPrice,
-                          )}`
+                        {account ? (
+                          formatUsdBalance(breakdown.liquidBalance, tokenPrice)
                         ) : (
                           <Skeleton />
                         )}
@@ -345,17 +337,11 @@ const Account = () => {
                       </li>
                     </ul>
                   </div>
-                  <ChartBoundary
-                    loading={
-                      <Skeleton containerClassName="util_chart" height={150} />
-                    }
-                  >
-                    {account ? (
-                      <ResourceUtilization account={account} />
-                    ) : (
-                      <Skeleton />
-                    )}
-                  </ChartBoundary>
+                  {account ? (
+                    <ResourceUtilization account={account} />
+                  ) : (
+                    <Skeleton containerClassName="util_chart" height={150} />
+                  )}
                 </>
               )}
             </div>

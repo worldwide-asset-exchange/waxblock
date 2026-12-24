@@ -6,6 +6,10 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, test, vi } from "vitest";
 import Block from "./block";
 
+vi.mock("../../app/services/blockchainApiManager", () => ({
+  default: { getInfo: async () => null },
+}));
+
 const block = {
   id: "abc",
   block_num: 42,

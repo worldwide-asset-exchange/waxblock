@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import config from "../../app/config";
 import Account from "./account";
 
 const getActions = vi.hoisted(() => vi.fn());
@@ -12,14 +13,19 @@ vi.mock("../../app/contexts/wallet-context", async () => {
   const { createContext } = await import("react");
   return { WalletContext: createContext({ tokenPrice: 0.5 }) };
 });
-vi.mock("./components/resource-utilization", () => ({
-  default: () => <div>Resource usage</div>,
-}));
 vi.mock("../../app/services/blockchainApiManager", () => ({
   default: {
+    getInfo: async () => ({
+      chain_id: config.chain_id,
+      head_block_time: new Date().toISOString(),
+      head_block_num: 110,
+      last_irreversible_block_num: 100,
+    }),
     getAccount: async () => ({
       account_name: "eosio.token",
       created: "2020-01-01T00:00:00",
+      ram_usage: 996,
+      ram_quota: 1000,
     }),
     getTableRows: async () => ({ rows: [] }),
     getAbi: async () => ({ abi: {} }),
@@ -123,6 +129,9 @@ test("compact account keeps all tabs, filters and query parameters available", a
   );
   await click(".account-resources");
   expect(container.textContent).toContain("Total staked");
+  expect(find('[aria-label="RAM usage"]').getAttribute("aria-valuenow")).toBe(
+    "99.6",
+  );
   expect(find("#activity-filters").hidden).toBe(true);
   const toggle = ".activity-controls [aria-controls]";
   expect(find(toggle).textContent).toContain("Filters (1)");
@@ -218,6 +227,30 @@ test("refresh accepts alternate timestamps and amounts and tolerates omitted fie
   await click('.activity-list li:last-child [aria-label="View data"]');
   expect(list.textContent).toContain("Data unavailable");
 });
+
+test.each([true, false])(
+  "uses block height for history status with compact layout %s",
+  async (compact) => {
+    getActions.mockResolvedValueOnce({
+      actions: [101, 100, undefined].map((block_num, global_sequence) => ({
+        ...transfer,
+        block_num,
+        global_sequence,
+      })),
+    });
+    await render(compact);
+    await flush();
+    const rows = container.querySelectorAll(".activity-id");
+    const selector = 'button[aria-label="Transaction finality"]';
+    const description = (row: Element) =>
+      document.getElementById(
+        row.querySelector(selector)!.getAttribute("aria-describedby")!,
+      )?.textContent;
+    expect(description(rows[0])).toBe("Pending irreversibility");
+    expect(rows[1].querySelector(selector)).toBeNull();
+    expect(description(rows[2])).toBe("Finality unavailable");
+  },
+);
 
 test("desktop retains the four-column table and visible filters", async () => {
   await render(false);

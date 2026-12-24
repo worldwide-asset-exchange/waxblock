@@ -1,13 +1,11 @@
-import { lazy, useContext } from "react";
-import ChartBoundary from "../../../app/components/chart-boundary";
-import Skeleton from "react-loading-skeleton";
+import { useContext } from "react";
+import ResourceUtilization from "../../../app/components/resource-utilization";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { calculateBreakDown } from "../../../app/utilities/account";
-import { currencyFormat, tokenFormat } from "../../../app/utilities/format";
+import { tokenFormat } from "../../../app/utilities/format";
+import { formatUsdBalance } from "../../../app/utilities/account-prices";
 import { formatTimestamp } from "../../../app/utilities/date";
 import config from "../../../app/config";
-
-const ResourceUtilization = lazy(() => import("./resource-utilization"));
 
 const AccountSummary = () => {
   const wallet = useContext(WalletContext);
@@ -58,22 +56,17 @@ const AccountSummary = () => {
                       <span>Total balance</span>
                       {tokenFormat(breakdown.totalBalance, 3)}{" "}
                       {config.token_symbol}
-                      {tokenPrice ? (
-                        <small>
-                          ${currencyFormat(breakdown.totalBalance * tokenPrice)}
-                        </small>
-                      ) : null}
+                      <small>
+                        {formatUsdBalance(breakdown.totalBalance, tokenPrice)}
+                      </small>
                     </li>
                     <li className="metric_primary">
                       <span>Available</span>
                       {tokenFormat(breakdown.liquidBalance, 3)}{" "}
                       {config.token_symbol}
-                      {tokenPrice ? (
-                        <small>
-                          $
-                          {currencyFormat(breakdown.liquidBalance * tokenPrice)}
-                        </small>
-                      ) : null}
+                      <small>
+                        {formatUsdBalance(breakdown.liquidBalance, tokenPrice)}
+                      </small>
                     </li>
                     <li>
                       <span>Staked resources</span>
@@ -92,13 +85,7 @@ const AccountSummary = () => {
                   </ul>
                 </div>
               </div>
-              <ChartBoundary
-                loading={
-                  <Skeleton containerClassName="util_chart" height={150} />
-                }
-              >
-                <ResourceUtilization account={account} />
-              </ChartBoundary>
+              <ResourceUtilization account={account} showStake />
             </div>
           </div>
         </div>
