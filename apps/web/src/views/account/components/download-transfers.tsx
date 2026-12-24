@@ -58,7 +58,8 @@ const DownloadTransfersContent = ({ account_name }) => {
         data?.from,
         data?.to,
         data?.amount ?? data?.quantity?.split(" ")[0],
-        data?.memo,
+        // CSV quoting alone doesn't prevent spreadsheet formula evaluation.
+        /^\s*[=+@-]/.test(data?.memo) ? "'" + data.memo : data?.memo,
       ];
     });
     return [csvHeaders, ...rows]

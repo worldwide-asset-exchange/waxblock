@@ -196,9 +196,14 @@ test("ends loading when no provider connects and joins the optional transactions
   const socket = io({ autoConnect: false });
   const emit = vi.spyOn(socket, "emit").mockReturnValue(socket);
   try {
-    await act(async () => {
-      vi.advanceTimersByTime(15_000);
-    });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await render(io({ autoConnect: false }));
+      await act(async () => {
+        vi.advanceTimersByTime(5_000);
+      });
+    }
+    expect(container.textContent).toContain("Disconnected");
+    await render(io({ autoConnect: false }));
     expect(container.textContent).toContain("Disconnected");
     expect(container.querySelector(".react-loading-skeleton")).toBeNull();
     await act(async () =>
@@ -229,6 +234,32 @@ test("ends loading when no provider connects and joins the optional transactions
   } finally {
     await cleanup();
     emit.mockRestore();
+  }
+});
+
+test("legacy providers can omit TPS while sending empty activity and new blocks", async () => {
+  vi.useFakeTimers();
+  const socket = io({ autoConnect: false });
+  socket.connected = true;
+  const { container, cleanup } = await mountHome(socket);
+  try {
+    await act(async () => {
+      vi.advanceTimersByTime(14000);
+      socket.listeners("chainInfo")[0]({ head_block_num: 105 });
+      socket.listeners("statistics")[0]({ total_accounts: 902 });
+      socket.listeners("topPerSecondDapps")[0]({
+        timestamp: "2026-01-01T00:00:10",
+        data: [],
+      });
+      vi.advanceTimersByTime(2000);
+      container
+        .querySelectorAll<HTMLButtonElement>(".home-chart-modes button")[1]
+        .click();
+    });
+    expect(container.textContent).not.toContain("updates delayed");
+    expect(container.textContent).toContain("No recent TPS samples");
+  } finally {
+    await cleanup();
   }
 });
 

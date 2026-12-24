@@ -1,6 +1,8 @@
 import { memo, useRef, useState } from "react";
 import { Link } from "react-router";
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
+import { parseTransfer } from "../../../app/components/blockchain/action/parse-transfer";
+import { TransferDetails } from "../../../app/components/blockchain/action/transfer";
 import JsonViewer from "../../../app/components/ui/JsonViewer";
 import Pagination from "../../../app/components/ui/Pagination";
 import type { ChainAction } from "../../../app/types/blockchain";
@@ -15,100 +17,18 @@ function ActionData({ action }: { action: ChainAction }) {
   if (!Object.keys(data).length) return "No action data";
   if (name !== "transfer") return <DisplayActionData action={action} />;
 
-  const {
-    from,
-    to,
-    quantity,
-    amount,
-    symbol,
-    memo,
-    asset_ids,
-    assetids,
-    ...extra
-  } = data;
-  const ids = asset_ids ?? (account === "simpleassets" ? assetids : undefined);
-  const assets =
-    Array.isArray(ids) &&
-    ids.length &&
-    ids.every((id) =>
-      typeof id === "string"
-        ? /^\d+$/.test(id)
-        : Number.isSafeInteger(id) && id >= 0,
-    )
-      ? ids
-      : null;
-  const value =
-    typeof quantity === "string" && quantity.trim()
-      ? quantity
-      : (typeof amount === "number" || typeof amount === "string") &&
-          typeof symbol === "string"
-        ? `${amount} ${symbol}`
-        : null;
-
-  // A custom contract can use the name "transfer" for an unrelated payload.
-  if (
-    typeof from !== "string" ||
-    !from ||
-    typeof to !== "string" ||
-    !to ||
-    Boolean(assets) === Boolean(value) ||
-    (memo != null && typeof memo !== "string")
-  ) {
-    return <JsonViewer value={data} />;
-  }
-
-  const assetLinks = assets?.map((id) =>
-    account === "atomicassets" || account === "simpleassets" ? (
-      <Link key={id} to={`/nft/${account}/${id}`}>
-        #{id}
-      </Link>
-    ) : (
-      <span key={id}>#{id}</span>
-    ),
-  );
-
+  const transfer = parseTransfer(account, data);
+  if (!transfer) return <JsonViewer value={data} />;
   return (
     <>
       <div className="action-transfer">
-        <strong>
-          {assets
-            ? `${assets.length} NFT${assets.length === 1 ? "" : "s"}`
-            : value}
-        </strong>
+        <strong>{transfer.quantity}</strong>
         <span>
-          From <Link to={`/account/${from}`}>{from}</Link> to{" "}
-          <Link to={`/account/${to}`}>{to}</Link>
+          From <Link to={`/account/${transfer.from}`}>{transfer.from}</Link> to{" "}
+          <Link to={`/account/${transfer.to}`}>{transfer.to}</Link>
         </span>
       </div>
-      {assetLinks &&
-        (assetLinks.length > 3 ? (
-          <details>
-            <summary>View {assetLinks.length} asset IDs</summary>
-            <div className="action-assets">{assetLinks}</div>
-          </details>
-        ) : (
-          <div className="action-assets">{assetLinks}</div>
-        ))}
-      {typeof memo === "string" &&
-        memo &&
-        (memo.length > 80 || memo.includes("\n") ? (
-          <details>
-            <summary>View full memo</summary>
-            <div className="action-memo" dir="auto">
-              {memo}
-            </div>
-          </details>
-        ) : (
-          <div className="action-memo">
-            Memo <bdi>{memo}</bdi>
-          </div>
-        ))}
-      {Object.keys(extra).length > 0 && (
-        <details>
-          <summary>Additional fields</summary>
-          <JsonViewer value={extra} />
-        </details>
-      )}
+      <TransferDetails transfer={transfer} />
     </>
   );
 }

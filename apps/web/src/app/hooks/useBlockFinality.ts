@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import config from "../config";
 import BlockchainApiManager from "../services/blockchainApiManager";
@@ -11,8 +12,9 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
   const heights = blockNumbers.map(blockHeight);
   const highest = Math.max(0, ...heights);
   const chainId = config.chain_id;
-  const { data, isError, isLoading, isStale } = useQuery({
-    queryKey: ["blockFinality", config.network, chainId],
+  const network = config.network;
+  const { data, isError, isLoading, isStale, refetch } = useQuery({
+    queryKey: ["blockFinality", network, chainId],
     enabled: highest > 0 && !!chainId,
     queryFn: async () => {
       const info = await BlockchainApiManager.getInfo();
@@ -26,12 +28,17 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
         info?.chain_id !== chainId ||
         !lib ||
         head < lib ||
-        !Number.isFinite(age) ||
-        Math.abs(age) > 15
+        !Number.isFinite(age)
       ) {
         return null;
       }
-      return { lib, head };
+      // Clock skew or a lagging node can't undo an already final height.
+      return {
+        lib,
+        head,
+        checkedThrough: Math.max(head, highest),
+        delayed: Math.abs(age) > 15,
+      };
     },
     // A verified irreversible block stays final. Pending observations expire
     // even when the tab was hidden or a provider is slow to respond.
@@ -44,12 +51,29 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
     },
   });
 
+  // A new height can outrun a fresh snapshot. Once checked, a lagging
+  // head stays unavailable through background polls.
+  const checkedThrough = isError ? undefined : data?.checkedThrough;
+  const checkHead = useEffectEvent((height: number) => {
+    if (checkedThrough !== undefined && height > checkedThrough)
+      void refetch({ cancelRefetch: false });
+  });
+  useEffect(() => {
+    checkHead(highest);
+  }, [checkedThrough, highest]);
+
   return heights.map((height) => {
-    if (height && isLoading) return "Checking finality";
+    if (
+      height &&
+      (isLoading || (checkedThrough !== undefined && height > checkedThrough))
+    )
+      return "Checking finality";
     if (!height || !data || isError || height > data.head)
       return "Finality unavailable";
     if (height <= data.lib) return "Irreversible";
-    return isStale ? "Finality unavailable" : "Pending irreversibility";
+    return isStale || data.delayed
+      ? "Finality unavailable"
+      : "Pending irreversibility";
   });
 };
 

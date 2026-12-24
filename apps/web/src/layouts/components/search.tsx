@@ -33,13 +33,10 @@ function searchTarget(value: string) {
       description: "Transaction",
     };
   }
-  if (/^\d+$/.test(value)) {
-    if (Number(value) > 0 && Number(value) <= 0xffffffff) {
-      return { value, route: "block", description: "Block" };
-    }
-    return;
+  if (/^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 0xffffffff) {
+    return { value, route: "block", description: "Block" };
   }
-  const name = value.toLowerCase();
+  const name = value.toLowerCase().replace(/^@/, "");
   if (isAccount(name)) return { ...accountItem(name), route: "account" };
   if (value.startsWith("EOS") || value.startsWith("PUB_")) {
     try {
@@ -67,7 +64,8 @@ const Search = () => {
   const navigate = useNavigate();
   const query = keywords.trim();
   const target = searchTarget(query);
-  const prefix = target?.route === "account" ? target.value : "";
+  const prefix =
+    target?.route === "account" && !query.startsWith("@") ? target.value : "";
 
   useLayoutEffect(() => {
     if (mobile && open) input.current?.focus();
@@ -153,6 +151,10 @@ const Search = () => {
     };
   } else if (prefix) {
     results = suggestions ?? { items: [], status: "Searching accounts…" };
+  } else if (target.route === "account") {
+    results = { items: [accountItem(query)] };
+  } else if (target.route === "block" && isAccount(query)) {
+    results = { items: [target, accountItem("@" + query)] };
   } else {
     results = { items: [target] };
   }

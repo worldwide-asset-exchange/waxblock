@@ -2,6 +2,11 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { ErrorBoundary } from "react-error-boundary";
+import {
+  parseTransfer,
+  type Transfer,
+} from "../../../app/components/blockchain/action/parse-transfer";
+import { TransferDetails } from "../../../app/components/blockchain/action/transfer";
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import Icon from "../../../app/components/ui/Icon";
 import { getContractUpdateAccount } from "../../../app/services/historyAdapters";
@@ -13,24 +18,12 @@ const TransferSummary = ({
   data,
   account,
 }: {
-  data: Record<string, unknown>;
+  data: Transfer;
   account: string;
 }) => {
-  const from = typeof data.from === "string" ? data.from : null;
-  const to = typeof data.to === "string" ? data.to : null;
-  const amount =
-    typeof data.amount === "string" || typeof data.amount === "number"
-      ? data.amount
-      : "";
-  const symbol = typeof data.symbol === "string" ? data.symbol : "";
-  const quantity =
-    typeof data.quantity === "string" && data.quantity
-      ? data.quantity
-      : amount !== ""
-        ? [amount, symbol].join(" ").trim()
-        : "";
-  const sender = from && <Link to={`/account/${from}`}>{from}</Link>;
-  const receiver = to && <Link to={`/account/${to}`}>{to}</Link>;
+  const { from, to, quantity } = data;
+  const sender = <Link to={`/account/${from}`}>{from}</Link>;
+  const receiver = <Link to={`/account/${to}`}>{to}</Link>;
 
   return (
     <div className="activity-transfer">
@@ -39,27 +32,20 @@ const TransferSummary = ({
       ) : from === account ? (
         <>
           <strong className="activity-sent">Sent {quantity}</strong>
-          {receiver && <span> to {receiver}</span>}
+          <span> to {receiver}</span>
         </>
       ) : to === account ? (
         <>
           <strong className="activity-received">Received {quantity}</strong>
-          {sender && <span> from {sender}</span>}
+          <span> from {sender}</span>
         </>
       ) : (
         <>
-          <strong>{quantity || "Transfer"}</strong>
-          {sender && receiver ? (
-            <span>
-              {sender} <ArrowRight size={15} role="img" aria-label="to" />{" "}
-              {receiver}
-            </span>
-          ) : (
-            <span>
-              {sender && <>from {sender}</>}
-              {receiver && <>to {receiver}</>}
-            </span>
-          )}
+          <strong>{quantity}</strong>
+          <span>
+            {sender} <ArrowRight size={15} role="img" aria-label="to" />{" "}
+            {receiver}
+          </span>
         </>
       )}
     </div>
@@ -95,7 +81,8 @@ const ActivityRow = ({
     "MMM dd yyyy, HH:mm:ss",
     datesInUtc,
   );
-  const transfer = act?.name === "transfer" && act.data;
+  const isTransfer = act?.name === "transfer" && act.data;
+  const transfer = compact && isTransfer && parseTransfer(account, act.data);
   const transaction = id ? (
     <span className="activity-id">
       <Link to={`/transaction/${id}`} title={id}>
@@ -152,7 +139,7 @@ const ActivityRow = ({
     !act?.data ||
     !act.account ||
     !act.name ||
-    (transfer &&
+    (isTransfer &&
       act.account === "eosio.token" &&
       (!act.data.quantity || !act.data.from || !act.data.to)) ? (
       rawData
@@ -204,7 +191,13 @@ const ActivityRow = ({
         <div className="activity-data">
           {transfer && account === "eosio.token" && <div>{actionType}</div>}
           {id && <code>{id}</code>}
-          {transfer ? rawData : data}
+          {transfer ? (
+            <TransferDetails transfer={transfer} />
+          ) : isTransfer ? (
+            rawData
+          ) : (
+            data
+          )}
         </div>
       )}
     </li>

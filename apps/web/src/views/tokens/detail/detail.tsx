@@ -8,6 +8,7 @@ import useTokenLogos from "../../../app/hooks/useTokenLogos";
 import ApiManager from "../../../app/services/apiManager";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { getPrecision } from "../../../app/utilities/utility";
+import { isSystemToken } from "../../../app/utilities/tokens";
 import Change from "../change";
 import {
   amount,
@@ -15,6 +16,7 @@ import {
   numeric,
   percent,
   price,
+  tokenStatsQuery,
   unavailable,
   usd,
 } from "../market";
@@ -59,7 +61,12 @@ const TokensDetail = () => {
 
   const symbol = token?.symbol ?? localSymbol;
   const account = token?.account ?? localAccount;
-  const market = marketFor(token);
+  const { data: stats, isLoading: loadingStats } = useQuery({
+    ...tokenStatsQuery,
+    enabled: isSystemToken(account, symbol),
+  });
+  const market = marketFor({ ...token, symbol, account }, stats);
+  const waitingForQuote = isLoading || loadingStats;
   const issued =
     numeric(supply?.supply?.split(" ")[0]) ??
     numeric(token?.supply?.circulating);
@@ -92,7 +99,7 @@ const TokensDetail = () => {
             {account && <Link to={`/account/${account}`}>{account}</Link>}
           </div>
           <div className="token-quote">
-            {isLoading ? (
+            {waitingForQuote && market.priceUsd === null ? (
               <Skeleton width={140} />
             ) : (
               <>
@@ -108,7 +115,13 @@ const TokensDetail = () => {
         <dl className="token-stats">
           <div>
             <dt>Market cap</dt>
-            <dd>{isLoading ? <Skeleton /> : usd(market.cap)}</dd>
+            <dd>
+              {waitingForQuote && market.cap === null ? (
+                <Skeleton />
+              ) : (
+                usd(market.cap)
+              )}
+            </dd>
           </div>
           <div>
             <dt>Issued supply</dt>

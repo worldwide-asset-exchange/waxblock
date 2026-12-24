@@ -28,17 +28,13 @@ const SocketContextProvider = ({ children }: { children: React.ReactNode }) => {
 
     const connect = (): Socket => {
       const newSocket = io(providers[index % providers.length], {
+        autoConnect: false,
         path: config.socket.path,
         // WebSocket only: consecutive HTTP long-polling requests must reach the same instance.
         transports: ["websocket"],
         reconnectionAttempts: RECONNECT_ATTEMPTS_PER_PROVIDER,
       });
-      newSocket.on("connect", () => {
-        if (current === newSocket) setSocket(newSocket);
-      });
-      newSocket.on("disconnect", () => {
-        if (current === newSocket) setSocket(newSocket);
-      });
+      setSocket(newSocket);
       newSocket.io.on("reconnect_failed", () => {
         if (stopped || current !== newSocket) return;
         newSocket.disconnect();
@@ -55,6 +51,12 @@ const SocketContextProvider = ({ children }: { children: React.ReactNode }) => {
       current?.disconnect();
     };
   }, []);
+
+  // Children subscribe before this effect starts the connection. The server
+  // can send the initial statistics in the same turn as the handshake.
+  useEffect(() => {
+    socket?.connect();
+  }, [socket]);
 
   return (
     <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>

@@ -510,7 +510,8 @@ const Transactions = ({ balances, compact }) => {
       datesInUtc={settings.datesInUtc}
       compact={compact}
       status={
-        finality[index] !== "Irreversible" ? (
+        finality[index] !== "Irreversible" &&
+        finality[index] !== "Checking finality" ? (
           <HelpButton
             label="Transaction finality"
             description={finality[index]}

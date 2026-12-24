@@ -1,5 +1,13 @@
 import { shortNumberFormat } from "../../app/utilities/format";
 import { isSystemToken } from "../../app/utilities/tokens";
+import { positivePrice } from "../../app/utilities/account-prices";
+import ApiManager from "../../app/services/apiManager";
+
+export const tokenStatsQuery = {
+  queryKey: ["tokens_stats"],
+  queryFn: () => ApiManager.getTokensStats(),
+  refetchInterval: 5 * 60_000,
+};
 
 const minimumVolume = 1000;
 export const unavailable = "—";
@@ -78,9 +86,13 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
     system && noPairs && data?.volume_24hr_usd === 0
       ? null
       : numeric(quote?.volume_24hr_usd);
-  const cap =
-    numeric(quote?.marketcap_usd) ??
-    (system ? numeric(stats?.market_cap_usd) : null);
+  // Statistics refresh every five minutes, listings every six hours.
+  // Providers use zero for missing WAX quotes in both responses.
+  const cap = system
+    ? (positivePrice(stats?.market_cap_usd) ??
+      positivePrice(data?.marketcap_usd) ??
+      null)
+    : numeric(quote?.marketcap_usd);
   let excluded: string | null = null;
   if (!system) {
     if (volume === null || volume < 0) excluded = "Volume unavailable";
@@ -90,9 +102,11 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
 
   return {
     system,
-    priceUsd:
-      numeric(quote?.price_usd) ??
-      (system ? numeric(stats?.token_price_usd) : null),
+    priceUsd: system
+      ? (positivePrice(stats?.token_price_usd) ??
+        positivePrice(data?.price_usd) ??
+        null)
+      : numeric(quote?.price_usd),
     priceWax: numeric(quote?.price),
     change: numeric(quote?.change_24hr),
     volume,
@@ -111,7 +125,7 @@ export function summarizeMarkets(
   stats?: WaxStats,
 ) {
   const wax = markets.find((market) => market.system);
-  const waxCap = wax?.cap ?? numeric(stats?.market_cap_usd);
+  const waxCap = wax?.cap ?? positivePrice(stats?.market_cap_usd) ?? null;
   const included = markets.filter(
     (market) => !market.system && !market.excluded,
   );
@@ -119,7 +133,7 @@ export function summarizeMarkets(
     ? included.reduce((sum, market) => sum + market.cap, 0)
     : null;
   return {
-    waxPrice: wax?.priceUsd ?? numeric(stats?.token_price_usd),
+    waxPrice: wax?.priceUsd ?? positivePrice(stats?.token_price_usd) ?? null,
     waxCap,
     subtotal,
     combined: waxCap !== null && subtotal !== null ? waxCap + subtotal : null,

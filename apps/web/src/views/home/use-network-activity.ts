@@ -66,6 +66,16 @@ export function useNetworkActivity() {
     { connection: config.network_type === "localnet" ? "Local" : "Connecting" },
   );
 
+  // Provider rotation must not extend the initial wait or reset a disconnect.
+  useEffect(() => {
+    if (activity.connection !== "Connecting") return;
+    const timer = setTimeout(
+      () => update({ connection: "Disconnected" }),
+      staleMs,
+    );
+    return () => clearTimeout(timer);
+  }, [activity.connection]);
+
   useEffect(() => {
     if (config.network_type === "localnet") {
       const poll = () =>
@@ -76,6 +86,8 @@ export function useNetworkActivity() {
       const timer = setInterval(poll, 30_000);
       return () => clearInterval(timer);
     }
+
+    if (!socket) return;
 
     let headNumber: number | null = null;
     let points: History<number> = [];
@@ -112,11 +124,6 @@ export function useNetworkActivity() {
       expire("tps");
       expire("contracts");
     };
-
-    if (!socket) {
-      const timer = setTimeout(disconnect, staleMs);
-      return () => clearTimeout(timer);
-    }
 
     const onHead = (head: Head) => {
       const next = count(head?.head_block_num);
@@ -167,7 +174,6 @@ export function useNetworkActivity() {
     socket.on("txsPerSecond", onTps);
     socket.on("topPerSecondDapps", onContracts);
     if (socket.connected) connect();
-    else disconnect();
 
     return () => {
       clearTimers();
