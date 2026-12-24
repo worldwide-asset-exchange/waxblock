@@ -9,7 +9,9 @@ import { formatTimestamp, unixSeconds } from "../../../app/utilities/date";
 import { useEffect } from "react";
 import { useState } from "react";
 import {
+  CONTRACT_UPDATE_FILTER,
   decrementDecimalString,
+  getContractUpdateAccount,
   getV2ActionSearchText,
   getV2ActionsPageRequest,
   HYPERION_WINDOW_BOUNDARY_SKIP,
@@ -162,7 +164,7 @@ const Transactions = ({ balances }) => {
       queryParams["transfer.from"] = params.account;
     }
     if (filters.actions.contract) {
-      actionFilters.push("eosio:setcode,eosio:setabi");
+      actionFilters.push(CONTRACT_UPDATE_FILTER);
     }
     if (filters.actions.account) {
       actionFilters.push(
@@ -379,6 +381,11 @@ const Transactions = ({ balances }) => {
   };
 
   const filterAction = (action) => {
+    if (filters.actions.contract) {
+      const target = getContractUpdateAccount(action.act);
+      if (target && target !== params.account) return false;
+    }
+
     //Search
     if (filters.search) {
       const text = getV2ActionSearchText(action);
@@ -869,46 +876,53 @@ const Transactions = ({ balances }) => {
                 actions.actions
                   .filter(filterAction)
                   .sort(sortAction)
-                  .map((action, index) => (
-                    <tr key={index}>
-                      <td style={{ width: "15%" }}>
-                        <Link to={`/transaction/${action.trx_id}`}>
-                          {getShortTrxId(action.trx_id)}
-                        </Link>
-                        &nbsp;
-                        {unixSeconds(action.timestamp || action["@timestamp"]) *
-                          1000 >
-                        reversibleAfter ? (
-                          <span
-                            className="tooltip"
-                            data-tip="This is a reversible transaction since it has not been confirmed by at least 15/21 validators."
-                          >
-                            <Icon name="clock" color="#f2711c" />
-                          </span>
-                        ) : null}
-                      </td>
-                      <td style={{ width: "15%", whiteSpace: "nowrap" }}>
-                        {formatTimestamp(
-                          action.timestamp || action["@timestamp"],
-                          "MMM dd yyyy, HH:mm:ss",
-                          settings.datesInUtc,
-                        )}
-                      </td>
-                      <td style={{ width: "15%", whiteSpace: "nowrap" }}>
-                        <Link to={`/account/${action.act.account}`}>
-                          <span className="type">{action.act.account}</span>
-                        </Link>
-                        &nbsp;
-                        <span className="type">{action.act.name}</span>
-                      </td>
-                      <td style={{ width: "55%" /*,wordBreak:'break-all'*/ }}>
-                        <DisplayActionData
-                          action={action.act}
-                          account_name={params.account}
-                        />
-                      </td>
-                    </tr>
-                  ))}
+                  .map((action, index) => {
+                    const account =
+                      getContractUpdateAccount(action.act) ??
+                      action.act.account;
+                    return (
+                      <tr key={index}>
+                        <td style={{ width: "15%" }}>
+                          <Link to={`/transaction/${action.trx_id}`}>
+                            {getShortTrxId(action.trx_id)}
+                          </Link>
+                          &nbsp;
+                          {unixSeconds(
+                            action.timestamp || action["@timestamp"],
+                          ) *
+                            1000 >
+                          reversibleAfter ? (
+                            <span
+                              className="tooltip"
+                              data-tip="This is a reversible transaction since it has not been confirmed by at least 15/21 validators."
+                            >
+                              <Icon name="clock" color="#f2711c" />
+                            </span>
+                          ) : null}
+                        </td>
+                        <td style={{ width: "15%", whiteSpace: "nowrap" }}>
+                          {formatTimestamp(
+                            action.timestamp || action["@timestamp"],
+                            "MMM dd yyyy, HH:mm:ss",
+                            settings.datesInUtc,
+                          )}
+                        </td>
+                        <td style={{ width: "15%", whiteSpace: "nowrap" }}>
+                          <Link to={`/account/${account}`}>
+                            <span className="type">{account}</span>
+                          </Link>
+                          &nbsp;
+                          <span className="type">{action.act.name}</span>
+                        </td>
+                        <td style={{ width: "55%" /*,wordBreak:'break-all'*/ }}>
+                          <DisplayActionData
+                            action={action.act}
+                            account_name={params.account}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
               {!isPending &&
               actions &&
               actions.actions.filter(filterAction).sort(sortAction).length ===

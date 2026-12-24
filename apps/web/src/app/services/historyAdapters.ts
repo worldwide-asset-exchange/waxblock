@@ -89,6 +89,15 @@ export const normalizeV2Transaction = (
   };
 };
 
+export const CONTRACT_UPDATE_FILTER = "eosio:setcode,eosio:setabi";
+
+export const getContractUpdateAccount = (act: HyperionAction["act"]) =>
+  act?.account === "eosio" &&
+  (act.name === "setcode" || act.name === "setabi") &&
+  typeof act.data?.account === "string"
+    ? act.data.account
+    : undefined;
+
 export const buildV2ActionsQuery = (
   accountName: string,
   params: Record<string, string | number | boolean | null | undefined> = {},
@@ -103,6 +112,10 @@ export const buildV2ActionsQuery = (
   };
 
   const searchParams = new URLSearchParams();
+  // The target must authorize updates. An actor filter would also restrict unrelated presets.
+  if (params.filter === CONTRACT_UPDATE_FILTER) {
+    searchParams.set("act.authorization.actor", accountName);
+  }
 
   Object.entries(queryParams).forEach(([key, value]) => {
     if (value === null || value === undefined || value === "") {
