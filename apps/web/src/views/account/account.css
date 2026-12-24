@@ -288,6 +288,16 @@
     }
   }
 
+  .activity-data .action-assets {
+    display: flex;
+    gap: 4px 10px;
+    flex-wrap: wrap;
+  }
+
+  .activity-data .action-memo {
+    white-space: pre-wrap;
+  }
+
   .activity-data {
     padding: 10px;
     background: #19193e;

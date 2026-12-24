@@ -37,7 +37,6 @@ function searchTarget(value: string) {
     if (Number(value) > 0 && Number(value) <= 0xffffffff) {
       return { value, route: "block", description: "Block" };
     }
-    return;
   }
   const name = value.toLowerCase();
   if (isAccount(name)) return { ...accountItem(name), route: "account" };

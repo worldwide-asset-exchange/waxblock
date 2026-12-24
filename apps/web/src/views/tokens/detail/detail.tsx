@@ -8,6 +8,7 @@ import useTokenLogos from "../../../app/hooks/useTokenLogos";
 import ApiManager from "../../../app/services/apiManager";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { getPrecision } from "../../../app/utilities/utility";
+import { isSystemToken } from "../../../app/utilities/tokens";
 import Change from "../change";
 import {
   amount,
@@ -15,6 +16,7 @@ import {
   numeric,
   percent,
   price,
+  tokenStatsQuery,
   unavailable,
   usd,
 } from "../market";
@@ -59,7 +61,11 @@ const TokensDetail = () => {
 
   const symbol = token?.symbol ?? localSymbol;
   const account = token?.account ?? localAccount;
-  const market = marketFor(token);
+  const { data: stats } = useQuery({
+    ...tokenStatsQuery,
+    enabled: isSystemToken(account, symbol),
+  });
+  const market = marketFor(token, stats);
   const issued =
     numeric(supply?.supply?.split(" ")[0]) ??
     numeric(token?.supply?.circulating);

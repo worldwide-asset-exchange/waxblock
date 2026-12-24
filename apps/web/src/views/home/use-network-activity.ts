@@ -167,7 +167,10 @@ export function useNetworkActivity() {
     socket.on("txsPerSecond", onTps);
     socket.on("topPerSecondDapps", onContracts);
     if (socket.connected) connect();
-    else disconnect();
+    else {
+      update({ connection: "Connecting" });
+      timers.set("connection", setTimeout(disconnect, staleMs));
+    }
 
     return () => {
       clearTimers();

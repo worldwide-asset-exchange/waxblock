@@ -38,7 +38,11 @@ const Explorer = ({
 
   let message: string;
   if (feed === null)
-    message = byContract ? "Contract updates delayed" : "TPS updates delayed";
+    message = byContract
+      ? "Contract updates delayed"
+      : contracts
+        ? "No recent TPS samples"
+        : "TPS updates delayed";
   else if (series && !hasSeries) message = "No contract activity reported yet.";
   else if (feed && feed.time === null)
     message = "No timestamp for this sample.";
@@ -100,7 +104,9 @@ const Explorer = ({
               <strong>Contract</strong>
               <span>Actions/s</span>
               <span>
-                {feed.time === null ? "Actions" : `${historySeconds}s total`}
+                {feed.time === null
+                  ? "Actions"
+                  : `Reported (${historySeconds}s)`}
               </span>
             </div>
             {series.map(({ name, color, symbol, total, points }) => {

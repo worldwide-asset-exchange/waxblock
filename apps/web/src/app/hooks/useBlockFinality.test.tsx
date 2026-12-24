@@ -88,9 +88,28 @@ test("skips empty history and invalid block numbers", async () => {
   expect(container.textContent).not.toContain("Irreversible");
 });
 
+test("a delayed clock only invalidates pending heights", async () => {
+  fetchMock.mockResolvedValueOnce(
+    Response.json({ ...snapshot(), head_block_time: "2020-01-01T00:00:00" }),
+  );
+  await render([100, 101]);
+  expect(container.textContent).toBe("Irreversible|Finality unavailable");
+});
+
+test("checks a newly opened height immediately even when a cached head is fresh", async () => {
+  fetchMock
+    .mockResolvedValueOnce(Response.json(snapshot()))
+    .mockResolvedValueOnce(
+      Response.json({ ...snapshot(), head_block_num: 111 }),
+    );
+  await render([100]);
+  await render([111]);
+  expect(container.textContent).toBe("Pending irreversibility");
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
 test.each([
   { chain_id: "wrong" },
-  { head_block_time: "2020-01-01T00:00:00" },
   { head_block_time: undefined },
   { head_block_time: "invalid" },
   { last_irreversible_block_num: 111 },
@@ -146,6 +165,6 @@ test("handles failover to an RPC without a LIB and recovers on a later response"
   expect(config.endpoints.default).toBe(second);
   expect(container.textContent).toBe("Finality unavailable");
   await advance(15_000);
-  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe(`${second}/v1/chain/get_info`);
+  expect(fetchMock.mock.lastCall?.[0]).toBe(`${second}/v1/chain/get_info`);
   expect(container.textContent).toBe("Irreversible");
 });

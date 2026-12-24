@@ -191,7 +191,7 @@ test("derives totals from the whole list across legacy and corrected provider sn
       });
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(summary()).toEqual(["$0.0030436", "$100.00", "$20.00", "$120.00"]);
+    expect(summary()).toEqual(["$0.003", "$95.00", "$20.00", "$115.00"]);
     expect(container.querySelector(".token-summary .token-note")).toBeNull();
   }
 
@@ -206,6 +206,25 @@ test("derives totals from the whole list across legacy and corrected provider sn
   expect(lowVolume.cells[2].textContent).toContain("Low volume");
   expect(lowVolume.cells[3].textContent).toBe("$0.000000013");
 
+  await act(async () => {
+    client.setQueryData(["tokens_stats"], {
+      token_price_usd: 0,
+      market_cap_usd: 0,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(summary()).toEqual(["$0.0030436", "$100.00", "$20.00", "$120.00"]);
+  await act(async () => {
+    client.setQueryData(
+      ["tokens"],
+      [
+        sameSymbol,
+        { ...wax, marketdata: { price_usd: 0, marketcap_usd: 0, price: 0 } },
+      ],
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(summary()).toEqual(["\u2014", "\u2014", "$20.00", "\u2014"]);
   await act(async () => {
     client.setQueryData(["tokens"], [sameSymbol]);
     client.setQueryData(["tokens_stats"], { market_cap_usd: 80 });

@@ -50,7 +50,8 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
   let status: string | null = connection;
   if (head === null) status = "Block updates delayed";
   else if (local) status = "Local · 30s refresh";
-  else if (tps === null || activity.contracts === null || statistics === null)
+  // Older providers omit zero TPS samples even while the feed is healthy.
+  else if (activity.contracts === null || statistics === null)
     status = "Activity updates delayed";
   else if (connection === "Connected")
     status = head ? null : "Waiting for blocks";

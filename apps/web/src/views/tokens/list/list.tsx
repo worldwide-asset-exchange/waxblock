@@ -8,16 +8,20 @@ import ApiManager from "../../../app/services/apiManager";
 import Pagination from "../../../app/components/ui/Pagination";
 import Icon from "../../../app/components/ui/Icon";
 import Change from "../change";
-import { amount, marketFor, price, summarizeMarkets, usd } from "../market";
+import {
+  amount,
+  marketFor,
+  price,
+  summarizeMarkets,
+  tokenStatsQuery,
+  usd,
+} from "../market";
 
 const itemsPerPage = 100;
 
 const TokensList = () => {
   const getLogoCandidates = useTokenLogos();
-  const { data: stats, isLoading: loadingStats } = useQuery({
-    queryKey: ["tokens_stats"],
-    queryFn: () => ApiManager.getTokensStats(),
-  });
+  const { data: stats, isLoading: loadingStats } = useQuery(tokenStatsQuery);
   const { data: tokens, isLoading } = useQuery({
     queryKey: ["tokens"],
     queryFn: () => ApiManager.getTokens(),

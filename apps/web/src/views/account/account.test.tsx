@@ -265,6 +265,39 @@ test("desktop retains the four-column table and visible filters", async () => {
   expect(find(".account-resources")).toBeNull();
 });
 
+test.each([
+  ["atomicassets", "asset_ids"],
+  ["simpleassets", "assetids"],
+])("shows NFT quantities and links for %s on mobile", async (account, ids) => {
+  getActions.mockResolvedValueOnce({
+    actions: [
+      {
+        ...transfer,
+        act: {
+          account,
+          authorization: [{ actor: "alice", permission: "active" }],
+          name: "transfer",
+          data: {
+            from: "alice",
+            to: "eosio.token",
+            [ids]: ["123", "456"],
+            memo: "gift",
+          },
+        },
+      },
+    ],
+  });
+  await render();
+  expect(find(".activity-transfer").textContent).toContain(
+    "Received 2 NFTs from alice",
+  );
+  await click('[aria-label="View data"]');
+  expect(find(".activity-data .action-assets a").getAttribute("href")).toBe(
+    "/nft/" + account + "/123",
+  );
+  expect(find(".activity-data .action-memo").textContent).toContain("gift");
+});
+
 test("WAX CSV uses the existing transfer query and accepts alternate provider fields", async () => {
   await render();
   getActions.mockResolvedValueOnce({
@@ -275,6 +308,10 @@ test("WAX CSV uses the existing transfer query and accepts alternate provider fi
           ...transfer.act,
           data: { ...transfer.act.data, memo: 'a "quoted" memo' },
         },
+      },
+      {
+        ...transfer,
+        act: { ...transfer.act, data: { ...transfer.act.data, memo: " =1+1" } },
       },
     ],
   });
@@ -289,7 +326,9 @@ test("WAX CSV uses the existing transfer query and accepts alternate provider fi
     sort: "desc",
     filter: "eosio.token:transfer",
   });
-  expect(await (blobUrl.mock.calls[0][0] as Blob).text()).toContain(
+  const csv = await (blobUrl.mock.calls[0][0] as Blob).text();
+  expect(csv).toContain('"\' =1+1"');
+  expect(csv).toContain(
     '"2020-01-01T12:34:56","alice","bob","2.00000000","a ""quoted"" memo"',
   );
 });

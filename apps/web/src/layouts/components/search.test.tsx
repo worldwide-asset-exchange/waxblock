@@ -150,6 +150,15 @@ test("edits cancel old lookups and ignore late replies", async () => {
   expect(navigate).toHaveBeenCalledExactlyOnceWith("/account/eosio");
 });
 
+test("numeric names beyond the block range still open accounts", async () => {
+  lookup.mockResolvedValueOnce({ rows: [{ scope: "111111111111" }] });
+  await type("111111111111");
+  await debounce();
+  expect(popup()?.textContent).toContain("Account");
+  await press("Enter");
+  expect(navigate).toHaveBeenCalledExactlyOnceWith("/account/111111111111");
+});
+
 const legacy = "EOS6MaytrNBhMraUmvYHqxyB6UFTdZmvA2jXgRu1f45m59aDqZb4K";
 test.each([
   ["123456", "Block", "block"],
