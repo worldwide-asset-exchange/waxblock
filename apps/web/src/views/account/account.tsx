@@ -1,4 +1,11 @@
-import { lazy, useContext, useEffect } from "react";
+import {
+  lazy,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { ChevronDown } from "lucide-react";
 import ChartBoundary from "../../app/components/chart-boundary";
 import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -22,12 +29,26 @@ import LocalnetManager from "../../app/services/localnetManager";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { fromNow } from "../../app/utilities/date";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
+import "./account.css";
+
+const compactQuery = "(max-width: 1027px)";
+const subscribeToWidth = (notify: () => void) => {
+  const query = window.matchMedia(compactQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
 
 const ResourceUtilization = lazy(
   () => import("./components/resource-utilization"),
 );
 
 const Account = () => {
+  const compact = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(compactQuery).matches,
+    () => false,
+  );
+  const [resourcesOpen, setResourcesOpen] = useState(false);
   const params = useParams();
   const accountName = params.account?.toLowerCase();
   const location = useLocation();
@@ -119,6 +140,23 @@ const Account = () => {
         : BlockchainApiManager.getV2Creator(accountName),
   });
 
+  const supportsHistory =
+    config.network_type === "mainnet" || config.network_type === "testnet";
+  const tabs = [
+    ["transactions", "Transactions"],
+    ...(supportsHistory ? [["nft-assets", "NFT Assets"]] : []),
+    ["tokens", "Tokens"],
+    ["votes", "Votes"],
+    ["keys", "Keys"],
+    ["staked-from", "Staked"],
+    ...(accountAbi?.abi
+      ? [
+          ["contract-tables", "Contract Tables"],
+          ["contract-actions", "Contract Actions"],
+          ["contract-abi", "Contract ABI"],
+        ]
+      : []),
+  ];
   const breakdown = calculateBreakDown({ account, delband, userres });
 
   if (!accountName) {
@@ -154,7 +192,7 @@ const Account = () => {
         <title>{accountName} | Account - WAX Explorer</title>
       </Helmet>
 
-      <div className="acc_sec_wide">
+      <div className="acc_sec_wide account-overview">
         <div className="cont_sec acc_sec">
           <h2>{account ? account.account_name : <Skeleton />}</h2>
           {account ? (
@@ -228,144 +266,109 @@ const Account = () => {
                   </li>
                 </ul>
               </div>
-              <div className="performance_box">
-                <ul className="performance">
-                  <li>
-                    {account ? (
-                      tokenFormat(
-                        breakdown.cpuStakedSelf +
-                          breakdown.cpuStakedToOthers +
-                          breakdown.netStakedSelf +
-                          breakdown.netStakedToOthers,
-                        3,
-                      )
-                    ) : (
-                      <Skeleton />
-                    )}{" "}
-                    {config.token_symbol}
-                    <span>
-                      Total staked
-                      <small>
-                        CPU{" "}
-                        {tokenFormat(
-                          breakdown.cpuStakedSelf + breakdown.cpuStakedToOthers,
-                          0,
+              {compact && (
+                <button
+                  type="button"
+                  className="account-resources"
+                  aria-expanded={resourcesOpen}
+                  onClick={() => setResourcesOpen((open) => !open)}
+                >
+                  Staking and resources{" "}
+                  <ChevronDown size={16} aria-hidden="true" />
+                </button>
+              )}
+              {(!compact || resourcesOpen) && (
+                <>
+                  <div className="performance_box">
+                    <ul className="performance">
+                      <li>
+                        {account ? (
+                          tokenFormat(
+                            breakdown.cpuStakedSelf +
+                              breakdown.cpuStakedToOthers +
+                              breakdown.netStakedSelf +
+                              breakdown.netStakedToOthers,
+                            3,
+                          )
+                        ) : (
+                          <Skeleton />
                         )}{" "}
-                        / NET{" "}
-                        {tokenFormat(
-                          breakdown.netStakedSelf + breakdown.netStakedToOthers,
-                          0,
+                        {config.token_symbol}
+                        <span>
+                          Total staked
+                          <small>
+                            CPU{" "}
+                            {tokenFormat(
+                              breakdown.cpuStakedSelf +
+                                breakdown.cpuStakedToOthers,
+                              0,
+                            )}{" "}
+                            / NET{" "}
+                            {tokenFormat(
+                              breakdown.netStakedSelf +
+                                breakdown.netStakedToOthers,
+                              0,
+                            )}
+                          </small>
+                        </span>
+                      </li>
+                      <li>
+                        {account ? (
+                          `${tokenFormat(breakdown.stakedByOthers, 3)} ${
+                            config.token_symbol
+                          }`
+                        ) : (
+                          <Skeleton />
                         )}
-                      </small>
-                    </span>
-                  </li>
-                  <li>
+                        <span>Staked by others</span>
+                      </li>
+                      <li>
+                        {account ? (
+                          `${tokenFormat(breakdown.unstaking, 3)} ${
+                            config.token_symbol
+                          }`
+                        ) : (
+                          <Skeleton />
+                        )}
+                        <span>Refunding</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <ChartBoundary
+                    loading={
+                      <Skeleton containerClassName="util_chart" height={150} />
+                    }
+                  >
                     {account ? (
-                      `${tokenFormat(breakdown.stakedByOthers, 3)} ${
-                        config.token_symbol
-                      }`
+                      <ResourceUtilization account={account} />
                     ) : (
                       <Skeleton />
                     )}
-                    <span>Staked by others</span>
-                  </li>
-                  <li>
-                    {account ? (
-                      `${tokenFormat(breakdown.unstaking, 3)} ${
-                        config.token_symbol
-                      }`
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>Refunding</span>
-                  </li>
-                </ul>
-              </div>
-              <ChartBoundary
-                loading={
-                  <Skeleton containerClassName="util_chart" height={150} />
-                }
-              >
-                {account ? (
-                  <ResourceUtilization account={account} />
-                ) : (
-                  <Skeleton />
-                )}
-              </ChartBoundary>
+                  </ChartBoundary>
+                </>
+              )}
             </div>
           </div>
         </div>
-        {config.network_type === "mainnet" ||
-        config.network_type === "testnet" ? (
-          <div className="widget_box">
-            <DownloadTransfers account_name={accountName} />
-          </div>
-        ) : null}
       </div>
-      <div className="cont_sec tab_sec">
-        <h2>Recent Activity</h2>
-        <ul className="tabbbing">
-          <li className={`${activeTab === "transactions" ? "active" : ""}`}>
-            <Link to={{ search: location.search, hash: "#transactions" }}>
-              Transactions
+      <div className="cont_sec tab_sec account-activity">
+        <div className="activity-toolbar">
+          <h2>Recent Activity</h2>
+          {supportsHistory && <DownloadTransfers account_name={accountName} />}
+        </div>
+        <nav className="account-tabs" aria-label="Account sections">
+          {tabs.map(([tab, label]) => (
+            <Link
+              key={tab}
+              to={{ search: location.search, hash: "#" + tab }}
+              aria-current={
+                activeTab === getAccountTabFromHash(tab) ? "page" : undefined
+              }
+            >
+              {label}
             </Link>
-          </li>
-          {config.network_type === "mainnet" ||
-          config.network_type === "testnet" ? (
-            <li className={`${activeTab === "nft-assets" ? "active" : ""}`}>
-              <Link to={{ search: location.search, hash: "#nft-assets" }}>
-                NFT Assets
-              </Link>
-            </li>
-          ) : null}
-          <li className={`${activeTab === "tokens" ? "active" : ""}`}>
-            <Link to={{ search: location.search, hash: "#tokens" }}>
-              Tokens
-            </Link>
-          </li>
-          <li className={`${activeTab === "votes" ? "active" : ""}`}>
-            <Link to={{ search: location.search, hash: "#votes" }}>Votes</Link>
-          </li>
-          <li className={`${activeTab === "keys" ? "active" : ""}`}>
-            <Link to={{ search: location.search, hash: "#keys" }}>Keys</Link>
-          </li>
-          <li className={`${activeTab === "staked" ? "active" : ""}`}>
-            <Link to={{ search: location.search, hash: "#staked-from" }}>
-              Staked
-            </Link>
-          </li>
-
-          {accountAbi && accountAbi.abi ? (
-            <>
-              <li
-                className={`${activeTab === "contract-tables" ? "active" : ""}`}
-              >
-                <Link
-                  to={{ search: location.search, hash: "#contract-tables" }}
-                >
-                  Contract Tables
-                </Link>
-              </li>
-              <li
-                className={`${
-                  activeTab === "contract-actions" ? "active" : ""
-                }`}
-              >
-                <Link
-                  to={{ search: location.search, hash: "#contract-actions" }}
-                >
-                  Contract Actions
-                </Link>
-              </li>
-
-              <li className={`${activeTab === "contract-abi" ? "active" : ""}`}>
-                <Link to={{ search: location.search, hash: "#contract-abi" }}>
-                  Contract ABI
-                </Link>
-              </li>
-            </>
-          ) : null}
-        </ul>
+          ))}
+        </nav>
         <div
           className={`tab transactions no_scroll ${
             activeTab === "transactions" ? "active" : null
@@ -373,7 +376,7 @@ const Account = () => {
           //id="transactions"
         >
           {activeTab === "transactions" ? (
-            <Transactions balances={balances} />
+            <Transactions balances={balances} compact={compact} />
           ) : null}
         </div>
         <div
@@ -394,9 +397,7 @@ const Account = () => {
           className={`tab votes ${activeTab === "votes" ? "active" : null}`}
           //id="votes"
         >
-          {activeTab === "votes" ? (
-            <Votes account={account} accInfo={accInfo} />
-          ) : null}
+          {activeTab === "votes" ? <Votes account={account} /> : null}
         </div>
         <div
           className={`tab listing keys ${

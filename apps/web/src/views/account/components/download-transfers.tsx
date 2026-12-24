@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Download } from "lucide-react";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 
 const DownloadTransfersContent = ({ account_name }) => {
@@ -17,53 +18,29 @@ const DownloadTransfersContent = ({ account_name }) => {
     }));
 
     try {
-      let actions = [];
-      let more = 0;
-      const maxTransfers = 5000;
-      let currentPage = 1;
-      let nextPage;
-      const params = {};
-      params.limit = 500;
-      params.skip = 0;
-      params.sort = "desc";
-      params.filter = [];
-      params.filter.push("eosio.token:transfer");
-      params.filter = params.filter.join(",");
-      do {
-        const results = await BlockchainApiManager.getV2Actions(
-          account_name,
-          params,
-        );
+      const actions = [];
+      const limit = 500;
+      for (let skip = 0; skip < 5000; skip += limit) {
+        const results = await BlockchainApiManager.getV2Actions(account_name, {
+          limit,
+          skip,
+          sort: "desc",
+          filter: "eosio.token:transfer",
+        });
+        const batch = results.actions ?? [];
+        actions.push(...batch);
+        if (batch.length < limit || actions.length >= results.total?.value)
+          break;
+      }
 
-        more = 0;
-        if (results) {
-          if (results.actions) {
-            actions = [...actions, ...results.actions];
-          }
-
-          // params.skip = params.skip + 1;
-
-          // const currentPage = params.skip;
-          // const nextPage = params.skip + 1;
-
-          params.skip = params.skip + params.limit;
-
-          currentPage = currentPage + 1;
-          nextPage = currentPage + 1;
-
-          if (
-            results.total.value > currentPage * params.limit &&
-            nextPage * params.limit <= maxTransfers
-          ) {
-            more = 1;
-          }
-        }
-      } while (more === 1);
-
-      const csvOut = generateCsv(actions);
-
-      const filename = [account_name, "_transfers", ".csv"].join("");
-      download(csvOut, filename, "text/csv;encoding:utf-8");
+      const blob = new Blob([generateCsv(actions)], {
+        type: "text/csv;charset=utf-8",
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = account_name + "_transfers.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       setDownloader((downloader) => ({ ...downloader, isSuccess: true }));
     } catch {
       setDownloader((downloader) => ({ ...downloader, isError: true }));
@@ -74,97 +51,46 @@ const DownloadTransfersContent = ({ account_name }) => {
 
   const generateCsv = (actions) => {
     const csvHeaders = ["Datetime", "Sender", "Receiver", "WAX Amount", "Memo"];
-    const csvData = [];
-    actions.forEach((action) => {
-      const datetime = action.timestamp;
-      const sender = action.act.data.from;
-      const receiver = action.act.data.to;
-      const amount = action.act.data.amount;
-      const memo = action.act.data.memo;
-      csvData.push([datetime, sender, receiver, amount, memo]);
+    const rows = actions.map((action) => {
+      const data = action.act?.data;
+      return [
+        action.timestamp || action["@timestamp"],
+        data?.from,
+        data?.to,
+        data?.amount ?? data?.quantity?.split(" ")[0],
+        data?.memo,
+      ];
     });
-
-    let csvOut = csvHeaders.map((rec) => `"${rec}"`).join(",") + "\n";
-    csvData.forEach(function (row) {
-      csvOut += row.map((rec) => `"${rec}"`).join(",");
-      csvOut += "\n";
-    });
-
-    return csvOut;
-  };
-
-  const download = (content, fileName, mimeType) => {
-    const a = document.createElement("a");
-    mimeType = mimeType || "application/octet-stream";
-
-    if (navigator.msSaveBlob) {
-      // IE10
-      navigator.msSaveBlob(
-        new Blob([content], {
-          type: mimeType,
-        }),
-        fileName,
-      );
-    } else if (URL && "download" in a) {
-      //html5 A[download]
-      a.href = URL.createObjectURL(
-        new Blob([content], {
-          type: mimeType,
-        }),
-      );
-      a.setAttribute("download", fileName);
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } else {
-      window.location.href =
-        "data:application/octet-stream," + encodeURIComponent(content); // only this mime type is supported
-    }
+    return [csvHeaders, ...rows]
+      .map(
+        (row) =>
+          row
+            .map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"')
+            .join(",") + "\n",
+      )
+      .join("");
   };
 
   return (
-    <>
-      <div className="widget">
-        <div className="widget_inner">
-          <span className="type">DOWNLOAD WAX TRANSACTIONS</span>
-          <p>
-            Download a CSV file containing all WAX transfers for this account.
-            Service limits to maximum last 5,000 WAX transfers.
-          </p>
-
-          {downloader.isError ? (
-            <p style={{ color: "red" }}>
-              Sorry, there was an error. Please try again later.
-            </p>
-          ) : null}
-          {downloader.isSuccess ? (
-            <p style={{ color: "green" }}>
-              Completed CSV download successfully!
-            </p>
-          ) : null}
-
-          {downloader.isLoading ? (
-            <a className="link_out" rel="nofollow">
-              Preparing CSV for download, please wait...
-            </a>
-          ) : null}
-
-          {!downloader.isLoading ? (
-            <a
-              href="#"
-              className="link_out"
-              rel="nofollow"
-              onClick={(e) => {
-                e.preventDefault();
-                downloadTransfers();
-              }}
-            >
-              DOWNLOAD CSV
-            </a>
-          ) : null}
-        </div>
-      </div>
-    </>
+    <div className="activity-export">
+      <button
+        type="button"
+        title="Download up to 5,000 recent WAX transfers, independent of filters"
+        aria-label="Download CSV of up to 5,000 recent WAX transfers, independent of filters"
+        disabled={downloader.isLoading}
+        onClick={downloadTransfers}
+      >
+        <Download size={16} aria-hidden="true" />
+        {downloader.isLoading ? "Preparing..." : "WAX CSV"}
+      </button>
+      <span role="status">
+        {downloader.isError
+          ? "Download failed. Try again."
+          : downloader.isSuccess
+            ? "CSV ready"
+            : ""}
+      </span>
+    </div>
   );
 };
 
