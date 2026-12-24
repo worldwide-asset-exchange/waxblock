@@ -99,6 +99,21 @@ describe("API cron startup", () => {
 
   afterEach(() => crons.stopCronJobs());
 
+  it("skips block requests until chain info is available", async () => {
+    const getBlock = vi
+      .spyOn(blockchain, "getBlock")
+      .mockRejectedValue(new Error("Unexpected block request"));
+    try {
+      crons.createCronJobs(io);
+      const job = jobs.find(({ schedule }) => schedule === "*/2 * * * * *");
+      assert.ok(job);
+      await job.onTick();
+      expect(getBlock).not.toHaveBeenCalled();
+    } finally {
+      getBlock.mockRestore();
+    }
+  });
+
   for (const tokens of [undefined, []]) {
     it(`populates ${tokens === undefined ? "a missing" : "an empty"} mainnet token cache immediately`, async () => {
       cacheData.tokens = tokens;

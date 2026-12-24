@@ -6,7 +6,7 @@ import type { ChainBlock, ChainTransaction } from "../types/chain.js";
 import type { DappActivity } from "../types/state.js";
 import { state } from "../state.js";
 
-let lastBlockId: number | null | undefined = null; //last processed block id,set to null
+let lastBlockId: number | null = null;
 const maxBlocks = 5; //max blocks to be processed in a loop
 
 const getActions = ({ trx }: ChainTransaction) =>
@@ -133,16 +133,14 @@ const processBlocksPerSecond = (blocks: ChainBlock[]) => {
 export default async function (io: Pick<Server, "to">) {
   const { cacheData } = state;
   const currentBlockId = cacheData.chainInfo?.head_block_num;
-  const pendingBlocks = Number(currentBlockId) - Number(lastBlockId);
+  if (currentBlockId === undefined) return;
+
+  const pendingBlocks = currentBlockId - Number(lastBlockId);
   const limitBlocks = pendingBlocks > maxBlocks ? maxBlocks : pendingBlocks;
-  lastBlockId = Number(currentBlockId) - limitBlocks;
+  lastBlockId = currentBlockId - limitBlocks;
 
   const promises: Promise<ChainBlock | void>[] = [];
-  if (
-    lastBlockId &&
-    currentBlockId !== undefined &&
-    lastBlockId < currentBlockId
-  ) {
+  if (lastBlockId && lastBlockId < currentBlockId) {
     for (let i = 0; i < limitBlocks; i++) {
       lastBlockId++;
       const promise = BlockchainApiManager.getBlock(lastBlockId).catch(
