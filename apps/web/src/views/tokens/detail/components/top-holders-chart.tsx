@@ -1,96 +1,50 @@
-import {
-  Chart,
-  Highcharts,
-  type ChartOptions,
-} from "../../../../app/utilities/highcharts";
-import "highcharts/es-modules/masters/highcharts-3d.src.js";
+import { Link } from "react-router";
+import { percent } from "../../market";
 
-type HolderPoint = {
-  name: string;
-  y: number;
-  selected?: boolean;
-  sliced?: boolean;
+type Props = {
+  holders: { account: string; balance: number }[];
+  issued: number;
 };
 
-const TopHoldersChart = ({ holders }: { holders: HolderPoint[] }) => {
-  const options: ChartOptions = {
-    chart: {
-      type: "pie",
-      options3d: {
-        enabled: true,
-        alpha: 45,
-      },
-      styledMode: false,
-      height: 350,
-      backgroundColor: "transparent",
+const TopHoldersChart = ({ holders, issued }: Props) => {
+  const held = holders.reduce((sum, holder) => sum + holder.balance, 0);
+  // Avoid displaying floating-point residue as a separate share.
+  const remaining = issued - held;
+  const rows = [
+    ...holders,
+    {
+      account: null,
+      balance:
+        remaining > issued * Number.EPSILON * holders.length ? remaining : 0,
     },
-    title: {
-      text: "",
-    },
-    accessibility: {
-      description:
-        "Three-dimensional pie chart showing the distribution of token holdings among the top holders.",
-    },
-    subtitle: {
-      text: "",
-    },
-    exporting: { enabled: false },
-    credits: {
-      enabled: false,
-    },
-    tooltip: {
-      hideDelay: 3000,
-      useHTML: true,
-      followPointer: false,
-      style: {
-        padding: "0",
-        pointerEvents: "auto",
-      },
-      formatter: function () {
-        let ret =
-          '<a href="/account/' +
-          this.name +
-          '" style="color:inherit"><b>' +
-          this.name +
-          "</b></a><br>";
-        ret +=
-          '<span style="color:' +
-          this.color +
-          '">\u25CF</span> ' +
-          this.series.name +
-          ": ";
-        ret += "<b>" + Highcharts.numberFormat(this.y, 2) + "</b>";
-        return ret;
-      },
-    },
-    plotOptions: {
-      pie: {
-        innerSize: 110,
-        depth: 50,
-        allowPointSelect: true,
-        cursor: "pointer",
-        size: "100%",
-        dataLabels: {
-          enabled: true,
-          format: "<b>{point.name}</b>: {point.y:,.2f} %",
-          style: {
-            color:
-              (Highcharts.theme as { contrastTextColor?: string } | undefined)
-                ?.contrastTextColor ?? "black",
-          },
-        },
-      },
-    },
-    series: [
-      {
-        colorByPoint: true,
-        name: "Tokens",
-        data: holders,
-      },
-    ],
-  };
+  ];
 
-  return <Chart options={options} />;
+  return (
+    <ol
+      className="holder-distribution"
+      aria-label="Top holders and remaining issued supply"
+    >
+      {rows.map(({ account, balance }, index) => {
+        const share = (balance / issued) * 100;
+        return (
+          <li key={account ?? "remaining-supply"}>
+            {account ? (
+              <Link to={`/account/${account}`}>
+                <span>{index + 1}</span>
+                {account}
+              </Link>
+            ) : (
+              <strong>Remaining supply</strong>
+            )}
+            <div className="holder-track" aria-hidden="true">
+              <div style={{ width: `${share}%` }} />
+            </div>
+            <span>{percent(share)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
 };
 
 export default TopHoldersChart;

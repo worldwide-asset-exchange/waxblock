@@ -75,6 +75,15 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+test("ends the token list at the contract on desktop and mobile", () => {
+  expect(container.querySelector("thead th:last-child")?.textContent).toBe(
+    "Contract",
+  );
+  expect(rows()[0].lastElementChild?.getAttribute("data-label")).toBe(
+    "Contract",
+  );
+});
+
 test("puts the low-volume system token first before pagination without mutating cached order", () => {
   expect(container.querySelectorAll(".token_sec table")).toHaveLength(1);
   const displayed = rows();
@@ -93,7 +102,7 @@ test("puts the low-volume system token first before pagination without mutating 
     container.querySelectorAll('a[href="/tokens/WAX-wax-eosio.token"]'),
   ).toHaveLength(1);
   expect(client.getQueryData(["tokens"])).toBe(tokens);
-  expect(tokens.at(-1)).toBe(systemToken);
+  expect(tokens[tokens.length - 1]).toBe(systemToken);
   for (const image of container.querySelectorAll(".token_sec .asset_img img")) {
     expect(image.getAttribute("width")).toBe("30");
     expect(image.getAttribute("height")).toBe("30");
@@ -123,9 +132,84 @@ test("continues to respect searches that exclude the system token", async () => 
   });
   expect(rows()).toHaveLength(1);
   expect(
+    container.querySelector(".token-summary div:last-child dd")?.textContent,
+  ).toBe("$102.00");
+  expect(
     rows()[0].querySelector('a[href="/account/contract50"]'),
   ).not.toBeNull();
   expect(
     container.querySelector('a[href="/tokens/WAX-wax-eosio.token"]'),
   ).toBeNull();
+});
+
+test("derives totals from the whole list across legacy and corrected provider snapshots", async () => {
+  const wax = {
+    ...systemToken,
+    marketdata: {
+      ...systemToken.marketdata,
+      price_usd: 0.00304364,
+      marketcap_usd: 100,
+    },
+    pairs: [],
+  };
+  const sameSymbol = {
+    ...otherTokens[0],
+    marketdata: {
+      marketcap_usd: 20,
+      volume_24hr_usd: 1000,
+      price_usd: 0,
+      change_24hr: 0,
+    },
+  };
+  const thin = {
+    ...otherTokens[1],
+    marketdata: {
+      marketcap_usd: 1e12,
+      volume_24hr_usd: 999.99,
+      price_usd: 0.000000013,
+    },
+  };
+  const missing = {
+    ...otherTokens[2],
+    metadata: null,
+    marketdata: null,
+    supply: null,
+  };
+  const summary = () =>
+    [...container.querySelectorAll(".token-summary dd")].map(
+      (cell) => cell.textContent,
+    );
+
+  for (const subtotal of [1e12 + 120, 1e12 + 20]) {
+    await act(async () => {
+      client.setQueryData(["tokens"], [sameSymbol, missing, thin, wax]);
+      client.setQueryData(["tokens_stats"], {
+        token_price_usd: 0.003,
+        market_cap_usd: 95,
+        tokens_market_cap_usd: subtotal,
+        token_tokens_market_cap_usd: subtotal + 95,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(summary()).toEqual(["$0.0030436", "$100.00", "$20.00", "$120.00"]);
+    expect(container.querySelector(".token-summary .token-note")).toBeNull();
+  }
+
+  const [system, other, unknown, lowVolume] = rows();
+  expect(system.cells[3].textContent).toBe(summary()[0]);
+  expect(system.cells[5].textContent).toBe("—");
+  expect(other.cells[3].textContent).toBe("$0.00");
+  expect(other.cells[4].textContent).toBe("0.00%");
+  expect(other.cells[4].querySelector(".token-gain, .token-loss")).toBeNull();
+  expect(unknown.cells[3].textContent).toBe("—");
+  expect(unknown.cells[4].textContent).toBe("—");
+  expect(lowVolume.cells[2].textContent).toContain("Low volume");
+  expect(lowVolume.cells[3].textContent).toBe("$0.000000013");
+
+  await act(async () => {
+    client.setQueryData(["tokens"], [sameSymbol]);
+    client.setQueryData(["tokens_stats"], { market_cap_usd: 80 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(summary()).toEqual(["—", "$80.00", "$20.00", "$100.00"]);
 });

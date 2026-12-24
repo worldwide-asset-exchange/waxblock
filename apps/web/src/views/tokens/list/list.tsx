@@ -5,154 +5,102 @@ import { Link } from "react-router";
 import TokenLogo from "../../../app/components/token-logo";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
 import ApiManager from "../../../app/services/apiManager";
-import {
-  currencyFormat,
-  numberFormat,
-  shortNumberFormat,
-  tokenFormat,
-} from "../../../app/utilities/format";
 import Pagination from "../../../app/components/ui/Pagination";
 import Icon from "../../../app/components/ui/Icon";
-import { isSystemToken } from "../../../app/utilities/tokens";
+import Change from "../change";
+import { amount, marketFor, price, summarizeMarkets, usd } from "../market";
+
+const itemsPerPage = 100;
 
 const TokensList = () => {
   const getLogoCandidates = useTokenLogos();
-  const { data: tokensStats } = useQuery({
-    queryKey: [`tokens_stats`],
+  const { data: stats, isLoading: loadingStats } = useQuery({
+    queryKey: ["tokens_stats"],
     queryFn: () => ApiManager.getTokensStats(),
   });
-
-  const initialFilters = {
-    search: "",
-  };
-  const [filters, setFilters] = useState(initialFilters);
-
-  const { data: tokens } = useQuery({
-    queryKey: [`tokens`],
+  const { data: tokens, isLoading } = useQuery({
+    queryKey: ["tokens"],
     queryFn: () => ApiManager.getTokens(),
   });
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+
+  const { rows, summary } = useMemo(() => {
+    const rows = (tokens ?? []).map((token) => ({
+      token,
+      market: marketFor(token, stats),
+    }));
+    return {
+      rows,
+      summary: summarizeMarkets(
+        rows.map(({ market }) => market),
+        stats,
+      ),
+    };
+  }, [tokens, stats]);
 
   const filteredTokens = useMemo(() => {
-    if (!tokens) return [];
-    return tokens
-      .filter((token) => {
-        if (filters.search) {
-          const text = [token.symbol, token.account, token.metadata.name].join(
-            " ",
-          );
-          if (text.toLowerCase().indexOf(filters.search.toLowerCase()) === -1) {
-            return false;
-          }
-        }
-        return true;
-      })
+    const query = search.trim().toLowerCase();
+    return rows
+      .filter(({ token }) =>
+        [token.symbol, token.account, token.metadata?.name]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+      )
       .sort(
         (a, b) =>
-          Number(isSystemToken(b.account, b.symbol)) -
-          Number(isSystemToken(a.account, a.symbol)),
+          Number(b.market.system) - Number(a.market.system) ||
+          Number(!!a.market.excluded) - Number(!!b.market.excluded),
       );
-  }, [tokens, filters.search]);
-
-  const itemsPerPage = 100;
-  const [page, setPage] = useState(0);
+  }, [rows, search]);
 
   const pageCount = Math.ceil(filteredTokens.length / itemsPerPage);
   const effectivePage = Math.min(page, Math.max(pageCount - 1, 0));
-
-  const currentItems = useMemo(() => {
-    const offset = effectivePage * itemsPerPage;
-    return filteredTokens.slice(offset, offset + itemsPerPage);
-  }, [filteredTokens, effectivePage, itemsPerPage]);
-
-  const handlePageClick = (event) => {
-    setPage(event.selected);
-  };
-
-  const currentItemsSet1 = currentItems.filter(
-    (token) =>
-      isSystemToken(token.account, token.symbol) ||
-      token.marketdata.volume_24hr_usd >= 1000,
-  );
-
-  const currentItemsSet2 = currentItems.filter(
-    (token) =>
-      !isSystemToken(token.account, token.symbol) &&
-      token.marketdata.volume_24hr_usd < 1000,
-  );
+  const offset = effectivePage * itemsPerPage;
+  const currentItems = filteredTokens.slice(offset, offset + itemsPerPage);
+  const waitingForWax = loadingStats || isLoading;
 
   return (
     <>
-      {/*My Acc Sec*/}
-      <div className="token_detail">
-        <div className="cont_sec acc_sec">
-          <div className="util_box">
-            <div className="util_block">
-              <div className="performance_box">
-                <ul className="performance">
-                  <li>
-                    <span className="icon_box">
-                      <Icon name="dollar" />
-                    </span>
-                    {tokensStats ? (
-                      <>${tokenFormat(tokensStats.token_price_usd, 3)}</>
-                    ) : (
-                      <Skeleton />
-                    )}
-
-                    <span>WAX PRICE</span>
-                  </li>
-                  <li>
-                    <span className="icon_box">
-                      <Icon name="layers" />
-                    </span>
-                    {tokensStats ? (
-                      <> ${shortNumberFormat(tokensStats.market_cap_usd)}</>
-                    ) : (
-                      <Skeleton />
-                    )}
-
-                    <span>WAX MARKETCAP</span>
-                  </li>
-                  <li>
-                    <span className="icon_box">
-                      <Icon name="handCoins" />
-                    </span>
-                    {tokensStats ? (
-                      <>
-                        {" "}
-                        ${shortNumberFormat(tokensStats.tokens_market_cap_usd)}
-                      </>
-                    ) : (
-                      <Skeleton />
-                    )}
-                    <span>TOKENS MARKETCAP</span>
-                  </li>
-                  <li>
-                    <span className="icon_box">
-                      <Icon name="wallet" />
-                    </span>
-                    {tokensStats ? (
-                      <>
-                        {" "}
-                        $
-                        {shortNumberFormat(
-                          tokensStats.token_tokens_market_cap_usd,
-                        )}
-                      </>
-                    ) : (
-                      <Skeleton />
-                    )}
-
-                    <span>WAX + TOKENS MARKETCAP</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
+      <div className="cont_sec token-summary">
+        <dl>
+          <div>
+            <dt>WAX price</dt>
+            <dd>
+              {waitingForWax && summary.waxPrice === null ? (
+                <Skeleton />
+              ) : (
+                price(summary.waxPrice)
+              )}
+            </dd>
           </div>
-        </div>
+          <div>
+            <dt>WAX market cap</dt>
+            <dd>
+              {waitingForWax && summary.waxCap === null ? (
+                <Skeleton />
+              ) : (
+                usd(summary.waxCap)
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Other tokens (est.)</dt>
+            <dd>{isLoading ? <Skeleton /> : usd(summary.subtotal)}</dd>
+          </div>
+          <div>
+            <dt>Combined cap (est.)</dt>
+            <dd>
+              {waitingForWax && summary.combined === null ? (
+                <Skeleton />
+              ) : (
+                usd(summary.combined)
+              )}
+            </dd>
+          </div>
+        </dl>
       </div>
-      {/*My Acc Sec*/}
-      {/*Tabbing Sec*/}
       <div className="cont_sec tab_sec token_sec">
         <h2>
           <span className="icon_box">
@@ -165,134 +113,104 @@ const TokensList = () => {
             type="search"
             placeholder="Search token symbol, name or contract..."
             aria-label="Search"
-            value={filters.search}
-            onChange={(el) => {
-              setFilters((filters) => ({
-                ...filters,
-                search: el.target.value,
-              }));
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(0);
             }}
           />
         </div>
-        <div className="tab no_scroll active">
-          <div className="table_row">
-            <div className="table_row_inner">
-              <table>
-                <tbody>
-                  <tr>
-                    <th>#</th>
-                    <th>Name</th>
-                    <th>Marketcap (USD)</th>
-                    <th>Price (USD)</th>
-                    <th>Change (24h)</th>
-                    <th>Volume (USD)</th>
-                    <th>Issued Supply</th>
-                    <th>Contract</th>
-                    <th>Precision</th>
-                  </tr>
-                  {!tokens &&
-                    Array(5)
-                      .fill(0)
-                      .map((item, index) => (
-                        <tr key={index}>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                          <td>
-                            <Skeleton />
-                          </td>
-                        </tr>
-                      ))}
-                  {[...currentItemsSet1, ...currentItemsSet2].map(
-                    (token, index) => (
-                      <tr key={token.key}>
-                        <td>{effectivePage * itemsPerPage + index + 1}</td>
-                        <td>
-                          <span className="asset_img">
-                            <span>
-                              <TokenLogo
-                                contract={token.account}
-                                symbol={token.symbol}
-                                candidates={getLogoCandidates(
-                                  token.account,
-                                  token.symbol,
-                                )}
-                                width={30}
-                                height={30}
-                              />
-                            </span>
-                            <Link to={`/tokens/${token.key}`}>
-                              {token.metadata.name === token.symbol
-                                ? `${token.symbol}`
-                                : `${token.metadata.name} (${token.symbol})`}
-                            </Link>
-                          </span>
-                        </td>
-                        <td>
-                          {tokenFormat(token.marketdata.marketcap_usd, 0)}
-                        </td>
-                        <td>{currencyFormat(token.marketdata.price_usd, 2)}</td>
-                        <td>
-                          <span
-                            className={`${
-                              token.marketdata.change_24hr < 0 ? "red" : "green"
-                            }`}
-                          >
-                            {token.marketdata.change_24hr}%
-                          </span>
-                        </td>
-                        <td>
-                          {shortNumberFormat(token.marketdata.volume_24hr_usd)}
-                        </td>
-                        <td>
-                          {numberFormat(token.supply.circulating)}{" "}
-                          {token.symbol}
-                        </td>
-                        <td>
-                          <Link to={`/account/${token.account}`}>
-                            {token.account}
-                          </Link>
-                        </td>
-                        <td>{token.supply.precision}</td>
-                      </tr>
-                    ),
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <div className="token-table-wrap">
+          <table className="token-table token-list">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Market cap</th>
+                <th>Price (USD)</th>
+                <th>Change (24h)</th>
+                <th>Volume (24h)</th>
+                <th>Issued supply</th>
+                <th>Contract</th>
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading && (
+                <tr>
+                  <td colSpan={8}>
+                    <Skeleton count={5} height={32} />
+                  </td>
+                </tr>
+              )}
+              {!isLoading && !currentItems.length && (
+                <tr>
+                  <td colSpan={8}>
+                    {!tokens
+                      ? "Token data unavailable."
+                      : search
+                        ? "No tokens match your search."
+                        : "No tokens listed."}
+                  </td>
+                </tr>
+              )}
+              {currentItems.map(({ token, market }, index) => (
+                <tr key={token.key}>
+                  <td>{offset + index + 1}</td>
+                  <td>
+                    <span className="asset_img">
+                      <span>
+                        <TokenLogo
+                          contract={token.account}
+                          symbol={token.symbol}
+                          candidates={getLogoCandidates(
+                            token.account,
+                            token.symbol,
+                          )}
+                          width={30}
+                          height={30}
+                        />
+                      </span>
+                      <Link to={`/tokens/${token.key}`}>
+                        {!token.metadata?.name ||
+                        token.metadata.name === token.symbol
+                          ? token.symbol
+                          : `${token.metadata.name} (${token.symbol})`}
+                      </Link>
+                    </span>
+                  </td>
+                  <td data-label="Market cap">
+                    {usd(market.cap, true)}
+                    {market.excluded && (
+                      <small className="token-warning">{market.excluded}</small>
+                    )}
+                  </td>
+                  <td data-label="Price (USD)">{price(market.priceUsd)}</td>
+                  <td data-label="Change (24h)">
+                    <Change value={market.change} />
+                  </td>
+                  <td data-label="Volume (24h)">{usd(market.volume, true)}</td>
+                  <td data-label="Issued supply">
+                    {amount(token.supply?.circulating, token.symbol)}
+                  </td>
+                  <td data-label="Contract">
+                    <Link to={`/account/${token.account}`}>
+                      {token.account}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
-      {/*Tabbing Sec*/}
-      {pageCount > 0 ? (
+      {pageCount > 1 && (
         <Pagination
-          onPageChange={(selected) => handlePageClick({ selected })}
+          onPageChange={setPage}
           pageRangeDisplayed={5}
           pageCount={pageCount}
-          page={pageCount > 0 ? effectivePage : 0}
+          page={effectivePage}
         />
-      ) : null}
+      )}
     </>
   );
 };

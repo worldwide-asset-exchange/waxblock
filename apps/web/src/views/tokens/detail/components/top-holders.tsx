@@ -1,148 +1,107 @@
-import { lazy, useMemo } from "react";
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
+import Skeleton from "react-loading-skeleton";
 import Icon from "../../../../app/components/ui/Icon";
 import ApiManager from "../../../../app/services/apiManager";
-import ChartBoundary from "../../../../app/components/chart-boundary";
-import Skeleton from "react-loading-skeleton";
+import { amount, numeric, percent, usd } from "../../market";
+import TopHoldersChart from "./top-holders-chart";
 
-const TopHoldersChart = lazy(() => import("./top-holders-chart"));
+type Props = {
+  symbol: string;
+  issued: number | null;
+  priceUsd: number | null;
+};
 
-const TopHolders = ({ token, supply }) => {
-  const params = useParams();
-
-  const { data: topHolders } = useQuery({
-    queryKey: [`tokens_topHolders`, params.key],
-    queryFn: () => ApiManager.getTokenTopHolders(params.key),
+const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
+  const { key } = useParams();
+  const { data, isLoading } = useQuery({
+    queryKey: ["tokens_topHolders", key],
+    queryFn: () => ApiManager.getTokenTopHolders(key),
   });
 
-  const seriesData = useMemo(() => {
-    if (!token || !topHolders || !supply) return [];
+  const holders = useMemo(() => {
+    if (!Array.isArray(data)) return [];
+    return data
+      .map(([account, balance]) => ({ account, balance: numeric(balance) }))
+      .sort((a, b) => (b.balance ?? -1) - (a.balance ?? -1));
+  }, [data]);
 
-    const data = [];
-    topHolders?.map((holder, key) => {
-      if (key <= 100) {
-        const percentage = parseFloat(
-          (
-            (holder[1] /
-              (token?.supply?.circulating || parseFloat(supply?.supply))) *
-            100
-          ).toLocaleString(undefined, {
-            maximumFractionDigits: 2,
-          }),
-        );
-        if (key === 0) {
-          data.push({
-            name: holder[0],
-            y: percentage,
-            selected: true,
-            sliced: true,
-          });
-        } else {
-          data.push({ name: holder[0], y: percentage });
-        }
-      }
-    });
+  if (isLoading) return <Skeleton height={200} />;
+  if (!holders.length)
+    return (
+      <p>
+        {Array.isArray(data)
+          ? "No holders reported."
+          : "Holder data unavailable."}
+      </p>
+    );
 
-    return data;
-  }, [token, topHolders, supply]);
+  const total = holders.reduce((sum, holder) => sum + (holder.balance ?? 0), 0);
+  const validSupply =
+    issued > 0 && total <= issued * (1 + Number.EPSILON * holders.length);
+  const complete = holders.every(
+    ({ balance }) => balance !== null && balance >= 0,
+  );
 
   return (
     <>
-      <div className="top_holders">
-        {token && topHolders && supply ? (
-          <ChartBoundary loading={<Skeleton height={350} />}>
-            <TopHoldersChart holders={seriesData} />
-          </ChartBoundary>
-        ) : token ? (
-          <Skeleton height={350} />
-        ) : (
-          <p>
-            Top holder data is still loading or unavailable. Please check back
-            soon.
-          </p>
-        )}
-      </div>
       <h2>
         <span className="icon_box">
-          <Icon name="move" />
+          <Icon name="layers" />
         </span>
-        Top {topHolders ? topHolders.length : null}{" "}
-        {token ? token.symbol : null} Holders
+        Issued supply distribution
       </h2>
-      <div className="table_row">
-        <div className="table_row_inner">
-          <table>
-            <tbody>
-              <tr>
-                <th>Rank</th>
-                <th>Account Name</th>
-                <th>{token ? token.symbol : null} Owned</th>
-                <th>Value</th>
-                <th>% of issued supply</th>
+      {validSupply && complete ? (
+        <TopHoldersChart holders={holders.slice(0, 10)} issued={issued} />
+      ) : (
+        <p className="token-note">
+          Distribution unavailable.{" "}
+          {issued > 0
+            ? "Holder balances are incomplete or exceed the reported supply."
+            : "A positive issued supply is required."}
+        </p>
+      )}
+      <h2>
+        Top {holders.length} {symbol} holders
+      </h2>
+      <div className="token-table-wrap">
+        <table className="token-table token-holders">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Account</th>
+              <th>{symbol} owned</th>
+              <th>Est. value (USD)</th>
+              <th>Issued supply (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {holders.map(({ account, balance }, index) => (
+              <tr key={account}>
+                <td>{index + 1}</td>
+                <td>
+                  <Link to={`/account/${account}`}>{account}</Link>
+                </td>
+                <td data-label={`${symbol} owned`}>{amount(balance)}</td>
+                <td data-label="Est. value (USD)">
+                  {usd(
+                    balance !== null && priceUsd !== null
+                      ? balance * priceUsd
+                      : null,
+                  )}
+                </td>
+                <td data-label="Issued supply">
+                  {percent(
+                    validSupply && balance !== null && balance >= 0
+                      ? (balance / issued) * 100
+                      : null,
+                  )}
+                </td>
               </tr>
-              {!topHolders ? (
-                <>
-                  <tr>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                    <td>
-                      <Skeleton />
-                    </td>
-                  </tr>
-                </>
-              ) : null}
-
-              {topHolders &&
-                topHolders?.map((holder, index) => (
-                  <tr key={index}>
-                    <td>{index + 1}</td>
-                    <td>
-                      <Link to={`/account/${holder[0]}`}>{holder[0]}</Link>
-                    </td>
-                    <td>
-                      {parseFloat(holder[1]).toLocaleString(undefined, {
-                        minimumFractionDigits: 4,
-                      })}
-                    </td>
-                    <td>
-                      $
-                      {(
-                        parseFloat(holder[1]) *
-                        (token?.marketdata?.price_usd || 0)
-                      ).toLocaleString(undefined, {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 0,
-                      })}
-                    </td>
-                    <td>
-                      {token?.supply?.circulating || parseFloat(supply?.supply)
-                        ? (
-                            (holder[1] /
-                              (token?.supply?.circulating ||
-                                parseFloat(supply?.supply))) *
-                            100
-                          ).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                          })
-                        : 0}
-                      %
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </div>
     </>
   );
