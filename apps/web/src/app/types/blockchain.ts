@@ -128,6 +128,13 @@ export type ChainInfo = {
   [key: string]: unknown;
 };
 
+// RPCs can encode integers as decimal strings. Missing usage is distinct from zero.
+export const chainInteger = (value: unknown) => {
+  const n =
+    typeof value === "string" && /^-?\d+$/.test(value) ? Number(value) : value;
+  return typeof n === "number" && Number.isSafeInteger(n) ? n : undefined;
+};
+
 export const toNumeric = (value: unknown): number => {
   if (typeof value === "number") return value;
   if (typeof value === "string") return Number(value) || 0;

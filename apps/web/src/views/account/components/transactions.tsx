@@ -25,8 +25,7 @@ import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
 import Pagination from "../../../app/components/ui/Pagination";
 import HelpButton from "../../../app/components/ui/HelpButton";
 import Icon from "../../../app/components/ui/Icon";
-
-const REVERSIBLE_WINDOW_MS = 3 * 60 * 1000;
+import useBlockFinality from "../../../app/hooks/useBlockFinality";
 
 const getActionsQueryKey = (accountName, filters) =>
   JSON.stringify({
@@ -80,16 +79,6 @@ const Transactions = ({ balances, compact }) => {
   const [tokenFilterOpen, setTokenFilterOpen] = useState(false);
 
   const [settings, setSettings] = useState(initialSettings);
-  const [reversibleAfter, setReversibleAfter] = useState(
-    () => Date.now() - REVERSIBLE_WINDOW_MS,
-  );
-
-  useEffect(() => {
-    const updateReversibleAfter = () =>
-      setReversibleAfter(Date.now() - REVERSIBLE_WINDOW_MS);
-    const intervalId = setInterval(updateReversibleAfter, 60_000);
-    return () => clearInterval(intervalId);
-  }, []);
 
   //const [currentItems, setCurrentItems] = useState([]);
   const totalForQueryRef = React.useRef(0);
@@ -504,35 +493,38 @@ const Transactions = ({ balances, compact }) => {
       <Pagination onPageChange={changePage} pageCount={pageCount} page={page} />
     ));
 
-  const rows = actions?.actions
-    .filter(filterAction)
-    .sort(sortAction)
-    .map((action, index) => {
-      const timestamp = action.timestamp || action["@timestamp"];
-      return (
-        <ActivityRow
-          key={[
-            action.trx_id,
-            action.global_sequence ?? action.action_ordinal,
-            action.global_sequence == null ? index : "",
-          ].join("-")}
-          action={action}
-          accountName={params.account}
-          datesInUtc={settings.datesInUtc}
-          compact={compact}
-          status={
-            timestamp && unixSeconds(timestamp) * 1000 > reversibleAfter ? (
-              <HelpButton
-                label="Transaction finality"
-                description="The block containing this transaction is not finalized yet."
-              >
-                <Icon name="clock" color="#f2711c" />
-              </HelpButton>
-            ) : null
-          }
-        />
-      );
-    });
+  const visibleActions =
+    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
+  const finality = useBlockFinality(
+    visibleActions.map((action) => action.trx_id && action.block_num),
+  );
+  const rows = visibleActions.map((action, index) => (
+    <ActivityRow
+      key={[
+        action.trx_id,
+        action.global_sequence ?? action.action_ordinal,
+        action.global_sequence == null ? index : "",
+      ].join("-")}
+      action={action}
+      accountName={params.account}
+      datesInUtc={settings.datesInUtc}
+      compact={compact}
+      status={
+        finality[index] !== "Irreversible" ? (
+          <HelpButton
+            label="Transaction finality"
+            description={finality[index]}
+          >
+            {finality[index] === "Pending irreversibility" ? (
+              <Icon name="clock" color="#ffa724" />
+            ) : (
+              <Icon name="help" />
+            )}
+          </HelpButton>
+        ) : null
+      }
+    />
+  ));
 
   return (
     <>
@@ -939,7 +931,7 @@ const Transactions = ({ balances, compact }) => {
         )}
         {isPending ? (
           <Skeleton count={5} height={40} />
-        ) : rows?.length ? (
+        ) : rows.length ? (
           compact ? (
             <ul className="activity-list" aria-label="Transactions">
               {rows}

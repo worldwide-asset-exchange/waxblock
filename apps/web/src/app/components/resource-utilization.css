@@ -1,0 +1,77 @@
+.resource-meters {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 14px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.resource-reading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.resource-amount {
+  color: #c2c2e0;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 280px) {
+  .resource-amount {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+.resource-value {
+  margin-left: auto;
+}
+
+.resource-meters [data-limiting="true"] .resource-value {
+  color: #ffbd62;
+  font-weight: 600;
+}
+
+.resource-track {
+  margin-top: 5px;
+  height: 6px;
+  border-radius: 3px;
+  background: #0c0c2d;
+}
+
+.resource-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: #00e392;
+}
+
+[data-resource="CPU"] .resource-track > div {
+  background: #ffa724;
+}
+
+[data-resource="NET"] .resource-track > div {
+  background: #a798ff;
+}
+
+.resource-meters a {
+  display: block;
+  padding: 6px;
+  background: #594cc6;
+  border-radius: 8px;
+  color: white;
+  font-weight: 600;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.resource-meters a:hover,
+.resource-meters a:focus-visible {
+  text-decoration: underline;
+}

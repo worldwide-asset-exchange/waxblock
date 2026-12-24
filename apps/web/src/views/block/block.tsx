@@ -8,12 +8,12 @@ import {
   Fact,
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import useBlockFinality from "../../app/hooks/useBlockFinality";
 import { getShortTrxId } from "../../app/utilities/transaction";
-import { diffSeconds, formatTimestamp } from "../../app/utilities/date";
+import { formatTimestamp } from "../../app/utilities/date";
 
 const Block = () => {
-  const [now, setNow] = useState(() => new Date());
   const params = useParams();
   const { hash, search } = useLocation();
   const navigate = useNavigate();
@@ -36,19 +36,7 @@ const Block = () => {
     [activeTab, block],
   );
 
-  useEffect(() => {
-    const intervalId = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(intervalId);
-  }, []);
-
-  const elapsedSeconds = block?.timestamp
-    ? diffSeconds(block.timestamp, now)
-    : null;
-  const isPendingIrreversibility =
-    elapsedSeconds !== null && elapsedSeconds <= 180;
-  const timeLeft = isPendingIrreversibility
-    ? Math.max(0, 180 - elapsedSeconds)
-    : null;
+  const [finality] = useBlockFinality([block?.block_num]);
 
   if (
     !params.id ||
@@ -119,13 +107,7 @@ const Block = () => {
         }
       >
         <dl className="chain-facts">
-          <Fact label="Finality">
-            {!Number.isFinite(elapsedSeconds)
-              ? "Unknown"
-              : isPendingIrreversibility
-                ? `Pending (${timeLeft}s)`
-                : "Irreversible"}
-          </Fact>
+          <Fact label="Finality">{finality}</Fact>
           <Fact label="Producer">
             {block.producer ? (
               <Link to={`/account/${block.producer}`}>{block.producer}</Link>

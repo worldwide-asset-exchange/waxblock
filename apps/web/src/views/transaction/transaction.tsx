@@ -10,13 +10,12 @@ import {
 import TransactionActions from "./components/transaction-actions";
 
 import { WalletContext } from "../../app/contexts/wallet-context";
-import { useContext, useEffect, useState } from "react";
-import { diffSeconds } from "../../app/utilities/date";
+import { useContext } from "react";
+import useBlockFinality from "../../app/hooks/useBlockFinality";
 import TransactionTraces from "./components/transaction-traces";
 import JsonViewer from "../../app/components/ui/JsonViewer";
 
 const Transaction = () => {
-  const [now, setNow] = useState(() => new Date());
   const wallet = useContext(WalletContext);
   const { setMultisig } = wallet;
   const params = useParams();
@@ -38,19 +37,7 @@ const Transaction = () => {
 
   const transactionTraces = transaction?.traces ?? [];
 
-  useEffect(() => {
-    const intervalId = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(intervalId);
-  }, []);
-
-  const elapsedSeconds = transaction?.block_time
-    ? diffSeconds(transaction.block_time, now)
-    : null;
-  const isPendingIrreversibility =
-    elapsedSeconds !== null && elapsedSeconds <= 180;
-  const timeLeft = isPendingIrreversibility
-    ? Math.max(0, 180 - elapsedSeconds)
-    : null;
+  const [finality] = useBlockFinality([transaction?.block_num]);
 
   if (!params.id || !transaction) {
     return (
@@ -116,11 +103,7 @@ const Transaction = () => {
             )}
           </Fact>
           <Fact label="Finality">
-            {!Number.isFinite(elapsedSeconds)
-              ? "Unknown"
-              : isPendingIrreversibility
-                ? `Pending (${timeLeft}s)`
-                : "Irreversible"}
+            {transaction.block_num ? finality : null}
           </Fact>
           <Fact label="Block">
             {transaction.block_num ? (

@@ -9,6 +9,7 @@ import {
   type WalletContextType,
 } from "../app/contexts/wallet-context";
 import FetchManager from "../app/services/fetchManager";
+import config from "../app/config";
 import Block from "./block";
 import Transaction from "./transaction";
 
@@ -97,20 +98,28 @@ test("shows the transfer and execution while finality is pending, copies the ful
   const write = vi
     .spyOn(navigator.clipboard, "writeText")
     .mockResolvedValue(undefined);
-  get.mockResolvedValue({
-    executed: true,
-    trx_id: id,
-    actions: [
-      {
-        act: actData,
-        block_num: 100,
-        "@timestamp": timestamp,
-        action_ordinal: 1,
-        net_usage_words: 3,
-      },
-    ],
-  });
+  get
+    .mockResolvedValueOnce({
+      executed: true,
+      trx_id: id,
+      actions: [
+        {
+          act: actData,
+          block_num: 100,
+          "@timestamp": timestamp,
+          action_ordinal: 1,
+          net_usage_words: 3,
+        },
+      ],
+    })
+    .mockResolvedValueOnce({
+      chain_id: config.chain_id,
+      head_block_num: 110,
+      head_block_time: new Date().toISOString(),
+      last_irreversible_block_num: 99,
+    });
   await render(`/transaction/${id}`);
+  await flush();
   expect(fact("Execution")).toBe("Executed");
   expect(fact("Finality")).toContain("Pending");
   expect(container.querySelector(".chain-summary").textContent).not.toContain(
@@ -354,11 +363,19 @@ test("shows zero only after an empty block loads and keeps the ID selectable if 
 });
 
 test("ID-only block receipts remain linked and don't count as zero known actions", async () => {
+  get.mockResolvedValueOnce({
+    chain_id: config.chain_id,
+    head_block_num: 110,
+    head_block_time: new Date().toISOString(),
+    last_irreversible_block_num: 100,
+  });
   post.mockResolvedValue({
     ...block,
     transactions: [{ trx: id, net_usage_words: 0 }],
   });
   await render("/block/100");
+  await flush();
+  expect(fact("Finality")).toBe("Irreversible");
   expect(fact("Actions")).toBe("Unknown");
   expect(fact("Transactions")).toBe("1");
   expect(fact("NET usage")).toBe("0 bytes");

@@ -3,6 +3,7 @@ import { WalletContext, type WalletContextType } from "./wallet-context";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { useQuery } from "@tanstack/react-query";
 import FetchManager from "../services/fetchManager";
+import { positivePrice } from "../utilities/account-prices";
 import config from "../config";
 import {
   NetworkEndpoints,
@@ -488,18 +489,18 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     ],
   );
 
-  const { data: tokenPrice = null } = useQuery({
+  const { data: tokenPrice = null, isError: priceUnavailable } = useQuery({
     queryKey: [`token_price`],
     queryFn: async () => {
       if (config.network_type === "localnet") {
-        return 0;
+        return null;
       }
 
       const data = (await FetchManager.get("https://api.coingecko.com", {
         path: "/api/v3/simple/price?ids=WAX&vs_currencies=USD",
       })) as { wax?: { usd?: number } };
 
-      return data.wax?.usd ?? 0;
+      return positivePrice(data?.wax?.usd) ?? null;
     },
     refetchInterval: 30 * 60 * 1000,
   });
@@ -541,7 +542,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     setTransactionAlert: setTransactionAlert,
     multisig: multisig, //{ mode: false, walletTransaction: null }
     setMultisig: setMultisig,
-    tokenPrice: tokenPrice,
+    tokenPrice: priceUnavailable ? null : tokenPrice,
     globalQueryParams: globalQueryParams,
     setGlobalQueryParams: setGlobalQueryParams,
     removeUser: removeUser,
