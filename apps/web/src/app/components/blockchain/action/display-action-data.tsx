@@ -4,6 +4,7 @@ import { tokenFormat } from "../../../utilities/format";
 import config from "../../../config";
 import { Bytes, Checksum256 } from "@wharfkit/antelope";
 import { hexToString } from "../../../utilities/utility";
+import { getContractUpdateAccount } from "../../../services/historyAdapters";
 import JsonViewer from "../../ui/JsonViewer";
 
 type ActionData = Record<string, unknown>;
@@ -35,6 +36,8 @@ const DisplayActionData = ({
     }
   };
 
+  const contractAccount = getContractUpdateAccount(action);
+
   const downloadAbi = async (action: DisplayAction) => {
     const abi = `"${action.data.abi}"`;
 
@@ -46,7 +49,7 @@ const DisplayActionData = ({
     document.body.appendChild(a);
     a.style = "display: none";
     a.href = url;
-    a.download = account_name + ".abi";
+    a.download = contractAccount + ".abi";
     a.click();
     window.URL.revokeObjectURL(url);
   };
@@ -62,7 +65,7 @@ const DisplayActionData = ({
     document.body.appendChild(a);
     a.style = "display: none";
     a.href = url;
-    a.download = account_name + ".wasm";
+    a.download = contractAccount + ".wasm";
     a.click();
     window.URL.revokeObjectURL(url);
   };
@@ -195,10 +198,10 @@ const DisplayActionData = ({
     }
   }
 
-  if (action.name === "setabi") {
+  if (contractAccount && action.name === "setabi") {
     return (
       <>
-        <div>The ABI for {action.account} was updated. </div>
+        <div>The ABI for {contractAccount} was updated. </div>
         <div>SHA256: {sha256(`"${action.data.abi}"`)}</div>
         <br />
         <a
@@ -214,10 +217,10 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.name === "setcode") {
+  if (contractAccount && action.name === "setcode") {
     return (
       <>
-        <div>The Code for {action.account} was updated. </div>
+        <div>The Code for {contractAccount} was updated. </div>
         <div>
           SHA256: {action.data ? sha256(hexToString(action.data.code)) : null}
         </div>

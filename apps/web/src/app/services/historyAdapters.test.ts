@@ -3,6 +3,7 @@ import type { HyperionAction } from "../types/blockchain";
 import {
   buildV2ActionsQuery,
   decrementDecimalString,
+  getContractUpdateAccount,
   getV2ActionSearchText,
   getV2ActionsPageRequest,
   HYPERION_RESULT_WINDOW,
@@ -100,6 +101,27 @@ describe("normalizeV2Transaction", () => {
   });
 });
 
+describe("getContractUpdateAccount", () => {
+  test.each(["setcode", "setabi"])("reads the target of eosio::%s", (name) => {
+    const act = { account: "eosio", name, data: { account: "puzzlstaking" } };
+    expect(getContractUpdateAccount(act)).toBe("puzzlstaking");
+    expect(getContractUpdateAccount({ ...act, data: {} })).toBeUndefined();
+    expect(
+      getContractUpdateAccount({ ...act, account: "other" }),
+    ).toBeUndefined();
+  });
+
+  test("ignores other actions in combined presets", () => {
+    expect(
+      getContractUpdateAccount({
+        account: "eosio",
+        name: "updateauth",
+        data: { account: "alice" },
+      }),
+    ).toBeUndefined();
+  });
+});
+
 describe("buildV2ActionsQuery", () => {
   test("encodes v2 action query params", () => {
     const query = buildV2ActionsQuery("alice", {
@@ -119,6 +141,16 @@ describe("buildV2ActionsQuery", () => {
     expect(params.get("after")).toBe("2026-04-01T00:00:00.000Z");
     expect(params.get("transfer.to")).toBe("alice");
     expect(params.get("filter")).toBe("eosio:setcode,eosio:setabi");
+    expect(params.get("act.authorization.actor")).toBe("alice");
+  });
+
+  test("keeps other presets independent of the authorizing account", () => {
+    const query = buildV2ActionsQuery("eosio", {
+      filter: "eosio:setcode,eosio:setabi,eosio:buyram",
+    });
+    expect(new URLSearchParams(query).has("act.authorization.actor")).toBe(
+      false,
+    );
   });
 });
 
