@@ -171,109 +171,58 @@ const Account = () => {
 export default Account;
 
 function StakeSummary({ account, breakdown }) {
-  return (
-    <div className="performance_box">
-      <ul className="performance">
-        <li>
-          {account ? (
-            tokenFormat(
-              breakdown.cpuStakedSelf +
-                breakdown.cpuStakedToOthers +
-                breakdown.netStakedSelf +
-                breakdown.netStakedToOthers,
-              3,
-            )
-          ) : (
-            <Skeleton />
-          )}{" "}
-          {config.token_symbol}
-          <span>
-            Total staked
-            <small>
-              CPU{" "}
-              {tokenFormat(
-                breakdown.cpuStakedSelf + breakdown.cpuStakedToOthers,
-                0,
-              )}{" "}
-              / NET{" "}
-              {tokenFormat(
-                breakdown.netStakedSelf + breakdown.netStakedToOthers,
-                0,
-              )}
-            </small>
-          </span>
-        </li>
-        <li>
-          {account ? (
-            `${tokenFormat(breakdown.stakedByOthers, 3)} ${config.token_symbol}`
-          ) : (
-            <Skeleton />
-          )}
-          <span>Staked by others</span>
-        </li>
-        <li>
-          {account ? (
-            `${tokenFormat(breakdown.unstaking, 3)} ${config.token_symbol}`
-          ) : (
-            <Skeleton />
-          )}
-          <span>Refunding</span>
-        </li>
-      </ul>
-    </div>
-  );
-}
+  const cpu = breakdown.cpuStakedSelf + breakdown.cpuStakedToOthers;
+  const net = breakdown.netStakedSelf + breakdown.netStakedToOthers;
 
-function BalanceSummary({ account, breakdown, tokenPrice, compact }) {
   return (
-    <div className="balance_box">
-      <ul>
-        <li>
-          <div>
-            <span className="name">
-              {account ? (
-                `${tokenFormat(breakdown.totalBalance, 3)} ${
-                  config.token_symbol
-                }`
-              ) : (
-                <Skeleton />
-              )}
-              <span className="sub_value">
-                {account ? (
-                  formatUsdBalance(breakdown.totalBalance, tokenPrice)
-                ) : (
-                  <Skeleton />
-                )}
-              </span>
-            </span>
-          </div>
-          <div className="sub_text">
-            {compact ? "Total balance" : `Total ${config.token_symbol} Balance`}
-          </div>
-        </li>
-        <li>
-          <div className="name">
+    <dl className="account-stakes">
+      {[
+        {
+          label: "Total staked",
+          amount: cpu + net,
+          detail: `CPU ${tokenFormat(cpu, 0)} / NET ${tokenFormat(net, 0)}`,
+        },
+        { label: "Staked by others", amount: breakdown.stakedByOthers },
+        { label: "Refunding", amount: breakdown.unstaking },
+      ].map(({ label, amount, detail }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
             {account ? (
-              `${tokenFormat(breakdown.liquidBalance, 3)} ${
-                config.token_symbol
-              }`
+              tokenFormat(amount, 3) + " " + config.token_symbol
             ) : (
               <Skeleton />
             )}
-            <span className="sub_value">
-              {account ? (
-                formatUsdBalance(breakdown.liquidBalance, tokenPrice)
-              ) : (
-                <Skeleton />
-              )}
-            </span>
-          </div>
-          <div className="sub_text">
-            {compact ? "Available" : `Available ${config.token_symbol} Balance`}
-          </div>
-        </li>
-      </ul>
-    </div>
+          </dd>
+          {detail && account && <dd className="account-secondary">{detail}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function BalanceSummary({ account, breakdown, tokenPrice }) {
+  return (
+    <dl className="account-balances">
+      {[
+        ["Total balance", breakdown.totalBalance],
+        ["Available", breakdown.liquidBalance],
+      ].map(([label, amount]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            {account ? (
+              tokenFormat(amount, 3) + " " + config.token_symbol
+            ) : (
+              <Skeleton />
+            )}
+          </dd>
+          <dd className="account-secondary">
+            {account ? formatUsdBalance(amount, tokenPrice) : <Skeleton />}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -411,10 +360,7 @@ function AccountOverview({
             {creator?.creator && creator.creator !== "__self__" ? (
               <>
                 by&nbsp;
-                <Link
-                  to={`/account/${creator.creator}`}
-                  style={{ color: compact ? "#b8adff" : "#7D70F6" }}
-                >
+                <Link to={`/account/${creator.creator}`}>
                   {creator.creator}
                 </Link>
               </>
@@ -422,36 +368,32 @@ function AccountOverview({
           </p>
         ) : null}
 
-        <div className="util_box">
-          <div className="util_block">
-            <BalanceSummary
-              account={account}
-              breakdown={breakdown}
-              tokenPrice={tokenPrice}
-              compact={compact}
-            />
-            {compact && (
-              <button
-                type="button"
-                className="account-resources"
-                aria-expanded={resourcesOpen}
-                onClick={() => setResourcesOpen((open) => !open)}
-              >
-                Staking and resources{" "}
-                <ChevronDown size={16} aria-hidden="true" />
-              </button>
-            )}
-            {(!compact || resourcesOpen) && (
-              <>
-                <StakeSummary account={account} breakdown={breakdown} />
-                {account ? (
-                  <ResourceUtilization account={account} />
-                ) : (
-                  <Skeleton containerClassName="util_chart" height={150} />
-                )}
-              </>
-            )}
-          </div>
+        <div className="account-totals">
+          <BalanceSummary
+            account={account}
+            breakdown={breakdown}
+            tokenPrice={tokenPrice}
+          />
+          {compact && (
+            <button
+              type="button"
+              className="account-resources"
+              aria-expanded={resourcesOpen}
+              onClick={() => setResourcesOpen((open) => !open)}
+            >
+              Staking and resources <ChevronDown size={16} aria-hidden="true" />
+            </button>
+          )}
+          {(!compact || resourcesOpen) && (
+            <>
+              <StakeSummary account={account} breakdown={breakdown} />
+              {account ? (
+                <ResourceUtilization account={account} />
+              ) : (
+                <Skeleton containerClassName="util_chart" height={150} />
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

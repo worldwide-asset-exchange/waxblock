@@ -2,8 +2,79 @@
   margin-bottom: 18px;
   overflow-wrap: anywhere;
 
-  .acc_sec {
+  .cont_sec.acc_sec {
     width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    > h2 {
+      font-size: 24px;
+      line-height: 1.2;
+      padding-bottom: 4px;
+    }
+
+    > p {
+      color: #b1b1d1;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    > p a {
+      color: #b8adff;
+    }
+  }
+
+  .account-totals {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 36%);
+    gap: 18px 32px;
+    margin-top: 20px;
+    align-items: center;
+  }
+
+  .util_chart {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    min-width: 0;
+    background: #1b1b41;
+    border: 1px solid #26264e;
+    border-radius: 10px;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  dt,
+  .account-secondary {
+    color: #b1b1d1;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  dt {
+    margin-bottom: 4px;
+  }
+
+  dd {
+    margin: 0;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .account-stakes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid #30305c;
+    padding-top: 14px;
+
+    dd:first-of-type {
+      font-size: 15px;
+    }
   }
 }
 
@@ -65,8 +136,9 @@
       margin: 3px 0;
     }
 
-    .filter_row[hidden] {
-      display: none;
+    .wb-date-range-actions button {
+      font-size: 14px;
+      background: #5847c7;
     }
 
     .filter_box {
@@ -96,18 +168,6 @@
 
     > :first-child {
       margin-right: auto;
-    }
-  }
-
-  .activity-help {
-    font-size: 14px;
-    color: #dcdcf1;
-    line-height: 1.6;
-
-    summary {
-      color: #c0b8ff;
-      padding: 8px 0;
-      cursor: pointer;
     }
   }
 
@@ -205,8 +265,8 @@
     }
   }
 
-  .activity-list li {
-    padding: 16px 0 6px;
+  .activity-list > li {
+    padding: 4px 0;
     border-bottom: 1px solid #333359;
     font-size: 14px;
   }
@@ -240,23 +300,49 @@
   }
 
   .activity-meta {
-    justify-content: flex-start;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    line-height: 20px;
     color: #adadcd;
     font-size: 13px;
-    .activity-id a {
-      font-size: 14px;
+
+    .activity-id {
+      gap: 0;
+      a {
+        font-size: 14px;
+        line-height: 24px;
+      }
+      button {
+        min-height: 36px;
+        min-width: 36px;
+        line-height: 1;
+      }
+      svg {
+        display: block;
+      }
     }
   }
 
-  .activity-date {
-    margin-left: auto;
-    text-align: right;
+  .activity-labels {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+    line-height: 24px;
   }
 
-  @media (max-width: 560px) {
-    .activity-action {
-      order: 1;
-      width: 100%;
+  .activity-date {
+    flex: none;
+    text-align: right;
+    line-height: 24px;
+
+    button {
+      padding: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
     }
   }
 
@@ -298,7 +384,6 @@
     grid-template-columns: 1.2fr 1fr;
     column-gap: 12px;
 
-    .activity-help,
     .filter_box:has(.cat_btns) {
       grid-column: 1 / -1;
     }
@@ -306,70 +391,39 @@
 }
 
 @media (max-width: 1027px) {
+  html:has(#activity-filters:modal) {
+    overflow: hidden;
+  }
+
   .body_cont .account-overview.acc_sec_wide {
     margin-bottom: 8px;
 
-    .cont_sec.acc_sec {
-      padding: 0;
-      border: 0;
-      background: transparent;
-
-      > h2 {
-        font-size: 24px;
-        line-height: 1.2;
-        padding-bottom: 4px;
-      }
-      > p {
-        color: #b1b1d1;
-        font-size: 13px;
-        font-weight: 400;
-      }
-    }
-
-    .acc_sec .util_box .util_block {
-      padding-top: 20px;
+    .account-totals {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: none;
       gap: 8px;
-
-      > .util_chart {
-        width: 100%;
-      }
-
-      > * {
-        grid-area: auto;
-      }
     }
-
-    .acc_sec .balance_box ul {
-      flex-direction: row;
-      gap: 8px;
-
-      li,
-      li:first-child {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        padding: 0;
-        background: none;
-        border: 0;
+    .util_chart {
+      grid-area: auto;
+    }
+    .account-balances dd:first-of-type {
+      font-size: 16px;
+    }
+    .account-stakes {
+      grid-template-columns: 1fr;
+      padding: 8px 0;
+      > div {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
       }
-
-      li .name {
-        font-size: 16px;
-        font-weight: 600;
+      dt {
+        margin: 0;
       }
-      li .sub_value {
-        font-size: 13px;
-        color: #b1b1d1;
-        font-weight: 400;
+      dd {
+        text-align: right;
       }
-      li .sub_text {
-        order: -1;
-        font-size: 13px;
-        color: #b1b1d1;
-        font-weight: 400;
-        padding-bottom: 6px;
+      .account-secondary {
+        grid-column: 1 / -1;
       }
     }
 
@@ -412,7 +466,7 @@
       font-size: 20px;
     }
 
-    .activity-results button,
+    .activity-pages button,
     .activity-controls button,
     .activity-export button {
       min-height: 42px;
@@ -426,8 +480,56 @@
       padding: 0;
       margin-bottom: 0;
 
-      .filter_row:not([hidden]) {
-        padding: 0 0 12px;
+      dialog {
+        margin: auto;
+        width: min(480px, calc(100% - 24px));
+        max-width: none;
+        max-height: 90dvh;
+        padding: 0 16px 16px;
+        border: 1px solid #38386a;
+        border-radius: 14px;
+        color: white;
+        background: #10102f;
+        overscroll-behavior: contain;
+
+        &::backdrop {
+          background: rgb(4 4 22 / 75%);
+        }
+
+        .activity-controls {
+          position: sticky;
+          top: 0;
+          z-index: 2;
+          padding: 6px 0;
+          background: #10102f;
+          border-bottom: 1px solid #333359;
+          font-size: 16px;
+
+          button:last-child {
+            color: white;
+            background: #5847c7;
+            padding: 0 14px;
+            min-height: 36px;
+          }
+        }
+
+        .wb-date-range-popup,
+        .token_filter .search_box.active {
+          position: static;
+          margin-top: 8px;
+        }
+
+        .token_filter .search_box .autocomplete-items {
+          position: static;
+          max-height: 30dvh;
+          overflow-y: auto;
+        }
+
+        @media (max-width: 360px) {
+          .wb-date-range-times {
+            display: grid;
+          }
+        }
       }
       .filter_box .token_filter {
         width: 100%;

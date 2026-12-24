@@ -124,10 +124,10 @@ test("compact account keeps all tabs, filters and query parameters available", a
   await click(".account-resources");
   expect(container.textContent).toContain("Total staked");
   expect(find('[aria-label="RAM usage"]').getAttribute("value")).toBe("99.6");
-  expect(find("#activity-filters").hidden).toBe(true);
+  const dialog = find("#activity-filters") as HTMLDialogElement;
+  expect(dialog.open).toBe(false);
   const toggle = ".activity-controls [aria-controls]";
   expect(find(toggle).textContent).toContain("Filters (1)");
-  expect(find('[aria-label="Reset filters"]')).toBeNull();
   expect(container.querySelectorAll(".activity-pages")).toHaveLength(1);
   expect(find(".activity-list + .activity-pages")).not.toBeNull();
   await click('[aria-label="Next page"]');
@@ -138,7 +138,7 @@ test("compact account keeps all tabs, filters and query parameters available", a
     expect.objectContaining({ skip: 100, limit: 100 }),
   );
   await click(toggle);
-  expect(find("#activity-filters").hidden).toBe(false);
+  expect(dialog.open).toBe(true);
   expect(container.querySelectorAll(".cat_btns input")).toHaveLength(7);
   await click('.cat_btns input[value="Receive Token"]');
   expect(router.state.location.search).toBe("?nodeUrl=local");
@@ -147,7 +147,8 @@ test("compact account keeps all tabs, filters and query parameters available", a
     expect.objectContaining({ "transfer.to": "eosio.token", skip: 0 }),
   );
   await click("#hide-small-balances");
-  await click(toggle);
+  await click("#activity-filters .activity-controls button:last-child");
+  expect(dialog.open).toBe(false);
   expect(find(toggle).textContent).toContain("Filters (3)");
   await click(toggle);
   await click('[aria-label="Reset filters"]');
@@ -157,9 +158,7 @@ test("compact account keeps all tabs, filters and query parameters available", a
   );
 });
 
-test("shows both parties for contract activity, shows long data inline and copies the full ID", async () => {
-  const writeText = vi.fn().mockResolvedValue(undefined);
-  vi.stubGlobal("navigator", { clipboard: { writeText } });
+test("compact activity shows both parties and long data without a copy button", async () => {
   await render();
   expect(find(".activity-transfer strong").textContent).toBe("2.00000000 WAX");
   expect(
@@ -177,6 +176,13 @@ test("shows both parties for contract activity, shows long data inline and copie
     transfer.act.data.memo,
   );
   expect(find(".activity-list details")).toBeNull();
+  expect(find('[aria-label^="Copy transaction ID"]')).toBeNull();
+});
+
+test("desktop copies the full transaction ID", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  await render(false);
   await click('[aria-label^="Copy transaction ID"]');
   expect(writeText).toHaveBeenCalledWith(id);
 });
@@ -212,7 +218,11 @@ test("refresh accepts alternate timestamps and amounts and tolerates omitted fie
   const list = find(".activity-list");
   expect(list.textContent).toContain("Received 0.12 WAX from alice");
   expect(list.textContent).toContain("Sent 1 WAX to bob");
-  expect(list.textContent).toContain("12:34:56 UTC");
+  expect(find(".activity-date time").textContent).toBe("Jan 1 2020 12:34 UTC");
+  await click(".activity-date button");
+  expect(find(".activity-date time").textContent).toBe(
+    "Jan 01 2020, 12:34:56 UTC",
+  );
   expect(list.textContent).toContain("Time unavailable");
   expect(list.querySelector('a[href*="undefined"]')).toBeNull();
   expect(list.textContent).toContain("Data unavailable");
@@ -349,7 +359,7 @@ test("clipboard denial leaves a selectable full transaction ID", async () => {
   vi.stubGlobal("navigator", {
     clipboard: { writeText: vi.fn().mockRejectedValue(new Error("Denied")) },
   });
-  await render();
+  await render(false);
   await click('[aria-label^="Copy transaction ID"]');
   expect(find(".activity-id code").textContent).toBe(id);
   expect(find(".activity-id [role=status]").textContent).toContain(

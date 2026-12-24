@@ -71,30 +71,36 @@ const ActivityRow = ({
   datesInUtc,
   status,
 }: ActivityRowProps) => {
-  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(
-    null,
-  );
   const { act, trx_id: id } = action;
   const account = getContractUpdateAccount(act) ?? act?.account;
-  const date = formatTimestamp(
-    action.timestamp || action["@timestamp"],
-    "MMM dd yyyy, HH:mm:ss",
-    datesInUtc,
+  const value = action.timestamp || action["@timestamp"];
+  const date = formatTimestamp(value, "MMM dd yyyy, HH:mm:ss", datesInUtc);
+  const fullDate = date + (datesInUtc ? " UTC" : "");
+  const timestamp = !date ? (
+    "Time unavailable"
+  ) : compact ? (
+    <CompactTimestamp
+      value={value}
+      fullDate={fullDate}
+      datesInUtc={datesInUtc}
+    />
+  ) : (
+    <time>{fullDate}</time>
   );
   const isTransfer = act?.name === "transfer" && Boolean(act.data);
   const transfer = compact && isTransfer && parseTransfer(account, act.data);
-  const transaction = transactionLink({
-    id,
-    setCopyStatus,
-    copyStatus,
-    status,
-  });
-  const { actionType, timestamp } = activityMetadata({
-    account,
-    act,
-    date,
-    datesInUtc,
-  });
+  const transaction = id ? (
+    <span className="activity-id">
+      <Link to={`/transaction/${id}`} title={id}>
+        {getShortTrxId(id)}
+      </Link>
+      {!compact && <CopyTransactionId id={id} />}
+      {status}
+    </span>
+  ) : (
+    "ID unavailable"
+  );
+  const actionType = activityAction(account, act);
   const { rawData, data } = activityData({ act, isTransfer, accountName });
   if (!compact) {
     return (
@@ -110,8 +116,10 @@ const ActivityRow = ({
   return (
     <li>
       <div className="activity-meta">
-        {transaction}
-        <span className="activity-action">{actionType}</span>
+        <div className="activity-labels">
+          {transaction}
+          <span className="activity-action">{actionType}</span>
+        </div>
         <span className="activity-date">{timestamp}</span>
       </div>
       <div className="activity-data">
@@ -132,22 +140,12 @@ const ActivityRow = ({
 
 export default ActivityRow;
 
-function transactionLink({
-  id,
-  setCopyStatus,
-  copyStatus,
-  status,
-}: {
-  id: string;
-  copyStatus: "copied" | "failed" | null;
-  setCopyStatus: (status: "copied" | "failed") => void;
-  status: ReactNode;
-}) {
-  const transaction = id ? (
-    <span className="activity-id">
-      <Link to={`/transaction/${id}`} title={id}>
-        {getShortTrxId(id)}
-      </Link>
+function CopyTransactionId({ id }: { id: string }) {
+  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(
+    null,
+  );
+  return (
+    <>
       <button
         type="button"
         aria-label={`Copy transaction ID ${getShortTrxId(id)}`}
@@ -163,7 +161,6 @@ function transactionLink({
       >
         <Icon name={copyStatus === "copied" ? "check" : "clipboard"} />
       </button>
-      {status}
       <span role="status">
         {copyStatus === "copied"
           ? "Copied"
@@ -172,11 +169,8 @@ function transactionLink({
             : ""}
       </span>
       {copyStatus === "failed" && <code>{id}</code>}
-    </span>
-  ) : (
-    "ID unavailable"
+    </>
   );
-  return transaction;
 }
 
 function activityData({
@@ -208,18 +202,40 @@ function activityData({
   return { rawData, data };
 }
 
-function activityMetadata({
-  account,
-  act,
-  date,
+function CompactTimestamp({
+  value,
+  fullDate,
   datesInUtc,
 }: {
-  account: string;
-  act: HyperionAction["act"];
-  date: string;
+  value: string;
+  fullDate: string;
   datesInUtc: boolean;
 }) {
-  const actionType = (
+  const [expanded, setExpanded] = useState(false);
+  const sameYear =
+    formatTimestamp(value, "yyyy", datesInUtc) ===
+    formatTimestamp(new Date(), "yyyy", datesInUtc);
+  const shortDate = formatTimestamp(
+    value,
+    sameYear ? "MMM d HH:mm" : "MMM d yyyy HH:mm",
+    datesInUtc,
+  );
+  return (
+    <button
+      type="button"
+      title={fullDate}
+      aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}
+    >
+      <time>
+        {expanded ? fullDate : shortDate + (datesInUtc ? " UTC" : "")}
+      </time>
+    </button>
+  );
+}
+
+function activityAction(account: string, act: HyperionAction["act"]) {
+  return (
     <>
       {account && (
         <Link to={`/account/${account}`}>
@@ -229,13 +245,4 @@ function activityMetadata({
       <span className="type">{act?.name || "Unknown action"}</span>
     </>
   );
-  const timestamp = date ? (
-    <time>
-      {date}
-      {datesInUtc && " UTC"}
-    </time>
-  ) : (
-    "Time unavailable"
-  );
-  return { actionType, timestamp };
 }

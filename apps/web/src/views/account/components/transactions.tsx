@@ -44,7 +44,7 @@ const getPageFromSearchParams = (searchParams: URLSearchParams) => {
 };
 
 const Transactions = ({ balances, compact }) => {
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterDialog = React.useRef<HTMLDialogElement>(null);
   const historyStartRef = React.useRef<HTMLDivElement>(null);
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -218,6 +218,52 @@ const Transactions = ({ balances, compact }) => {
     />
   ));
 
+  const resetButton = (
+    <button type="button" aria-label="Reset filters" onClick={resetFilters}>
+      <Icon name="x" /> Reset
+    </button>
+  );
+  const filterFields = (
+    <div className="filter_row">
+      <ActionFilters filters={filters} changeFilters={changeFilters} />
+      <ContractFilter
+        contractInput={contractInput}
+        setContractInput={setContractInput}
+        actionInput={actionInput}
+        setActionInput={setActionInput}
+        changeFilters={changeFilters}
+      />
+      <div className="filter_box">
+        <h4>Date Filter</h4>
+        <div className="date_filter">
+          <DateRangeFilter
+            key={[filters.date.start, filters.date.end].join("/")}
+            value={filters.date}
+            onChange={(date) =>
+              changeFilters((filters) => ({
+                ...filters,
+                date,
+              }))
+            }
+          />
+        </div>
+      </div>
+      <TokenFilter
+        tokenFilterOpen={tokenFilterOpen}
+        setTokenFilterOpen={setTokenFilterOpen}
+        filters={filters}
+        changeFilters={changeFilters}
+        balances={balances}
+      />
+      <DisplayFilters
+        settings={settings}
+        setSettings={setSettings}
+        filters={filters}
+        changeFilters={changeFilters}
+      />
+    </div>
+  );
+
   return (
     <>
       <div className="filter_sec">
@@ -225,24 +271,16 @@ const Transactions = ({ balances, compact }) => {
           {compact ? (
             <button
               type="button"
-              aria-expanded={filtersOpen}
+              aria-haspopup="dialog"
               aria-controls="activity-filters"
-              onClick={() => setFiltersOpen((open) => !open)}
+              onClick={() => filterDialog.current?.showModal()}
             >
               <Icon name="filter" /> Filters ({filterCount})
             </button>
           ) : (
             <strong>Filters ({filterCount})</strong>
           )}
-          {(!compact || filtersOpen) && (
-            <button
-              type="button"
-              aria-label="Reset filters"
-              onClick={resetFilters}
-            >
-              <Icon name="x" /> Reset
-            </button>
-          )}
+          {!compact && resetButton}
           <button
             type="button"
             aria-label="Refresh actions"
@@ -253,56 +291,27 @@ const Transactions = ({ balances, compact }) => {
             <Icon name="refresh" /> Refresh
           </button>
         </div>
-        <div
-          className="filter_row"
-          id="activity-filters"
-          hidden={compact && !filtersOpen}
-        >
-          <details className="activity-help">
-            <summary>How filters work</summary>
-            Category, contract or action, date range and token filters search
-            the entire history. Search, Hide Spam and Hide Small Balances apply
-            to this page only. Hide Small Balances excludes incoming transfers
-            below {settings.smallTransfersThreshold}. Hide Spam is on by default
-            and counts as one filter.
-          </details>
-          <ActionFilters filters={filters} changeFilters={changeFilters} />
-          <ContractFilter
-            contractInput={contractInput}
-            setContractInput={setContractInput}
-            actionInput={actionInput}
-            setActionInput={setActionInput}
-            changeFilters={changeFilters}
-          />
-          <div className="filter_box">
-            <h4>Date Filter</h4>
-            <div className="date_filter">
-              <DateRangeFilter
-                key={[filters.date.start, filters.date.end].join("/")}
-                value={filters.date}
-                onChange={(date) =>
-                  changeFilters((filters) => ({
-                    ...filters,
-                    date,
-                  }))
-                }
-              />
+        {compact ? (
+          <dialog
+            ref={filterDialog}
+            id="activity-filters"
+            aria-label="Transaction filters"
+          >
+            <div className="activity-controls">
+              <strong>Filters ({filterCount})</strong>
+              {resetButton}
+              <button
+                type="button"
+                onClick={() => filterDialog.current?.close()}
+              >
+                Done
+              </button>
             </div>
-          </div>
-          <TokenFilter
-            tokenFilterOpen={tokenFilterOpen}
-            setTokenFilterOpen={setTokenFilterOpen}
-            filters={filters}
-            changeFilters={changeFilters}
-            balances={balances}
-          />
-          <DisplayFilters
-            settings={settings}
-            setSettings={setSettings}
-            filters={filters}
-            changeFilters={changeFilters}
-          />
-        </div>
+            {filterFields}
+          </dialog>
+        ) : (
+          <div id="activity-filters">{filterFields}</div>
+        )}
       </div>
 
       <HistoryResults
