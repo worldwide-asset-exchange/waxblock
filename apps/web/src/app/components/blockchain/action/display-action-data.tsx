@@ -10,6 +10,20 @@ import JsonViewer from "../../ui/JsonViewer";
 
 type ActionData = Record<string, unknown>;
 
+function hasScalarFields<K extends string>(
+  data: unknown,
+  ...keys: K[]
+): data is ActionData & Record<K, string | number> {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    keys.every((key) => {
+      const value: unknown = Reflect.get(data, key);
+      return typeof value === "string" || typeof value === "number";
+    })
+  );
+}
+
 const sha256 = (input: string | number[]) =>
   Checksum256.hash(Bytes.from(input, "utf8")).toString();
 
@@ -29,14 +43,6 @@ const DisplayActionData = ({
   const [toggleLargeData, setToggleLargeData] = useState<
     Record<string, boolean>
   >({});
-  const replacer = (_key: string, value: unknown) => {
-    if (typeof value === "string") {
-      return value.toString();
-    } else {
-      return value;
-    }
-  };
-
   const contractAccount = getContractUpdateAccount(action);
 
   const downloadAbi = async (action: DisplayAction) => {
@@ -55,7 +61,7 @@ const DisplayActionData = ({
     window.URL.revokeObjectURL(url);
   };
 
-  const downloadWasm = async (action) => {
+  const downloadWasm = async (action: DisplayAction) => {
     const wasm = `${action.data.code}`;
 
     const blob = new Blob([wasm], { type: "octet/stream" });
@@ -71,7 +77,11 @@ const DisplayActionData = ({
     window.URL.revokeObjectURL(url);
   };
 
-  if (action.account === "eosio" && action.name === "buyram") {
+  if (
+    action.account === "eosio" &&
+    action.name === "buyram" &&
+    hasScalarFields(action.data, "payer", "receiver", "quant")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.payer}`}>{action.data.payer}</Link>{" "}
@@ -82,11 +92,15 @@ const DisplayActionData = ({
       </>
     );
   }
-  if (action.account === "eosio" && action.name === "buyrambytes") {
+  if (
+    action.account === "eosio" &&
+    action.name === "buyrambytes" &&
+    hasScalarFields(action.data, "payer", "receiver", "bytes")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.payer}`}>{action.data.payer}</Link>{" "}
-        bought {action.data.quant} bytes of RAM for{" "}
+        bought {action.data.bytes} bytes of RAM for{" "}
         <Link to={`/account/${action.data.receiver}`}>
           {action.data.receiver}
         </Link>
@@ -94,7 +108,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "claimrewards") {
+  if (
+    action.account === "eosio" &&
+    action.name === "claimrewards" &&
+    hasScalarFields(action.data, "owner")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.owner}`}>{action.data.owner}</Link>{" "}
@@ -103,7 +121,17 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "delegatebw") {
+  if (
+    action.account === "eosio" &&
+    action.name === "delegatebw" &&
+    hasScalarFields(
+      action.data,
+      "from",
+      "receiver",
+      "stake_cpu_quantity",
+      "stake_net_quantity",
+    )
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>{" "}
@@ -118,7 +146,17 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "undelegatebw") {
+  if (
+    action.account === "eosio" &&
+    action.name === "undelegatebw" &&
+    hasScalarFields(
+      action.data,
+      "from",
+      "receiver",
+      "unstake_cpu_quantity",
+      "unstake_net_quantity",
+    )
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>{" "}
@@ -133,7 +171,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "sellram") {
+  if (
+    action.account === "eosio" &&
+    action.name === "sellram" &&
+    hasScalarFields(action.data, "account", "bytes")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.account}`}>
@@ -144,7 +186,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "voteproducer") {
+  if (
+    action.account === "eosio" &&
+    action.name === "voteproducer" &&
+    hasScalarFields(action.data, "voter", "proxy")
+  ) {
     if (action.data.proxy !== "") {
       return (
         <>
@@ -153,7 +199,10 @@ const DisplayActionData = ({
           <Link to={`/account/${action.data.proxy}`}>{action.data.proxy}</Link>
         </>
       );
-    } else {
+    } else if (
+      Array.isArray(action.data.producers) &&
+      action.data.producers.every((p) => typeof p === "string")
+    ) {
       return (
         <>
           <Link to={`/account/${action.data.voter}`}>{action.data.voter}</Link>{" "}
@@ -171,7 +220,11 @@ const DisplayActionData = ({
     }
   }
 
-  if (action.account === "eosio.token" && action.name === "transfer") {
+  if (
+    action.account === "eosio.token" &&
+    action.name === "transfer" &&
+    hasScalarFields(action.data, "from", "to", "quantity")
+  ) {
     if (account_name) {
       if (action.data.from === account_name) {
         return (
@@ -179,7 +232,7 @@ const DisplayActionData = ({
             <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>{" "}
             sent {action.data.quantity} to{" "}
             <Link to={`/account/${action.data.to}`}>{action.data.to}</Link>
-            {action.data.memo ? (
+            {typeof action.data.memo === "string" && action.data.memo ? (
               <span style={{ display: "block" }}>Memo: {action.data.memo}</span>
             ) : null}
           </>
@@ -191,7 +244,7 @@ const DisplayActionData = ({
           <Link to={`/account/${action.data.to}`}>{action.data.to}</Link>{" "}
           received {action.data.quantity} from{" "}
           <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>
-          {action.data.memo ? (
+          {typeof action.data.memo === "string" && action.data.memo ? (
             <span style={{ display: "block" }}>Memo: {action.data.memo}</span>
           ) : null}
         </>
@@ -239,7 +292,15 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "delphioracle" && action.name === "write") {
+  if (
+    action.account === "delphioracle" &&
+    action.name === "write" &&
+    hasScalarFields(action.data, "owner") &&
+    Array.isArray(action.data.quotes) &&
+    action.data.quotes.every(
+      (q) => hasScalarFields(q, "pair", "value") && typeof q.pair === "string",
+    )
+  ) {
     return (
       <>
         Oracle: {action.data.owner} <br />
@@ -256,7 +317,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "updateauth") {
+  if (
+    action.account === "eosio" &&
+    action.name === "updateauth" &&
+    hasScalarFields(action.data, "account", "permission", "parent")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.account}`}>
@@ -276,7 +341,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio" && action.name === "newaccount") {
+  if (
+    action.account === "eosio" &&
+    action.name === "newaccount" &&
+    hasScalarFields(action.data, "creator", "name")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.creator}`}>
@@ -299,7 +368,12 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio.msig" && action.name === "approve") {
+  if (
+    action.account === "eosio.msig" &&
+    action.name === "approve" &&
+    hasScalarFields(action.data, "proposer", "proposal_name") &&
+    hasScalarFields(action.data.level, "actor")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.level.actor}`}>
@@ -317,7 +391,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio.msig" && action.name === "exec") {
+  if (
+    action.account === "eosio.msig" &&
+    action.name === "exec" &&
+    hasScalarFields(action.data, "executer", "proposer", "proposal_name")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.executer}`}>
@@ -335,7 +413,16 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio.msig" && action.name === "propose") {
+  if (
+    action.account === "eosio.msig" &&
+    action.name === "propose" &&
+    hasScalarFields(action.data, "proposer", "proposal_name") &&
+    action.data.trx &&
+    typeof action.data.trx === "object" &&
+    "actions" in action.data.trx &&
+    Array.isArray(action.data.trx.actions) &&
+    Array.isArray(action.data.requested)
+  ) {
     const dataKey = `${action.data.proposer}-${action.data.proposal_name}`;
     return (
       <>
@@ -390,7 +477,11 @@ const DisplayActionData = ({
     );
   }
 
-  if (action.account === "eosio.msig" && action.name === "cancel") {
+  if (
+    action.account === "eosio.msig" &&
+    action.name === "cancel" &&
+    hasScalarFields(action.data, "canceler", "proposer", "proposal_name")
+  ) {
     return (
       <>
         <Link to={`/account/${action.data.canceler}`}>
@@ -408,185 +499,64 @@ const DisplayActionData = ({
     );
   }
 
-  const renderData = (data: ActionData | undefined, level: number = 0) => {
-    //console.log(data);
+  const renderItem = (key: string, item: unknown, level: number) => {
+    if (item == null) return null;
+    if (typeof item !== "object") return <span>{String(item)}</span>;
+    if (
+      ["immutable_template_data", "immutable_data", "mutable_data"].includes(
+        key,
+      )
+    ) {
+      const name =
+        "first" in item ? item.first : "key" in item ? item.key : undefined;
+      const pair =
+        "second" in item
+          ? item.second
+          : "value" in item
+            ? item.value
+            : undefined;
+      if (typeof name === "string" && Array.isArray(pair) && pair.length > 1)
+        return (
+          <span>
+            {name}: {String(pair[1])}
+          </span>
+        );
+    }
+    return renderData(item, level + 1);
+  };
+  const renderData = (data: object | undefined, level: number = 0) => {
     if (!data) return;
     return (
       <>
-        {data &&
-          Object.keys(data).map((dataKey) => (
-            <div
-              key={dataKey}
-              style={{
-                paddingLeft: `${level > 0 ? 20 : 0}px`,
-                maxWidth: "991px",
-                textOverflow: "ellipsis",
-              }}
-              data-level={level}
-            >
-              <span className="fw-bold">{dataKey}: </span>
-
-              {typeof data[dataKey] === "boolean" ? (
-                <span
-                  style={{
-                    maxWidth: "767px",
-                    textOverflow: "ellipsis",
-                    overflow: "hidden",
-                    whiteSpace: "nowrap",
-                    display: "block",
-                  }}
-                >
-                  {data[dataKey].toString()}
-                </span>
-              ) : null}
-
-              {typeof data[dataKey] === "object" &&
-              Array.isArray(data[dataKey]) ? (
-                <>
-                  {data[dataKey].length > 15 &&
-                  typeof toggleLargeData[dataKey] === "undefined"
-                    ? setToggleLargeData({
-                        ...toggleLargeData,
-                        [dataKey]: false,
-                      })
-                    : null}
-                  {typeof toggleLargeData[dataKey] === "boolean" ? (
-                    <span style={{ paddingLeft: 0 }}>
-                      <span
-                        style={{ cursor: "pointer", color: "#7D70F6" }}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setToggleLargeData({
-                            ...toggleLargeData,
-                            [dataKey]: toggleLargeData[dataKey] ? false : true,
-                          });
-                        }}
-                      >
-                        (
-                        {toggleLargeData[dataKey]
-                          ? "Collapse to hide large data"
-                          : "Expand to show large data"}
-                        )
-                      </span>
-                    </span>
-                  ) : null}
-                  <div
-                    style={{
-                      paddingLeft: "20px",
-                      paddingBottom: "10px",
-                      display:
-                        (typeof toggleLargeData[dataKey] === "boolean" &&
-                          !toggleLargeData[dataKey]) ||
-                        data[dataKey].length === 0
-                          ? "none"
-                          : "block",
-                    }}
-                  >
-                    {Array.from(data[dataKey].entries()).map(
-                      ([valueIndex, dataValue]) => (
-                        <div key={valueIndex} style={{ paddingBottom: "10px" }}>
-                          {typeof dataValue === "object" ? (
-                            <>
-                              {dataKey === "immutable_template_data" ||
-                              dataKey === "immutable_data" ||
-                              dataKey === "mutable_data" ? (
-                                <>
-                                  {dataValue["first"] ? (
-                                    <span>
-                                      {dataValue["first"]}:{" "}
-                                      {dataValue["second"][1]}
-                                    </span>
-                                  ) : (
-                                    <span>
-                                      {dataValue["key"]}:{" "}
-                                      {dataValue["value"][1]}
-                                    </span>
-                                  )}
-                                </>
-                              ) : (
-                                // <span>{JSON.stringify(dataValue, replacer)}</span>
-                                // <>
-                                //   {Object.keys(dataValue).map(
-                                //     (dataValueKey, dataValueIndex) => (
-                                //       <>
-                                //         <div>
-                                //           <span>
-                                //             {dataValueKey}:{" "}
-                                //             {dataValue[dataValueKey]}{" "}
-                                //           </span>
-                                //         </div>
-                                //       </>
-                                //     )
-                                //   )}
-                                // </>
-                                <>{renderData(dataValue, ++level)}</>
-                              )}
-                            </>
-                          ) : (
-                            <span>{dataValue}</span>
-                          )}
-                        </div>
-                      ),
-                    )}
-                  </div>
-                </>
-              ) : null}
-
-              {typeof data[dataKey] === "object" &&
-              !Array.isArray(data[dataKey]) ? (
-                // <span>{JSON.stringify(data[dataKey], replacer)}</span>
-                <>{renderData(data[dataKey], ++level)}</>
-              ) : null}
-
-              {typeof data[dataKey] !== "object" ? (
-                <>
-                  {(() => {
-                    switch (dataKey) {
-                      case "from":
-                      case "to":
-                      case "owner":
-                      case "claimer":
-                      case "miner":
-                      case "authorized_minter":
-                      case "collection_name":
-                      case "new_asset_owner":
-                      case "contract":
-                      case "asset_owner":
-                        return (
-                          <span>
-                            <Link to={`/account/${data[dataKey]}`}>
-                              {data[dataKey]}
-                            </Link>
-                          </span>
-                        );
-                      default:
-                        return <span>{data[dataKey]}</span>;
-                    }
-                  })()}
-                </>
-              ) : null}
-            </div>
-          ))}
-      </>
-    );
-  };
-
-  return <>{renderData(action.data)}</>;
-
-  return (
-    <>
-      {action.data &&
-        Object.keys(action.data).map((dataKey) => (
-          <div key={dataKey}>
+        {Object.entries(data).map(([dataKey, value]: [string, unknown]) => (
+          <div
+            key={dataKey}
+            style={{
+              paddingLeft: `${level > 0 ? 20 : 0}px`,
+              maxWidth: "991px",
+              textOverflow: "ellipsis",
+            }}
+            data-level={level}
+          >
             <span className="fw-bold">{dataKey}: </span>
-            {typeof action.data[dataKey] === "object" &&
-            Array.isArray(action.data[dataKey]) ? (
+
+            {typeof value === "boolean" ? (
+              <span
+                style={{
+                  maxWidth: "767px",
+                  textOverflow: "ellipsis",
+                  overflow: "hidden",
+                  whiteSpace: "nowrap",
+                  display: "block",
+                }}
+              >
+                {value.toString()}
+              </span>
+            ) : null}
+
+            {typeof value === "object" && Array.isArray(value) ? (
               <>
-                {action.data[dataKey].length > 15 &&
-                typeof toggleLargeData[dataKey] === "undefined"
-                  ? setToggleLargeData({ ...toggleLargeData, [dataKey]: false })
-                  : null}
-                {typeof toggleLargeData[dataKey] === "boolean" ? (
+                {value.length > 15 ? (
                   <span style={{ paddingLeft: 0 }}>
                     <span
                       style={{ cursor: "pointer", color: "#7D70F6" }}
@@ -611,43 +581,16 @@ const DisplayActionData = ({
                     paddingLeft: "20px",
                     paddingBottom: "10px",
                     display:
-                      (typeof toggleLargeData[dataKey] === "boolean" &&
-                        !toggleLargeData[dataKey]) ||
-                      action.data[dataKey].length === 0
+                      (value.length > 15 && !toggleLargeData[dataKey]) ||
+                      value.length === 0
                         ? "none"
                         : "block",
                   }}
                 >
-                  {Array.from(action.data[dataKey].entries()).map(
+                  {Array.from(value.entries()).map(
                     ([valueIndex, dataValue]) => (
                       <div key={valueIndex} style={{ paddingBottom: "10px" }}>
-                        {typeof dataValue === "object" ? (
-                          <>
-                            {dataKey === "immutable_template_data" ||
-                            dataKey === "immutable_data" ||
-                            dataKey === "mutable_data" ? (
-                              <>
-                                <span>
-                                  {dataValue["key"]}: {dataValue["value"][1]}
-                                </span>
-                              </>
-                            ) : (
-                              // <span>{JSON.stringify(dataValue, replacer)}</span>
-                              <>
-                                {Object.keys(dataValue).map((dataValueKey) => (
-                                  <div key={dataValueKey}>
-                                    <span>
-                                      {dataValueKey}:{" "}
-                                      {dataValue[dataValueKey]}{" "}
-                                    </span>
-                                  </div>
-                                ))}
-                              </>
-                            )}
-                          </>
-                        ) : (
-                          <span>{dataValue}</span>
-                        )}
+                        {renderItem(dataKey, dataValue, level)}
                       </div>
                     ),
                   )}
@@ -655,12 +598,11 @@ const DisplayActionData = ({
               </>
             ) : null}
 
-            {typeof action.data[dataKey] === "object" &&
-            !Array.isArray(action.data[dataKey]) ? (
-              <span>{JSON.stringify(action.data[dataKey], replacer)}</span>
+            {typeof value === "object" && !Array.isArray(value) ? (
+              <>{renderData(value, level + 1)}</>
             ) : null}
 
-            {typeof action.data[dataKey] !== "object" ? (
+            {typeof value === "string" || typeof value === "number" ? (
               <>
                 {(() => {
                   switch (dataKey) {
@@ -676,21 +618,22 @@ const DisplayActionData = ({
                     case "asset_owner":
                       return (
                         <span>
-                          <Link to={`/account/${action.data[dataKey]}`}>
-                            {action.data[dataKey]}
-                          </Link>
+                          <Link to={`/account/${value}`}>{value}</Link>
                         </span>
                       );
                     default:
-                      return <span>{action.data[dataKey]}</span>;
+                      return <span>{value}</span>;
                   }
                 })()}
               </>
             ) : null}
           </div>
         ))}
-    </>
-  );
+      </>
+    );
+  };
+
+  return <>{renderData(action.data)}</>;
 };
 
 export default DisplayActionData;

@@ -1,3 +1,1 @@
-import Resources from "./resources";
-
-export default Resources;
+export { default } from "./ram";

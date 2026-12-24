@@ -61,19 +61,17 @@ const ContractActions = ({ accountAbi }) => {
       data[field.name] = typeof value !== "undefined" ? value : "";
     });
 
-    const walletTransaction = {};
-    walletTransaction.type = "contractAction";
-
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: accountAbi.account_name,
-      name: activeAction.name,
-      data: data,
-      actionStruct: actionStruct,
+    wallet.submitTransaction({
+      type: "contractAction",
+      actions: [
+        {
+          account: accountAbi.account_name,
+          name: activeAction.name,
+          data: data,
+          actionStruct: actionStruct,
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   return (

@@ -13,7 +13,7 @@ RUN npm ci --workspace=apps/web --include-workspace-root
 
 # Copy source code
 COPY apps/web ./apps/web
-COPY scripts/build-info.mjs ./scripts/build-info.mjs
+COPY scripts/build-info.mjs scripts/build-info.d.mts ./scripts/
 
 # Build the application
 ARG APP_COMMIT

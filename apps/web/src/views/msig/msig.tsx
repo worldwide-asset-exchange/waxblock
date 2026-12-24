@@ -84,89 +84,78 @@ const Msig = () => {
   const approve = (e) => {
     e.preventDefault();
 
-    const walletTransaction = {};
-    walletTransaction.type = "approve";
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio.msig",
-      name: "approve",
-      data: {
-        proposer: params.scope,
-        proposal_name: params.name,
-        level: {
-          actor: session ? session.actor.toString() : null,
-          permission: session ? session.permission.toString() : "active",
+    wallet.submitTransaction({
+      type: "approve",
+      actions: [
+        {
+          account: "eosio.msig",
+          name: "approve",
+          data: {
+            proposer: params.scope,
+            proposal_name: params.name,
+            level: {
+              actor: session ? session.actor.toString() : null,
+              permission: session ? session.permission.toString() : "active",
+            },
+          },
         },
-      },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   const execute = (e) => {
     e.preventDefault();
 
-    const walletTransaction = {};
-    walletTransaction.type = "execute";
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio.msig",
-      name: "exec",
-      data: {
-        proposer: params.scope,
-        proposal_name: params.name,
-        executer: session ? session.actor.toString() : "",
-      },
+    wallet.submitTransaction({
+      type: "execute",
+      actions: [
+        {
+          account: "eosio.msig",
+          name: "exec",
+          data: {
+            proposer: params.scope,
+            proposal_name: params.name,
+            executer: session ? session.actor.toString() : "",
+          },
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   const cancel = (e) => {
     e.preventDefault();
 
-    const walletTransaction = {};
-    walletTransaction.type = "cancel";
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio.msig",
-      name: "cancel",
-      data: {
-        proposer: params.scope,
-        proposal_name: params.name,
-        canceler: session ? session.actor.toString() : "",
-      },
+    wallet.submitTransaction({
+      type: "cancel",
+      actions: [
+        {
+          account: "eosio.msig",
+          name: "cancel",
+          data: {
+            proposer: params.scope,
+            proposal_name: params.name,
+            canceler: session ? session.actor.toString() : "",
+          },
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   const copyAsMsig = (e) => {
     e.preventDefault();
     if (!transaction) return;
 
-    const walletTransaction = {};
-    walletTransaction.type = "msig";
-
-    walletTransaction.requested_approvals = [
-      ...approval.provided_approvals,
-      ...approval.requested_approvals,
-    ];
-
-    walletTransaction.actions = transaction.actions.map((action) => ({
-      ...action,
-    }));
-
-    //wallet.multisig.mode = true;
-    //wallet.multisig.walletTransaction = Object.assign({}, walletTransaction);
-
     setMultisig((multisig) => ({
       ...multisig,
       mode: true,
-      walletTransaction: Object.assign({}, walletTransaction),
+      walletTransaction: {
+        type: "msig",
+        requested_approvals: [
+          ...approval.provided_approvals,
+          ...approval.requested_approvals,
+        ],
+        actions: transaction.actions.map((action) => ({ ...action })),
+      },
     }));
 
     navigate("/wallet/msig");

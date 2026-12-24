@@ -52,7 +52,10 @@ export type ChainAction = {
 export type WalletTransaction = {
   type?: string;
   account?: { account: string | null; permission: string };
-  actions: ChainAction[];
+  actions: (ChainAction & {
+    actionStruct?: { fields: { name: string; type: string }[] };
+  })[];
+  requested_approvals?: { level: { actor: string; permission: string } }[];
 };
 
 export type TransactionAlert = {
@@ -86,6 +89,9 @@ export type WalletAccount = {
       proxy?: string;
       staked?: number;
       is_proxy?: number;
+      unpaid_voteshare?: string | number;
+      unpaid_voteshare_change_rate?: string | number;
+      unpaid_voteshare_last_updated?: string;
     };
     permissions?: {
       perm_name: string;

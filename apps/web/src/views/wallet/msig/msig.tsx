@@ -62,12 +62,14 @@ const Msig = () => {
     ],
     settings: {
       enabled: false, //Toggle show hide
-      delay_sec: 0,
+      delay_sec: "0",
       expiration: format(addDays(new Date(), 7), "yyyy-MM-dd'T'HH:mm:ss"),
-      max_cpu_usage_ms: 0,
-      max_net_usage_words: 0,
+      max_cpu_usage_ms: "0",
+      max_net_usage_words: "0",
       ref_block_num: "",
       ref_block_prefix: "",
+      context_free_actions: "",
+      transaction_extensions: "",
     },
   }));
   const { session, multisig } = wallet;
@@ -199,41 +201,41 @@ const Msig = () => {
         config.endpoints.default,
       );
 
-      const msigTransaction = {};
-      msigTransaction.delay_sec = formData.settings.delay_sec;
-      msigTransaction.actions = [];
-
-      msigTransaction.actions.push({
-        account: "eosio.msig",
-        name: "propose",
-        data: {
-          proposer: formData.proposer || sessionActor,
-          proposal_name: formData.proposal_name,
-          requested: formData.requested.map(({ actor, permission }) => ({
-            actor,
-            permission,
-          })),
-          trx: {
-            actions: serialized_actions,
-            delay_sec: formData.settings.delay_sec,
-            expiration: formData.settings.expiration,
-            max_cpu_usage_ms: formData.settings.max_cpu_usage_ms,
-            max_net_usage_words: formData.settings.max_net_usage_words,
-            ref_block_num:
-              formData.settings.ref_block_num ||
-              chainRefBlock?.ref_block_num ||
-              "",
-            ref_block_prefix:
-              formData.settings.ref_block_prefix ||
-              chainRefBlock?.ref_block_prefix ||
-              "",
-            context_free_actions: [],
-            transaction_extensions: [],
+      wallet.submitTransaction({
+        actions: [
+          {
+            account: "eosio.msig",
+            name: "propose",
+            data: {
+              proposer: formData.proposer || sessionActor,
+              proposal_name: formData.proposal_name,
+              requested: formData.requested.map(({ actor, permission }) => ({
+                actor,
+                permission,
+              })),
+              trx: {
+                actions: serialized_actions,
+                delay_sec: Number(formData.settings.delay_sec),
+                expiration: formData.settings.expiration,
+                max_cpu_usage_ms: Number(formData.settings.max_cpu_usage_ms),
+                max_net_usage_words: Number(
+                  formData.settings.max_net_usage_words,
+                ),
+                ref_block_num:
+                  formData.settings.ref_block_num ||
+                  chainRefBlock?.ref_block_num ||
+                  "",
+                ref_block_prefix:
+                  formData.settings.ref_block_prefix ||
+                  chainRefBlock?.ref_block_prefix ||
+                  "",
+                context_free_actions: [],
+                transaction_extensions: [],
+              },
+            },
           },
-        },
+        ],
       });
-
-      wallet.submitTransaction(msigTransaction);
     } catch (err) {
       setTransactionAlert({
         type: "error",
@@ -242,6 +244,7 @@ const Msig = () => {
     }
   };
 
+  const submitted = transactionAlert?.walletTransaction?.actions[0];
   return (
     <>
       <Helmet>
@@ -481,26 +484,22 @@ const Msig = () => {
           </div>
         </form>
 
-        {transactionAlert &&
-        transactionAlert.type === "success" &&
-        transactionAlert.walletTransaction.actions &&
-        transactionAlert.walletTransaction.actions[0].account ===
-          "eosio.msig" &&
-        transactionAlert.walletTransaction.actions[0].name === "propose" ? (
+        {transactionAlert?.type === "success" &&
+        submitted?.account === "eosio.msig" &&
+        submitted.name === "propose" &&
+        typeof submitted.data?.proposer === "string" &&
+        typeof submitted.data.proposal_name === "string" ? (
           <>
             <div className="alert alert-success active">
               <p>
                 Your new MSIG is successfully created, open{" "}
                 <a
-                  href={`/msig/${transactionAlert.walletTransaction.actions[0].data.proposer}/${transactionAlert.walletTransaction.actions[0].data.proposal_name}`}
+                  href={`/msig/${submitted.data.proposer}/${submitted.data.proposal_name}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ textDecoration: "underline" }}
                 >
-                  {
-                    transactionAlert.walletTransaction.actions[0].data
-                      .proposal_name
-                  }
+                  {submitted.data.proposal_name}
                 </a>
               </p>
             </div>

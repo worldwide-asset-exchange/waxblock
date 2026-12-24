@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { APIClient } from "@wharfkit/antelope";
 import { addHours, addMonths, isAfter, isBefore } from "date-fns";
-import { use, useMemo } from "react";
-import { useState } from "react";
+import { use, useMemo, useState } from "react";
 import Countdown from "react-countdown";
 import { Helmet } from "react-helmet-async";
 
@@ -16,46 +15,15 @@ import {
 import { dateToISO, formatTimestamp } from "../../../app/utilities/date";
 import { tokenFormat } from "../../../app/utilities/format";
 
-function stringToBigInt(value) {
+function stringToBigInt(value: string | number) {
   return BigInt(value.toString().split(".")[0]);
 }
 
-function dateToBigInt(value) {
+function dateToBigInt(value: string) {
   const date = new Date(dateToISO(value) || value).getTime();
   return BigInt(date * 1000);
 }
 
-function fixVoterInfo(voter_info) {
-  voter_info.unpaid_voteshare = stringToBigInt(voter_info.unpaid_voteshare);
-  if (typeof voter_info.unpaid_voteshare_last_updated !== "bigint") {
-    voter_info.unpaid_voteshare_last_updated = dateToBigInt(
-      voter_info.unpaid_voteshare_last_updated,
-    );
-  }
-  voter_info.unpaid_voteshare_change_rate = stringToBigInt(
-    voter_info.unpaid_voteshare_change_rate,
-  );
-  return voter_info;
-}
-
-function fixGState(_gstate) {
-  _gstate.total_unpaid_voteshare = stringToBigInt(
-    _gstate.total_unpaid_voteshare,
-  );
-  _gstate.total_voteshare_change_rate = stringToBigInt(
-    _gstate.total_voteshare_change_rate,
-  );
-  _gstate.voters_bucket = stringToBigInt(_gstate.voters_bucket);
-  _gstate.total_unpaid_voteshare_last_updated = dateToBigInt(
-    _gstate.total_unpaid_voteshare_last_updated,
-  );
-  _gstate.last_pervote_bucket_fill = dateToBigInt(
-    _gstate.last_pervote_bucket_fill,
-  );
-  return _gstate;
-}
-
-//const user = {actor:'tc1b2.wam',permission:'active'};
 const GbmRewards = () => {
   const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
@@ -128,56 +96,47 @@ const GbmRewards = () => {
 
   const nextVotersRewards = useMemo(() => {
     if (!inflationPolicy || policyError) return null;
-    let voter_info =
-      walletAccount && walletAccount.account
-        ? { ...walletAccount.account.voter_info }
-        : null;
-    let _gstate = global ? { ...global.rows[0] } : null;
+    const voter = walletAccount?.account?.voter_info;
+    const state = global?.rows?.[0];
     const token_supply = currencyStats
       ? parseFloat(currencyStats.WAX.supply)
       : null;
 
-    if (!voter_info || !_gstate || !token_supply) return 0;
+    if (
+      voter?.unpaid_voteshare == null ||
+      voter.unpaid_voteshare_change_rate == null ||
+      !voter.unpaid_voteshare_last_updated ||
+      !state ||
+      !token_supply
+    )
+      return 0;
 
     const ct = BigInt(new Date().getTime() * 1000);
-    _gstate = fixGState(_gstate);
-    voter_info = fixVoterInfo(voter_info);
-    const oneE6 = BigInt(Math.pow(10, 6));
+
+    const microsPerSecond = 1_000_000n;
     const WAX_DECIMAL_PLACES = Math.pow(10, 8);
-    const multiplierSmallInt = Math.pow(10, 12);
-    const multiplier = BigInt(multiplierSmallInt);
-    const usecs_since_last_fill = ct - _gstate.last_pervote_bucket_fill;
+    const multiplier = 1_000_000_000_000n;
+    const usecs_since_last_fill =
+      ct - dateToBigInt(state.last_pervote_bucket_fill);
     const to_voters = calculateVoterFunding(
       token_supply * WAX_DECIMAL_PLACES,
       Number(usecs_since_last_fill) / 1_000_000,
       inflationPolicy,
     );
-    _gstate.voters_bucket += to_voters;
-    _gstate.total_unpaid_voteshare +=
-      (_gstate.total_voteshare_change_rate *
-        (ct - _gstate.total_unpaid_voteshare_last_updated)) /
-      oneE6;
-    const unpaid_voteshare =
-      voter_info.unpaid_voteshare +
-      (voter_info.unpaid_voteshare_change_rate *
-        (ct - voter_info.unpaid_voteshare_last_updated)) /
-        oneE6;
-    let reward = 0;
-    try {
-      reward =
-        (_gstate.voters_bucket *
-          ((multiplier * unpaid_voteshare) / _gstate.total_unpaid_voteshare)) /
-        multiplier;
-    } catch (e) {
-      console.error("calculateRewards: " + e.toString());
-    }
-    if (reward > _gstate.voters_bucket) {
-      reward = _gstate.voters_bucket;
-    }
-
-    reward = parseFloat(reward) / WAX_DECIMAL_PLACES;
-
-    return reward;
+    const bucket = stringToBigInt(state.voters_bucket) + to_voters;
+    const total =
+      stringToBigInt(state.total_unpaid_voteshare) +
+      (stringToBigInt(state.total_voteshare_change_rate) *
+        (ct - dateToBigInt(state.total_unpaid_voteshare_last_updated))) /
+        microsPerSecond;
+    if (total === 0n) return 0;
+    const unpaid =
+      stringToBigInt(voter.unpaid_voteshare) +
+      (stringToBigInt(voter.unpaid_voteshare_change_rate) *
+        (ct - dateToBigInt(voter.unpaid_voteshare_last_updated))) /
+        microsPerSecond;
+    const reward = (bucket * ((multiplier * unpaid) / total)) / multiplier;
+    return Number(reward > bucket ? bucket : reward) / WAX_DECIMAL_PLACES;
   }, [walletAccount, global, currencyStats, inflationPolicy, policyError]);
 
   const [nextGenesisClaimDate] = useState(() =>
@@ -197,18 +156,11 @@ const GbmRewards = () => {
     return null;
   }, [voters]);
 
-  const claim = (type) => {
-    const walletTransaction = {};
-    walletTransaction.type = "claim";
-    walletTransaction.account = {
-      account: null,
-      permission: "active",
-    };
-    walletTransaction.actions = [];
-
-    const actor = session ? session.actor.toString() : "";
+  const claim = (type: "genesis" | "voter" | "both") => {
+    if (!actor) return;
+    const actions = [];
     if (type === "genesis" || type === "both") {
-      walletTransaction.actions.push({
+      actions.push({
         account: "eosio",
         name: "claimgenesis",
         data: {
@@ -218,7 +170,7 @@ const GbmRewards = () => {
     }
 
     if (type === "voter" || type === "both") {
-      walletTransaction.actions.push({
+      actions.push({
         account: "eosio",
         name: "claimgbmvote",
         data: {
@@ -227,7 +179,11 @@ const GbmRewards = () => {
       });
     }
 
-    wallet.submitTransaction(walletTransaction);
+    wallet.submitTransaction({
+      type: "claim",
+      account: { account: null, permission: "active" },
+      actions,
+    });
   };
 
   return (

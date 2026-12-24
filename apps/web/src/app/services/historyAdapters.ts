@@ -286,8 +286,8 @@ export const isV2SmallIncomingTransfer = (
   const amount =
     data?.amount !== undefined
       ? Number(data.amount)
-      : data?.quantity
-        ? parseFloat(data.quantity)
+      : typeof data?.quantity === "string" || typeof data?.quantity === "number"
+        ? parseFloat(String(data.quantity))
         : null;
 
   return Boolean(amount && amount < threshold && data?.to === accountName);

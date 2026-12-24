@@ -9,7 +9,7 @@ const Refund = () => {
   const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
   const { account } = walletAccount;
-  const [timer, setTimer] = useState();
+  const [timer, setTimer] = useState<number>();
 
   useEffect(() => {
     const intervalId = setInterval(() => {
@@ -30,19 +30,18 @@ const Refund = () => {
   }, [account, timer]);
 
   const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "refund";
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "refund",
-      data: {
-        owner: session ? session.actor.toString() : null,
-      },
+    wallet.submitTransaction({
+      type: "refund",
+      actions: [
+        {
+          account: "eosio",
+          name: "refund",
+          data: {
+            owner: session ? session.actor.toString() : null,
+          },
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   return (

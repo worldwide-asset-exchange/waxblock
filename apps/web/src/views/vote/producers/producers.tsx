@@ -80,22 +80,20 @@ const Producers = () => {
     const voteProducersSorted = voteProducers.sort();
     console.log(voteProducersSorted);
 
-    const walletTransaction = {};
-    walletTransaction.type = "voteproducer";
-
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "voteproducer",
-      data: {
-        voter: session ? session.actor.toString() : "",
-        proxy: "",
-        producers: voteProducersSorted,
-      },
+    wallet.submitTransaction({
+      type: "voteproducer",
+      actions: [
+        {
+          account: "eosio",
+          name: "voteproducer",
+          data: {
+            voter: session ? session.actor.toString() : "",
+            proxy: "",
+            producers: voteProducersSorted,
+          },
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   return (

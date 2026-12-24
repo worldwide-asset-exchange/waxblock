@@ -15,7 +15,7 @@ const Key = () => {
   } = useQuery({
     queryKey: [`key_accounts`, params.key],
     queryFn: () => BlockchainApiManager.getKeyAccounts(params.key),
-    suspense: false,
+    enabled: Boolean(params.key),
   });
 
   if (!params.key) {

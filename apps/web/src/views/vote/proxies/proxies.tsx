@@ -49,22 +49,20 @@ const Proxies = () => {
   }, [refetch]);
 
   const handleClick = () => {
-    const walletTransaction = {};
-    walletTransaction.type = "voteproducer";
-
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "voteproducer",
-      data: {
-        voter: session ? session.actor.toString() : "",
-        proxy: voteProxy,
-        producers: [],
-      },
+    wallet.submitTransaction({
+      type: "voteproducer",
+      actions: [
+        {
+          account: "eosio",
+          name: "voteproducer",
+          data: {
+            voter: session ? session.actor.toString() : "",
+            proxy: voteProxy,
+            producers: [],
+          },
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   const itemsPerPage = 100;

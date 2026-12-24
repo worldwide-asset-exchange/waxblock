@@ -33,7 +33,7 @@ const ContractTables = ({ accountAbi }) => {
   useEffect(() => {
     void navigate(
       {
-        search: `?${createSearchParams(tableParams).toString()}`,
+        search: `?${createSearchParams({ ...tableParams, limit: String(tableParams.limit), reverse: String(tableParams.reverse) }).toString()}`,
         hash: "contract-tables",
       },
       { replace: true },

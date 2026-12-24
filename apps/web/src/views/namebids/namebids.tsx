@@ -19,31 +19,28 @@ const Namebids = () => {
   const bidder = session ? session.actor.toString() : "";
   const [formData, setFormData] = useState({
     newname: "",
-    bid: 0,
+    bid: "0",
   });
 
   const handleClick = async () => {
-    const walletTransaction = {};
-    walletTransaction.type = "bidname";
-    walletTransaction.account = {
-      account: null,
-      permission: "active",
-    };
-    walletTransaction.actions = [];
-
-    walletTransaction.actions.push({
-      account: "eosio",
-      name: "bidname",
-      data: {
-        bidder: bidder,
-        newname: formData.newname,
-        bid: `${tokenInputFormat(formData.bid, formData.decimals)} ${
-          config.token_symbol
-        }`,
+    wallet.submitTransaction({
+      type: "bidname",
+      account: {
+        account: null,
+        permission: "active",
       },
+      actions: [
+        {
+          account: "eosio",
+          name: "bidname",
+          data: {
+            bidder: bidder,
+            newname: formData.newname,
+            bid: `${tokenInputFormat(formData.bid)} ${config.token_symbol}`,
+          },
+        },
+      ],
     });
-
-    wallet.submitTransaction(walletTransaction);
   };
 
   if (error) {
