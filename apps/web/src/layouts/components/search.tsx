@@ -1,118 +1,213 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Name, PublicKey } from "@wharfkit/antelope";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useNavigate } from "react-router";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import AutocompleteInput, {
-  AutocompleteItem,
+  type AutocompleteItem,
 } from "../../app/components/ui/AutocompleteInput";
+import "./search.css";
+
+const mobileQuery = "(max-width: 1027px)";
+const subscribeMobile = (onChange: () => void) => {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+
+const accountItem = (value: string) => ({ value, description: "Account" });
+const examples = ["eosio", "eosio.token", "eosio.vpay"].map(accountItem);
+const isAccount = (name: string) =>
+  name.length <= 12 && Name.pattern.test(name) && /[a-z1-5]/.test(name);
+
+function searchTarget(value: string) {
+  if (/^[a-f0-9]{64}$/i.test(value)) {
+    return {
+      value: value.toLowerCase(),
+      route: "transaction",
+      description: "Transaction",
+    };
+  }
+  if (/^\d+$/.test(value)) {
+    if (Number(value) > 0 && Number(value) <= 0xffffffff) {
+      return { value, route: "block", description: "Block" };
+    }
+    return;
+  }
+  const name = value.toLowerCase();
+  if (isAccount(name)) return { ...accountItem(name), route: "account" };
+  if (value.startsWith("EOS") || value.startsWith("PUB_")) {
+    try {
+      PublicKey.from(value);
+      return { value, route: "key", description: "Public key" };
+    } catch {
+      return;
+    }
+  }
+}
+
+type Suggestions = { items: AutocompleteItem[]; status?: string };
 
 const Search = () => {
   const [keywords, setKeywords] = useState("");
-  const [items, setItems] = useState<AutocompleteItem[]>([]);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const isMobileSearch = useSyncExternalStore(
-    (onStoreChange) => {
-      const mediaQuery = window.matchMedia("(max-width: 1027px)");
-      mediaQuery.addEventListener("change", onStoreChange);
-      return () => mediaQuery.removeEventListener("change", onStoreChange);
-    },
-    () => window.matchMedia("(max-width: 1027px)").matches,
+  const [suggestions, setSuggestions] = useState<Suggestions>();
+  const [open, setOpen] = useState(false);
+  const mobile = useSyncExternalStore(
+    subscribeMobile,
+    () => window.matchMedia(mobileQuery).matches,
     () => false,
   );
+  const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
+  const query = keywords.trim();
+  const target = searchTarget(query);
+  const prefix = target?.route === "account" ? target.value : "";
 
-  const initialItems = [
-    { value: "eosio" },
-    { value: "eosio.token" },
-    { value: "eosio.vpay" },
-  ];
-
-  const handleSearchOpenChange = useCallback((open: boolean) => {
-    setSearchOpen(open);
-    if (open) {
-      requestAnimationFrame(() => {
-        document.getElementById("dropdownMenuSearch")?.focus();
-      });
-    }
-  }, []);
+  useLayoutEffect(() => {
+    if (mobile && open) input.current?.focus();
+  }, [mobile, open]);
 
   useEffect(() => {
-    if (keywords === "") return;
-
-    const search_keywords = keywords.toLowerCase();
-
-    const timeoutId = setTimeout(() => {
-      BlockchainApiManager.getTableByScope({
-        code: "eosio",
-        table: "userres",
-        lower_bound: search_keywords,
-        upper_bound: search_keywords.padEnd(12, "z"),
-        limit: 10,
-      }).then((res) => {
-        const nextItems = res.rows.map((row) => ({ value: row.scope }));
-        setItems(nextItems);
-
-        if (keywords.indexOf("eosio.") === -1 && nextItems.length === 1) {
-          navigate(`account/${nextItems[0].value}`);
-          setKeywords("");
-          setSearchOpen(false);
+    if (!open || !prefix) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(async () => {
+      try {
+        const { rows } = await BlockchainApiManager.getTableByScope(
+          {
+            code: "eosio",
+            table: "userres",
+            lower_bound: prefix,
+            upper_bound: prefix.padEnd(12, "z"),
+            limit: 10,
+          },
+          signal,
+        );
+        if (signal.aborted) return;
+        if (!Array.isArray(rows)) throw new Error("Missing account rows");
+        const items = rows
+          .map((row) => row?.scope)
+          .filter(
+            (name) =>
+              typeof name === "string" &&
+              name.startsWith(prefix) &&
+              isAccount(name),
+          )
+          .map(accountItem);
+        setSuggestions({
+          items,
+          status: items.length
+            ? undefined
+            : "No matching accounts. Press Enter to try the exact name.",
+        });
+      } catch {
+        if (!signal.aborted) {
+          setSuggestions({
+            items: [],
+            status:
+              "Account suggestions unavailable. Press Enter to try the exact name or try again later.",
+          });
         }
-      });
+      }
     }, 200);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, prefix]);
 
-    return () => clearTimeout(timeoutId);
-  }, [keywords, navigate]);
-
-  const submitSearch = (value: string) => {
-    if (!value) return;
-    if (new RegExp("^[0-9]*$").test(value)) {
-      navigate(`block/${value}`);
-    } else if (new RegExp("^([a-z0-9]){60,}$", "i").test(value)) {
-      navigate(`transaction/${value}`);
-    } else if (
-      new RegExp("^EOS([a-z0-9]){50,}$", "i").test(value) ||
-      new RegExp("^PUB([a-z0-9_]){54,}$", "i").test(value)
-    ) {
-      navigate(`key/${value}`);
-    } else if (new RegExp("^[a-z1-5.]*$", "i").test(value)) {
-      navigate(`account/${value}`);
-    } else {
-      setItems([
-        { value: "eosio" },
-        { value: "eosio.token" },
-        { value: "eosio.vpay" },
-        { value: "eosio.msig" },
-      ]);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setSuggestions(undefined);
+      if (mobile) trigger.current?.focus();
     }
-    setSearchOpen(false);
   };
 
+  const submit = (value: string) => {
+    const result = searchTarget(value.trim());
+    if (!result) {
+      setOpen(true);
+      return;
+    }
+    changeOpen(false);
+    setKeywords("");
+    navigate(`/${result.route}/${result.value}`);
+  };
+
+  let results: Suggestions;
+  if (!query) {
+    results = { items: examples };
+  } else if (!target) {
+    results = {
+      items: [],
+      status: /^(EOS|PUB_)/.test(query)
+        ? "Invalid public key. Paste the complete EOS or PUB_ key and check its capitalization."
+        : "Enter an account name, block number, 64-character hexadecimal transaction ID or public key.",
+    };
+  } else if (prefix) {
+    results = suggestions ?? { items: [], status: "Searching accounts…" };
+  } else {
+    results = { items: [target] };
+  }
+
   return (
-    <AutocompleteInput
-      id="dropdownMenuSearch"
-      name="dropdownMenuSearch"
-      placeholder="Search for account name, block, or transaction..."
-      value={keywords}
-      items={items}
-      defaultItems={initialItems}
-      showDefaultItems
-      panelClassName={`search_box ${searchOpen ? "active" : ""}`}
-      modal={isMobileSearch}
-      open={isMobileSearch ? searchOpen : undefined}
-      onOpenChange={isMobileSearch ? handleSearchOpenChange : undefined}
-      showBackdrop={isMobileSearch}
-      triggerClassName="open_search"
-      closeClassName="close_search"
-      onClose={() => handleSearchOpenChange(false)}
-      onValueChange={setKeywords}
-      onFocus={() => isMobileSearch && handleSearchOpenChange(true)}
-      onBlur={() => {}}
-      onSelect={(item) => {
-        setKeywords(item.value);
-        navigate(`/account/${item.value}`);
-        setSearchOpen(false);
-      }}
-      onSubmit={submitSearch}
-    />
+    <>
+      <div className={open ? "search_box active" : "search_box"}>
+        <AutocompleteInput
+          id="dropdownMenuSearch"
+          name="dropdownMenuSearch"
+          inputRef={input}
+          label="Search accounts, blocks, transactions and public keys"
+          placeholder="Account, block, TX ID or key"
+          value={keywords}
+          items={results.items}
+          status={results.status}
+          positioner={{
+            className: "search-autocomplete-positioner",
+            positionMethod: "fixed",
+            sideOffset: 6,
+          }}
+          popupClassName="search-results"
+          modal={mobile}
+          open={open}
+          onOpenChange={changeOpen}
+          onValueChange={(value) => {
+            setKeywords(value);
+            if (value.trim().toLowerCase() !== prefix)
+              setSuggestions(undefined);
+          }}
+          onSelect={(item) => submit(item.value)}
+          onSubmit={submit}
+        >
+          {mobile && (
+            <button
+              type="button"
+              className="close_search"
+              onClick={() => changeOpen(false)}
+              aria-label="Close search"
+            />
+          )}
+        </AutocompleteInput>
+      </div>
+      {mobile && (
+        <button
+          type="button"
+          ref={trigger}
+          className="open_search"
+          aria-label="Open search"
+          aria-expanded={open}
+          aria-controls="dropdownMenuSearch"
+          onClick={() => changeOpen(true)}
+        />
+      )}
+    </>
   );
 };
 
