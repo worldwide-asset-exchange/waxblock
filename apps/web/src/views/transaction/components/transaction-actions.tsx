@@ -149,11 +149,10 @@ const TransactionActions = memo(function TransactionActions({
           {pagination}
         </div>
       )}
-      <ol start={start + 1} aria-label="Transaction actions">
+      <ol aria-label="Transaction actions">
         {visible.map((action, index) => (
           <li key={start + index}>
             <div className="action-contract">
-              <span className="action-index">#{start + index + 1}</span>
               <Link to={`/account/${action.account}`}>{action.account}</Link>::
               {action.name}
             </div>

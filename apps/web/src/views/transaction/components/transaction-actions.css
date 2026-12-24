@@ -53,18 +53,11 @@
   font-weight: 600;
 }
 
-.action-index,
 .action-auth,
 .action-memo,
 .action-paging {
   color: #c5c5df;
   font-size: 13px;
-}
-
-.action-index {
-  display: inline-block;
-  margin-right: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 .action-auth,

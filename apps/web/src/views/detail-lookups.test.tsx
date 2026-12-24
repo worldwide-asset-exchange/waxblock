@@ -271,6 +271,9 @@ test("renders custom tokens, NFT links and unrecognized action data in order", a
   });
   await render(`/transaction/${id}`);
   const rows = container.querySelectorAll("#actions ol > li");
+  expect(rows[0].querySelector(".action-contract")?.textContent).toBe(
+    "exampletoken::transfer",
+  );
   expect(rows[0].textContent).toContain("2.5000 TKN");
   expect(rows[0].textContent).toContain("alice@active");
   expect(rows[0].querySelector("details")?.textContent).toContain(longMemo);
