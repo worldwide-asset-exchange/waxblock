@@ -2,12 +2,15 @@ import { lazy, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 
 import ChartBoundary from "../../../app/components/chart-boundary";
-import { formatTimestamp } from "../../../app/utilities/date";
 import { numberFormat } from "../../../app/utilities/format";
 import { historySeconds } from "../activity-history";
 import type { NetworkActivity } from "../use-network-activity";
 
 const ActivityChart = lazy(() => import("./activity-chart"));
+const percent = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
 const loadingChart = <Skeleton height={270} />;
 
 type ActivityFeed = NetworkActivity["contracts"] | NetworkActivity["tps"];
@@ -49,7 +52,10 @@ const Explorer = ({
   });
   return (
     <section className="home-activity" aria-label="Network activity">
-      <ChartHeader byContract={byContract} setMode={setMode} feed={feed} />
+      <div className="home-chart-heading">
+        <ChartModes byContract={byContract} setMode={setMode} />
+        {feed?.time != null && <span>Last {historySeconds} seconds</span>}
+      </div>
       <div className="home-plot">
         <div className="home-trend">
           {message ? (
@@ -57,6 +63,7 @@ const Explorer = ({
           ) : showChart && feed ? (
             <ChartBoundary loading={loadingChart}>
               <ActivityChart
+                key={mode}
                 feed={feed}
                 hidden={hidden}
                 highlighted={byContract ? highlighted : undefined}
@@ -104,18 +111,18 @@ function ContractLegend({
       <div>
         <strong>Contract</strong>
         <span>Actions/s</span>
-        <span>
-          {feed.time === null ? "Actions" : `Reported (${historySeconds}s)`}
-        </span>
+        <span>{feed.time === null ? "Actions" : "Reported"}</span>
       </div>
-      {series.map(({ name, color, symbol, total, points }) => {
+      {series.map(({ name, color, symbol, total, share, points }) => {
+        const percentage =
+          share > 0 && share < 0.001 ? "<0.1%" : percent.format(share);
         const last = points[points.length - 1]?.[1];
         return (
           <button
             type="button"
             key={name}
             aria-pressed={!hidden.has(name)}
-            aria-label={`${name}, ${numberFormat(total)} reported actions, ${last == null ? "no latest sample" : numberFormat(last) + " actions per second"}`}
+            aria-label={`${name}, ${numberFormat(total)} reported actions, ${percentage} of all reported actions, ${last == null ? "no latest sample" : numberFormat(last) + " actions per second"}`}
             disabled={feed.time === null}
             onPointerEnter={(event) => {
               if (event.pointerType === "mouse") setHighlighted(name);
@@ -135,7 +142,9 @@ function ContractLegend({
             />
             <span>{name}</span>
             <span>{last == null ? "—" : numberFormat(last)}</span>
-            <strong>{numberFormat(total)}</strong>
+            <span className="home-reported">
+              <strong>{numberFormat(total)}</strong> <span>{percentage}</span>
+            </span>
           </button>
         );
       })}
@@ -143,42 +152,29 @@ function ContractLegend({
   );
 }
 
-function ChartHeader({
+function ChartModes({
   byContract,
   setMode,
-  feed,
 }: {
   byContract: boolean;
   setMode: (mode: "contracts" | "tps") => void;
-  feed: ActivityFeed;
 }) {
   return (
-    <div className="home-chart-heading">
-      <div
-        className="home-chart-modes"
-        role="group"
-        aria-label="Activity chart"
+    <div className="home-chart-modes" role="group" aria-label="Activity chart">
+      <button
+        type="button"
+        aria-pressed={byContract}
+        onClick={() => setMode("contracts")}
       >
-        <button
-          type="button"
-          aria-pressed={byContract}
-          onClick={() => setMode("contracts")}
-        >
-          Contract Activity
-        </button>
-        <button
-          type="button"
-          aria-pressed={!byContract}
-          onClick={() => setMode("tps")}
-        >
-          Network TPS
-        </button>
-      </div>
-      <small>
-        {byContract ? "Actions per second" : "Transactions per second"}
-        {feed?.time != null &&
-          ` · ${formatTimestamp(feed.time, "HH:mm:ss", true)} UTC`}
-      </small>
+        Contract Activity
+      </button>
+      <button
+        type="button"
+        aria-pressed={!byContract}
+        onClick={() => setMode("tps")}
+      >
+        Network TPS
+      </button>
     </div>
   );
 }

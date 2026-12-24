@@ -13,7 +13,17 @@ const onRender = vi.fn<(context: ChartRenderContext) => void>();
 vi.mock("@tanstack/charts/react", async (importOriginal) => {
   const { Chart } =
     await importOriginal<typeof import("@tanstack/charts/react")>();
-  return { Chart: (props) => <Chart {...props} onRender={onRender} /> };
+  return {
+    Chart: (props) => (
+      <Chart
+        {...props}
+        onRender={(context) => {
+          onRender(context);
+          props.onRender(context);
+        }}
+      />
+    ),
+  };
 });
 
 const Activity = ({ showChart }: { showChart: boolean }) => (
@@ -33,6 +43,13 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
       </SocketContext>,
     );
 
+  const animate = vi.spyOn(Element.prototype, "animate").mockImplementation(
+    () =>
+      ({
+        cancel: vi.fn(),
+        effect: { getComputedTiming: () => ({ progress: 0.5 }) },
+      }) as unknown as Animation,
+  );
   try {
     await act(async () => renderExplorer(false));
     const [contracts] = socket.listeners("topPerSecondDapps");
@@ -46,7 +63,9 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
     };
     const points = () =>
       onRender.mock.lastCall[0].scene.points.filter(
-        (point) => point.markId === "trend",
+        (point) =>
+          point.markId === "trend" &&
+          (point.datum as { value: number | null }).value != null,
       );
     const series = (name: string) => points().filter((p) => p.group === name);
     const filter = (name: string) =>
@@ -94,8 +113,9 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
       await vi.dynamicImportSettled();
     });
     expect(chart()).toBeTruthy();
-    expect(container.textContent).toContain("Actions per second");
-    expect(container.textContent).toContain("00:00:02 UTC");
+    expect(
+      container.querySelector(".home-chart-heading").textContent,
+    ).toContain("Last 30 seconds");
     expect(new Set(points().map(({ color }) => color)).size).toBe(5);
     const originalColor = series("a")[0].color;
     expect(samples("a")).toEqual([
@@ -106,9 +126,11 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
     expect(tooltip.textContent).toContain("00:00:02 UTC");
     expect(tooltip.textContent).toContain("4 actions/s");
     expect(tooltip.querySelectorAll(".ts-chart-tooltip__row")).toHaveLength(2);
-    const shading = () =>
-      onRender.mock.lastCall[0].scene.gradients[0].stops[0].color;
-    expect(shading()).toBe(series("c")[0].color);
+    const fills = () =>
+      Array.from(chart().querySelectorAll(".ts-chart__area path"), (path) =>
+        path.getAttribute("fill"),
+      );
+    expect(new Set(fills())).toEqual(new Set(points().map((p) => p.color)));
     await act(async () => {
       filter("a").dispatchEvent(
         new PointerEvent("pointerover", {
@@ -117,14 +139,15 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
         }),
       );
     });
-    expect(shading()).toBe(originalColor);
-    expect(series("c")[0].color).not.toBe(shading());
+    expect(fills()).toContain(originalColor);
+    expect(fills()).toContain(series("c")[0].color);
+    expect(series("c")[0].color).toContain("color-mix");
     await act(async () => {
       filter("a").dispatchEvent(
         new PointerEvent("pointerout", { bubbles: true, pointerType: "mouse" }),
       );
     });
-    expect(shading()).toBe(series("c")[0].color);
+    expect(fills()).toContain(series("c")[0].color);
     await act(async () => filter("a").click());
     expect(series("a")).toHaveLength(0);
 
@@ -156,6 +179,7 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
     expect(filter("a").getAttribute("aria-pressed")).toBe("false");
     expect(filter("a").children[2].textContent).toBe("90");
     expect(filter("a").querySelector("strong").textContent).toBe("97");
+    expect(filter("a").textContent).toContain("44.5%");
     expect(filter("f").children[2].textContent).toBe("—");
     expect(filter("f").querySelector("strong").textContent).toBe("42");
     expect(samples("f")).toEqual([[3, 42]]);
@@ -173,7 +197,7 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
     ]);
     expect(
       chart().querySelectorAll(`path[stroke="${originalColor}"]`),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
 
     await act(async () => {
       tps({ timestamp: timestamp(61), data: 0 });
@@ -182,11 +206,14 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
       byTps.click();
     });
     expect(new Set(points().map((p) => p.group))).toEqual(new Set(["Network"]));
-    expect(container.textContent).toContain("Transactions per second");
-    expect(container.textContent).toContain("00:01:01 UTC");
     const network = samples("Network");
-    expect(network).toHaveLength(59);
-    expect(network[0]).toEqual([2, 3]);
+    expect(
+      chart().querySelectorAll(".ts-chart__marks path[stroke]"),
+    ).toHaveLength(1);
+    const bounds = onRender.mock.lastCall[0].scene.chart;
+    const trace = series("Network");
+    expect(trace[0].x).toBeLessThan(bounds.x);
+    expect(trace[trace.length - 1].x).toBeGreaterThan(bounds.x + bounds.width);
     expect(network.slice(-2)).toEqual([
       [59, 60],
       [61, 0],
@@ -198,24 +225,41 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
       byContract.click();
     });
     expect(series("a")[0].color).toBe(originalColor);
-    expect(samples("a")).toEqual([
-      [2, 4],
-      [5, 90],
-      [61, 1],
-    ]);
-    expect(filter("a").querySelector("strong").textContent).toBe("95");
+    expect(samples("a")).toEqual([[61, 1]]);
+    expect(filter("a").querySelector("strong").textContent).toBe("1");
+    expect(filter("a").textContent).toContain("100%");
+    animate.mockClear();
+    const marks = chart().querySelector<SVGGElement>(".ts-chart__marks");
+    const tick = chart().querySelector('[data-ts-key^="x-tick-label"]');
+
     await act(async () =>
       contracts({
         timestamp: timestamp(62),
-        data: ["k", "l", "m", "n", "o"].map((name) => ({ name, count: 150 })),
+        data: ["k", "l", "m", "n", "o"].map((name) => ({ name, count: 98 })),
       }),
     );
+    expect(chart().getAttribute("style")).toContain("overflow: hidden");
+    const clip = marks.querySelector("clipPath rect");
+    expect(marks.getAttribute("clip-path")).toBeTruthy();
+    expect(animate.mock.contexts).not.toContain(marks);
+    const line = marks.querySelector(".ts-chart__line");
+    const [frames] = animate.mock.calls[animate.mock.contexts.indexOf(line)];
+    const plot = onRender.mock.lastCall[0].scene.chart;
+    expect(Number(clip.getAttribute("x"))).toBeCloseTo(plot.x);
+    expect(Number(clip.getAttribute("width"))).toBeCloseTo(plot.width);
+    const offset = parseFloat((frames as Keyframe[])[0].translate as string);
+    expect(series("k")[0].x).toBeGreaterThan(plot.x + plot.width);
+    expect(offset).toBeCloseTo(plot.width / 30);
+    expect(animate.mock.contexts).toContain(tick);
     expect(filter("a")).toBeNull();
+    animate.mockClear();
     await act(async () =>
       contracts({ timestamp: timestamp(63), data: [{ name: "a", count: 99 }] }),
     );
+    expect(animate.mock.contexts).not.toContain(marks);
     expect(series("a")[0].color).toBe(originalColor);
-    expect(samples("a").slice(-2)).toEqual([
+    expect(filter("a").textContent).toContain("16.9%");
+    expect(samples("a")).toEqual([
       [61, 1],
       [63, 99],
     ]);
@@ -250,6 +294,7 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
     await act(async () => root.unmount());
     socket.off();
     container.remove();
+    animate.mockRestore();
     vi.unstubAllGlobals();
   }
 });

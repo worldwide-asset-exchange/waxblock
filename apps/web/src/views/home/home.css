@@ -30,6 +30,7 @@
 }
 
 .home-heading [role="status"],
+.home-chart-heading > span,
 .home-network small,
 .home-network dt {
   color: #c5c5e0;
@@ -129,6 +130,10 @@
   margin-bottom: 14px;
 }
 
+.home-chart-heading > span {
+  margin-left: auto;
+}
+
 .home-chart-modes {
   display: flex;
   padding: 3px;
@@ -192,7 +197,7 @@
 .home-contracts > div,
 .home-contracts button {
   display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) 60px 62px;
+  grid-template-columns: 12px minmax(0, 1fr) 60px 110px;
   align-items: center;
   text-align: right;
   gap: 8px;
@@ -201,6 +206,7 @@
 }
 
 .home-contracts > div {
+  white-space: nowrap;
   color: #c5c5e0;
   font-size: 13px;
   border-bottom: 1px solid #303054;
@@ -217,11 +223,22 @@
   min-height: 46px;
 }
 
-.home-contracts button span:nth-child(2) {
+.home-contracts button > span:nth-child(2) {
   text-align: left;
 }
 
 .home-contracts button span:nth-child(3) {
+  color: #c5c5e0;
+}
+
+.home-reported {
+  white-space: nowrap;
+}
+
+.home-reported > span {
+  display: inline-block;
+  min-width: 6ch;
+  font-size: 13px;
   color: #c5c5e0;
 }
 
@@ -255,7 +272,7 @@
   background: transparent;
 }
 
-.home-contracts button[aria-pressed="false"] span:nth-child(2) {
+.home-contracts button[aria-pressed="false"] > span:nth-child(2) {
   color: #b5b4d4;
   text-decoration: line-through;
 }
@@ -299,6 +316,13 @@
 .body_cont .wax-home .home-guilds th {
   font-size: 13px;
   color: #c5c5e0;
+}
+
+@media (min-width: 768px) {
+  .home-guilds th:first-child {
+    width: 1%;
+    white-space: nowrap;
+  }
 }
 
 .home-guilds :is(th, td):is(:first-child, :nth-child(4)) {

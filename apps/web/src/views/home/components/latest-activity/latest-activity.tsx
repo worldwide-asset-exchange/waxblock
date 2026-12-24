@@ -44,7 +44,7 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
   return (
     <>
       <div className="home-heading">
-        <h1 id="network-title">WAX network</h1>
+        <h1 id="network-title">Latest Activity</h1>
         {status && (
           <span role="status" data-status={status}>
             {status}
@@ -155,7 +155,7 @@ function ChainStats({
         </div>
       ))}
       <div>
-        <dt>Block producer</dt>
+        <dt>Current Producer</dt>
         <dd>
           {producer ? (
             <Link to={`/account/${producer}`}>{producer}</Link>

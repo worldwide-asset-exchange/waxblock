@@ -1,13 +1,20 @@
-import { areaY, defineChart, lineY, text } from "@tanstack/charts";
+import {
+  type ChartRenderContext,
+  areaY,
+  defineChart,
+  lineY,
+  text,
+} from "@tanstack/charts";
 import { d3Curve } from "@tanstack/charts/d3/shape";
 import { Chart } from "@tanstack/charts/react";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { curveMonotoneX } from "d3-shape";
-import { memo } from "react";
+import { memo, useRef } from "react";
 
 import { formatTimestamp } from "../../../app/utilities/date";
 import { numberFormat } from "../../../app/utilities/format";
+import { historySeconds } from "../activity-history";
 import type { NetworkActivity } from "../use-network-activity";
 
 const curve = d3Curve(curveMonotoneX);
@@ -26,30 +33,70 @@ type ActivityChartProps = {
 };
 
 function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
-  const {
-    contracts,
-    unit,
-    featured,
-    data,
-    channels,
-    times,
-    tickInterval,
-    axis,
-    max,
-  } = chartSeries({ feed, hidden, highlighted });
+  const { contracts, unit, data, channels, times, axis, max } = chartSeries({
+    feed,
+    hidden,
+    highlighted,
+  });
+  const time = feed.time;
+  const end = times.length > 1 ? time - 500 : time;
+  const scrollRef = useRef({
+    time,
+    animations: [] as Animation[],
+    distance: 0,
+  });
+
+  // Pan all time-dependent SVG layers together.
+  // Reprojecting every sample on each animation frame is expensive on busy feeds.
+  function scroll({ svg, scene }: ChartRenderContext) {
+    svg.style.overflow = "hidden";
+    const previous = scrollRef.current;
+    if (previous.time === time) return;
+    const progress =
+      previous.animations[0]?.effect?.getComputedTiming().progress ?? 1;
+    previous.animations.forEach((animation) => animation.cancel());
+    const animations: Animation[] = [];
+    // Carry over unfinished motion for short batches, but don't replay a backlog.
+    const seconds = (time - previous.time) / 1000;
+    const step = scene.chart.width / historySeconds;
+    const remaining = Math.min(step, previous.distance * (1 - progress));
+    const distance = step * seconds + remaining;
+    scrollRef.current = { time, animations, distance };
+    if (
+      seconds <= 0 ||
+      seconds > 3 ||
+      !svg.animate ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+
+    const timing = {
+      duration: 450,
+      easing: "linear",
+      fill: "backwards",
+    } as const;
+    for (const layer of svg.querySelectorAll(
+      '.ts-chart__marks > g, .ts-chart__focus-layer, [data-ts-key^="x-tick"], [data-ts-key^="x-grid"]',
+    )) {
+      animations.push(
+        layer.animate(
+          [{ translate: distance + "px" }, { translate: "0px" }],
+          timing,
+        ),
+      );
+    }
+  }
   const definition = defineChart({
+    clip: true,
+    margin: { left: 52, right: 18 },
     marks: [
-      // Shade only the featured contract. Keep nulls to break the path.
-      areaY(
-        data.filter((d) => d.name === featured.name),
-        {
-          ...channels,
-          y1: 0,
-          curve,
-          fill: contracts ? "url(#activity)" : featured.color,
-          fillOpacity: contracts ? 1 : 0.18,
-        },
-      ),
+      areaY(data, {
+        ...channels,
+        y1: 0,
+        curve,
+        fill: (d) => d.stroke,
+        fillOpacity: 0.2,
+      }),
       lineY(data, {
         ...channels,
         id: "trend",
@@ -58,38 +105,29 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
         strokeWidth: contracts ? 2.15 : 2.5,
       }),
       text(
-        data.filter((d) => d.marker),
+        data.filter((d) => d.value != null),
         {
           ...channels,
           text: (d) => markers[d.symbol],
           fill: (d) => d.stroke,
-          fontSize: contracts ? 12 : 8,
+          fontSize: 9,
         },
       ),
     ],
-    gradients: contracts
-      ? [
-          {
-            id: "activity",
-            stops: [
-              { offset: 0, color: featured.color, opacity: 0 },
-              { offset: 1, color: featured.color, opacity: 0.26 },
-            ],
-          },
-        ]
-      : [],
     scales: {
       x: {
-        scale: scaleLinear().domain([
-          Math.min(times[0], feed.time - 1000),
-          feed.time,
-        ]),
+        // Leave the newest half-step outside the clip so the next segment
+        // already crosses the boundary before the animation starts.
+        scale: scaleLinear().domain([end - historySeconds * 1000, end]),
         axis: {
           ...axis,
           ticks: {
             line: contracts ? false : undefined,
             values: times.filter(
-              (time) => times.length <= 12 || time % tickInterval === 0,
+              (tick) =>
+                tick <= end &&
+                tick >= end - historySeconds * 1000 &&
+                (times.length <= 12 || tick % 5000 === 0),
             ),
             format: (time) => formatTimestamp(time, "mm:ss", true),
           },
@@ -120,11 +158,13 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
       use: tooltip,
       content: (points) => ({
         title: `${formatTimestamp(points[0].xValue, "HH:mm:ss", true)} UTC`,
-        rows: points.map(({ datum }) => ({
-          label: datum.name,
-          value: `${numberFormat(datum.value)} ${unit}`,
-          color: datum.color,
-        })),
+        rows: points
+          .filter(({ datum }) => datum.value != null)
+          .map(({ datum }) => ({
+            label: datum.name,
+            value: `${numberFormat(datum.value)} ${unit}`,
+            color: datum.color,
+          })),
       }),
     },
   });
@@ -132,13 +172,14 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
   return (
     <Chart
       definition={definition}
+      onRender={scroll}
       height={270}
       ariaLabel={
         contracts
           ? "Contract actions per second"
           : "Network transactions per second"
       }
-      ariaDescription="Gaps indicate missing samples. Use the arrow keys to inspect values by second."
+      ariaDescription="Markers indicate reported samples. Use the arrow keys to inspect reported values."
     />
   );
 }
@@ -159,35 +200,34 @@ function chartSeries({ feed, hidden, highlighted }: ActivityChartProps) {
         },
       ];
   const active = series.find(({ name }) => name === highlighted);
-  const featured = active ?? series[0];
   const data = series.flatMap(({ name, color, symbol, points }) =>
-    points.map(([time, value], i) => ({
-      time,
-      value,
-      name,
-      color,
-      symbol,
-      stroke:
-        active && active.name !== name
-          ? `color-mix(in srgb, ${color} 28%, transparent)`
-          : color,
-      // Mark the end of each run, including observations surrounded by gaps.
-      marker: !contracts || points[i + 1]?.[1] == null,
-    })),
+    // An omitted contract contributes nothing to the reported totals. Keep
+    // the null for tooltips and markers so it is distinct from a measured zero.
+    points
+      .filter(([, value]) => contracts || value !== null)
+      .map(([time, value]) => ({
+        time,
+        value,
+        plotted: value ?? 0,
+        symbol,
+        name,
+        color,
+        stroke:
+          active && active.name !== name
+            ? `color-mix(in srgb, ${color} 28%, transparent)`
+            : color,
+      })),
   );
-  const channels = { x: "time", y: "value", z: "name", key: "time" } as const;
+  const channels = { x: "time", y: "plotted", z: "name", key: "time" } as const;
   const times = series[0].points.map(([time]) => time);
-  const tickInterval = contracts && times.length > 35 ? 10_000 : 5_000;
   const axis = contracts ? { line: false, tickLabels: { fontSize: 12 } } : {};
   const max = Math.max(1, ...data.map(({ value }) => value ?? 0));
   return {
     contracts,
     unit,
-    featured,
     data,
     channels,
     times,
-    tickInterval,
     axis,
     max,
   };
