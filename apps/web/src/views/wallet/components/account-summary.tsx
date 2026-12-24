@@ -1,14 +1,15 @@
-import { useContext } from "react";
+import { use } from "react";
+
 import ResourceUtilization from "../../../app/components/resource-utilization";
+import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { calculateBreakDown } from "../../../app/utilities/account";
-import { tokenFormat } from "../../../app/utilities/format";
 import { formatUsdBalance } from "../../../app/utilities/account-prices";
 import { formatTimestamp } from "../../../app/utilities/date";
-import config from "../../../app/config";
+import { tokenFormat } from "../../../app/utilities/format";
 
 const AccountSummary = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { tokenPrice } = wallet;
   const { account, delband, userres } = wallet.walletAccount;
 

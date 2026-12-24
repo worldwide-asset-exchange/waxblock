@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from "react";
 import Skeleton from "react-loading-skeleton";
+
 import { dateToISO, formatTimestamp } from "../../utilities/date";
 import Icon from "../ui/Icon";
+
 import "./detail-summary.css";
 
 type Lookup = {

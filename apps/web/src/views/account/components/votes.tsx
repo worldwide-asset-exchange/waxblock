@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+
 import config from "../../../app/config";
 import { calculateVotingPower } from "../../../app/utilities/account";
 import { tokenFormat } from "../../../app/utilities/format";

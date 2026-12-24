@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test, vi } from "vitest";
+
 import WalletInput from "./wallet-input";
 
 test("field help is described even when closed and opens without hover or submitting the form", async () => {

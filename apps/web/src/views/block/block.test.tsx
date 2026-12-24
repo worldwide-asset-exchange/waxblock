@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, test, vi } from "vitest";
+
 import Block from "./block";
 
 vi.mock("../../app/services/blockchainApiManager", () => ({

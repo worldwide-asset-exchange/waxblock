@@ -1,5 +1,6 @@
-import { useContext, useState } from "react";
+import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
+
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import type { WalletTransaction } from "../../../../app/types/blockchain";
 import WalletInput from "../../components/wallet-input";
@@ -7,7 +8,7 @@ import { keyError, useWalletForm } from "../../use-wallet-form";
 import PermissionReview from "../permission-review";
 
 const Basic = () => {
-  const { session } = useContext(WalletContext);
+  const { session } = use(WalletContext);
   const [keys, setKeys] = useState({ active: "", owner: "" });
   const [review, setReview] = useState<WalletTransaction | null>(null);
   const { field, onSubmit } = useWalletForm(

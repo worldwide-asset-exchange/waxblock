@@ -1,9 +1,10 @@
-import { useContext } from "react";
+import { use } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+
 import { WalletContext } from "../../../app/contexts/wallet-context";
 
 const Ram = () => {
-  const { ramPrice } = useContext(WalletContext);
+  const { ramPrice } = use(WalletContext);
   const location = useLocation();
 
   return (

@@ -1,19 +1,20 @@
+import { useQuery } from "@tanstack/react-query";
+import { APIClient } from "@wharfkit/antelope";
 import { addHours, addMonths, isAfter, isBefore } from "date-fns";
-import { useContext, useEffect, useMemo } from "react";
+import { use, useMemo } from "react";
 import { useState } from "react";
+import Countdown from "react-countdown";
 import { Helmet } from "react-helmet-async";
+
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import Countdown from "react-countdown";
-import { dateToISO, formatTimestamp } from "../../../app/utilities/date";
-import { tokenFormat } from "../../../app/utilities/format";
-import { useQuery } from "@tanstack/react-query";
-import { APIClient } from "@wharfkit/antelope";
 import {
   calculateVoterFunding,
   fetchWaxInflationPolicy,
 } from "../../../app/services/waxInflation";
+import { dateToISO, formatTimestamp } from "../../../app/utilities/date";
+import { tokenFormat } from "../../../app/utilities/format";
 
 function stringToBigInt(value) {
   return BigInt(value.toString().split(".")[0]);
@@ -56,13 +57,9 @@ function fixGState(_gstate) {
 
 //const user = {actor:'tc1b2.wam',permission:'active'};
 const GbmRewards = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
 
-  const [global, setGlobal] = useState(null);
-  const [currencyStats, setCurrencyStats] = useState(null);
-  const [genesis, setGenesis] = useState(null);
-  const [voters, setVoters] = useState(null);
   const [nextGenesisRewards, setNextGenesisRewards] = useState(0);
   const { data: inflationPolicy, isError: policyError } = useQuery({
     queryKey: ["waxInflationPolicy", config.chain_id, config.endpoints.default],
@@ -75,38 +72,40 @@ const GbmRewards = () => {
   const toDate = (value) => new Date(dateToISO(value) || value);
   /* global BigInt */
 
-  useEffect(() => {
-    BlockchainApiManager.getTableRows({
-      code: "eosio",
-      scope: "eosio",
-      table: "global",
-      lower_bound: "",
-      upper_bound: "",
-      limit: 1,
-    }).then((response) => {
-      setGlobal(response);
-    });
-
-    BlockchainApiManager.getCurrencyStats({
-      code: "eosio.token",
-      symbol: "WAX",
-    }).then((response) => {
-      setCurrencyStats(response);
-    });
-
-    if (session) {
-      const actor = session.actor.toString();
+  const actor = session?.actor.toString();
+  const { data: global } = useQuery({
+    queryKey: ["gbmGlobal", config.endpoints.default],
+    queryFn: () =>
+      BlockchainApiManager.getTableRows({
+        code: "eosio",
+        scope: "eosio",
+        table: "global",
+        limit: 1,
+      }),
+  });
+  const { data: currencyStats } = useQuery({
+    queryKey: ["gbmCurrencyStats", config.endpoints.default],
+    queryFn: () =>
+      BlockchainApiManager.getCurrencyStats({
+        code: "eosio.token",
+        symbol: "WAX",
+      }),
+  });
+  const { data: genesis } = useQuery({
+    queryKey: ["gbmGenesis", config.endpoints.default, actor],
+    enabled: Boolean(actor),
+    queryFn: () =>
       BlockchainApiManager.getTableRows({
         code: "eosio",
         scope: actor,
         table: "genesis",
-        lower_bound: "",
-        upper_bound: "",
         limit: 1,
-      }).then((response) => {
-        setGenesis(response);
-      });
-
+      }),
+  });
+  const { data: voters } = useQuery({
+    queryKey: ["gbmVoters", config.endpoints.default, actor],
+    enabled: Boolean(actor),
+    queryFn: () =>
       BlockchainApiManager.getTableRows({
         code: "eosio",
         scope: "eosio",
@@ -114,11 +113,8 @@ const GbmRewards = () => {
         lower_bound: actor,
         upper_bound: actor,
         limit: 1,
-      }).then((response) => {
-        setVoters(response);
-      });
-    }
-  }, [session]);
+      }),
+  });
 
   const calculateNextGenesisRewards = () => {
     const rewardsPerDay = parseFloat(genesis.rows[0].balance) / 1096;
@@ -184,7 +180,9 @@ const GbmRewards = () => {
     return reward;
   }, [walletAccount, global, currencyStats, inflationPolicy, policyError]);
 
-  const nextGenesisClaimDate = addMonths(new Date(), 1).getTime();
+  const [nextGenesisClaimDate] = useState(() =>
+    addMonths(new Date(), 1).getTime(),
+  );
 
   const nextVotersClaimDate = useMemo(() => {
     if (voters?.rows[0]?.last_claim_time) {

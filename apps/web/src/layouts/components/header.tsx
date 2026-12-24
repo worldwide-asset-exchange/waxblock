@@ -1,17 +1,18 @@
+import { X } from "lucide-react";
+import { useCallback, use, useEffect, useRef, useState } from "react";
 import {
   createSearchParams,
   Link,
   useLocation,
   useNavigate,
 } from "react-router";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
-import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
-import { WalletContext } from "../../app/contexts/wallet-context";
-import Search from "./search";
-import ManageAccounts from "./manage-accounts";
+
 import config from "../../app/config";
+import { WalletContext } from "../../app/contexts/wallet-context";
+import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
+import ManageAccounts from "./manage-accounts";
 import NetworkSelector from "./network-selector";
+import Search from "./search";
 
 type HeaderMenuProps = {
   activeMenu: string;
@@ -164,7 +165,7 @@ const HeaderMenu = ({
 );
 
 const Header = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
@@ -189,33 +190,26 @@ const Header = () => {
       if (!collapsedHeader.matches) closeMobileMenu();
     };
 
-    closeAtDesktopWidth();
     collapsedHeader.addEventListener("change", closeAtDesktopWidth);
     return () => {
       collapsedHeader.removeEventListener("change", closeAtDesktopWidth);
     };
   }, [closeMobileMenu]);
 
-  const globalQueryParams = wallet?.globalQueryParams;
-  useEffect(() => {
-    if (config.network_type !== "localnet" || !globalQueryParams) return;
-
-    const params = createSearchParams(location.search);
-    const previousSearch = params.toString();
-    for (const [key, value] of Object.entries(globalQueryParams)) {
+  const params = createSearchParams(location.search);
+  const previousSearch = params.toString();
+  if (config.network_type === "localnet" && wallet?.globalQueryParams) {
+    for (const [key, value] of Object.entries(wallet.globalQueryParams))
       params.set(key, value);
-    }
-    if (params.toString() === previousSearch) return;
-
-    void navigate(
-      {
-        pathname: location.pathname,
-        search: params.toString(),
-        hash: location.hash,
-      },
-      { replace: true, state: location.state },
-    );
-  }, [globalQueryParams, location, navigate]);
+  }
+  const search = params.toString();
+  useEffect(() => {
+    if (search !== previousSearch)
+      void navigate(
+        { pathname: location.pathname, search, hash: location.hash },
+        { replace: true, state: location.state },
+      );
+  }, [location, navigate, previousSearch, search]);
 
   if (!wallet) return null;
   const { session, multisig } = wallet;

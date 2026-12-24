@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
+import type { ChartRenderContext } from "@tanstack/charts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { io } from "socket.io-client";
 import { expect, test, vi } from "vitest";
+
 import { SocketContext } from "../../../app/contexts/socket-context";
-import type { ChartRenderContext } from "@tanstack/charts";
 import { useNetworkActivity } from "../use-network-activity";
 import Explorer from "./explorer";
 
@@ -27,9 +28,9 @@ test("tracks contracts by name through rank changes, gaps, filters and switching
   socket.connected = true;
   const renderExplorer = (showChart: boolean) =>
     root.render(
-      <SocketContext.Provider value={socket}>
+      <SocketContext value={socket}>
         <Activity showChart={showChart} />
-      </SocketContext.Provider>,
+      </SocketContext>,
     );
 
   try {

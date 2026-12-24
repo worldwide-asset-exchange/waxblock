@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { io, type Socket } from "socket.io-client";
 import { afterEach, expect, test, vi } from "vitest";
+
+import config from "../../app/config";
 import { SocketContext } from "../../app/contexts/socket-context";
 import FetchManager from "../../app/services/fetchManager";
-import config from "../../app/config";
 import Home from "./home";
 
 const loadExplorer = vi.hoisted(() => vi.fn());
@@ -45,9 +46,9 @@ const mountHome = async (socket: Socket | null) => {
       root.render(
         <MemoryRouter>
           <QueryClientProvider client={client}>
-            <SocketContext.Provider value={provider}>
+            <SocketContext value={provider}>
               <Home />
-            </SocketContext.Provider>
+            </SocketContext>
           </QueryClientProvider>
         </MemoryRouter>,
       ),

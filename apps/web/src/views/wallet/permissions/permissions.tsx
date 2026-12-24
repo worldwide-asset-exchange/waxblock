@@ -1,11 +1,12 @@
+import { use } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, Outlet, useLocation } from "react-router";
-import { useContext } from "react";
+
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import AccountPermissions from "../components/account-permissions";
 
 const Permissions = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const { account, accInfo } = wallet.walletAccount;
   const location = useLocation();

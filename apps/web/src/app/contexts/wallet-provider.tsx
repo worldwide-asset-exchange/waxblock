@@ -1,26 +1,27 @@
-import React, { useCallback, useEffect, useState, useRef } from "react";
-import { WalletContext, type WalletContextType } from "./wallet-context";
-import BlockchainApiManager from "../services/blockchainApiManager";
 import { useQuery } from "@tanstack/react-query";
-import FetchManager from "../services/fetchManager";
-import { positivePrice } from "../utilities/account-prices";
-import config from "../config";
-import {
-  NetworkEndpoints,
-  resolveNetworkEndpoints,
-  ENDPOINT_CHANGE_EVENT,
-  endpointSettings,
-} from "../utilities/network-endpoints";
-import { ensureHealthyEndpoint } from "../services/endpointHealth";
-import { fetchWalletRpc } from "../services/wallet-rpc";
-import { useLocation, useNavigate } from "react-router";
 import type { SessionKit, Session, SerializedSession } from "@wharfkit/session";
+import React, { useCallback, useEffect, useState, useRef } from "react";
+import { useLocation, useNavigate } from "react-router";
+
+import config from "../config";
+import BlockchainApiManager from "../services/blockchainApiManager";
+import { ensureHealthyEndpoint } from "../services/endpointHealth";
+import FetchManager from "../services/fetchManager";
+import { fetchWalletRpc } from "../services/wallet-rpc";
 import type {
   ChainAction,
   RammarketTableResponse,
   TableRowsResponse,
   WalletAccount,
 } from "../types/blockchain";
+import { positivePrice } from "../utilities/account-prices";
+import {
+  NetworkEndpoints,
+  resolveNetworkEndpoints,
+  ENDPOINT_CHANGE_EVENT,
+  endpointSettings,
+} from "../utilities/network-endpoints";
+import { WalletContext, type WalletContextType } from "./wallet-context";
 
 const emptyWalletAccount: WalletAccount = {
   account: null,
@@ -73,12 +74,12 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       return false;
     }
   });
-  const sessionKitPromise = useRef<Promise<SessionKit> | null>(null);
-  const restorePromise = useRef<Promise<Session | void> | null>(null);
-  const loginPromise = useRef<Promise<void> | null>(null);
-  const sessionVersion = useRef(0);
+  const sessionKitPromiseRef = useRef<Promise<SessionKit> | null>(null);
+  const restorePromiseRef = useRef<Promise<Session | void> | null>(null);
+  const loginPromiseRef = useRef<Promise<void> | null>(null);
+  const sessionVersionRef = useRef(0);
   const initSessionKit = useCallback(() => {
-    sessionKitPromise.current ??= (async () => {
+    sessionKitPromiseRef.current ??= (async () => {
       const [{ SessionKit }, { WebUI }, cloudWallet, anchor, cleos] =
         await Promise.all([
           import("@wharfkit/session"),
@@ -125,15 +126,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       setSessionKit(kit);
       return kit;
     })().catch((error) => {
-      sessionKitPromise.current = null;
+      sessionKitPromiseRef.current = null;
       setWalletLoadFailed(true);
       throw error;
     });
-    return sessionKitPromise.current;
+    return sessionKitPromiseRef.current;
   }, []);
 
   const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
-  const signing = useRef(false);
+  const signingRef = useRef(false);
   const [transactionPending, setTransactionPending] = useState(false);
   const [transactionAlert, setTransactionAlert] = useState(null);
   const [multisig, setMultisig] = useState({
@@ -141,7 +142,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     walletTransaction: null,
   });
   const [globalQueryParams, setGlobalQueryParams] = useState({});
-  const [networkEndpoints, _setNetworkEndpoints] = useState<NetworkEndpoints>(
+  const [networkEndpoints, setNetworkEndpoints] = useState<NetworkEndpoints>(
     () => {
       const endpoints = resolveNetworkEndpoints();
       // Sync config.endpoints on init
@@ -155,9 +156,9 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
     const actor = activeSession.actor.toString();
 
-    const version = sessionVersion.current;
+    const version = sessionVersionRef.current;
     const update = (fields: Partial<WalletAccount>) => {
-      if (version !== sessionVersion.current) return;
+      if (version !== sessionVersionRef.current) return;
       setWalletAccount((previous) => ({ ...previous, ...fields }));
     };
 
@@ -189,7 +190,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const activateSession = useCallback(
     (newSession: Session | null | undefined) => {
-      sessionVersion.current++;
+      sessionVersionRef.current++;
       const activeSession = newSession ?? null;
       setSession(activeSession);
       setWalletAccount(emptyWalletAccount);
@@ -206,10 +207,10 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     [loadWalletAccount],
   );
 
-  const setNetworkEndpoints = useCallback(
+  const applyNetworkEndpoints = useCallback(
     (endpoints: NetworkEndpoints) => {
       applyEndpointsToConfig(endpoints);
-      _setNetworkEndpoints(endpoints);
+      setNetworkEndpoints(endpoints);
       applyRpcEndpoint(endpoints.rpcEndpoint, session, sessionKitRef.current);
     },
     [session],
@@ -219,11 +220,12 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
 
   useEffect(() => {
-    const syncEndpoints = () => setNetworkEndpoints(resolveNetworkEndpoints());
+    const syncEndpoints = () =>
+      applyNetworkEndpoints(resolveNetworkEndpoints());
     window.addEventListener(ENDPOINT_CHANGE_EVENT, syncEndpoints);
     return () =>
       window.removeEventListener(ENDPOINT_CHANGE_EVENT, syncEndpoints);
-  }, [setNetworkEndpoints]);
+  }, [applyNetworkEndpoints]);
 
   useEffect(() => {
     if (config.network_type === "localnet") return;
@@ -244,35 +246,35 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, []);
 
-  const restoreSessionOnMount = useRef(restoringSession);
+  const restoreSessionOnMountRef = useRef(restoringSession);
 
   const restoreSavedSession = useCallback(() => {
-    if (!restoreSessionOnMount.current) return restorePromise.current;
-    restoreSessionOnMount.current = false;
+    if (!restoreSessionOnMountRef.current) return restorePromiseRef.current;
+    restoreSessionOnMountRef.current = false;
 
-    const version = sessionVersion.current;
-    restorePromise.current = initSessionKit()
+    const version = sessionVersionRef.current;
+    restorePromiseRef.current = initSessionKit()
       .then(async (kit) => {
         const sessions = await kit.getSessions();
         const saved = sessions.find(
           (entry) => entry.default && String(entry.chain) === getChainId(),
         );
-        if (saved && version === sessionVersion.current) {
+        if (saved && version === sessionVersionRef.current) {
           return kit.restore(saved);
         }
       })
       .then((restored) => {
-        if (restored && version === sessionVersion.current) {
+        if (restored && version === sessionVersionRef.current) {
           activateSession(restored);
           return restored;
         }
       })
       .catch((error) => console.error("WharfKit restore error:", error))
       .finally(() => {
-        restorePromise.current = null;
+        restorePromiseRef.current = null;
         setRestoringSession(false);
       });
-    return restorePromise.current;
+    return restorePromiseRef.current;
   }, [initSessionKit, activateSession]);
 
   useEffect(() => {
@@ -281,7 +283,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const login = useCallback(
     (autoConnect = false) => {
-      loginPromise.current ??= (async () => {
+      loginPromiseRef.current ??= (async () => {
         if (await restoreSavedSession()) return;
 
         const kit = await initSessionKit();
@@ -289,9 +291,9 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         const activeSession = restored ?? (await kit.login()).session;
         if (activeSession) activateSession(activeSession);
       })().finally(() => {
-        loginPromise.current = null;
+        loginPromiseRef.current = null;
       });
-      return loginPromise.current;
+      return loginPromiseRef.current;
     },
     [activateSession, initSessionKit, restoreSavedSession],
   );
@@ -365,7 +367,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         walletTransaction,
       });
       setTimeout(() => {
-        if (version !== sessionVersion.current) return;
+        if (version !== sessionVersionRef.current) return;
         setRefresh(new Date().toISOString());
         if (session) {
           loadWalletAccount(session);
@@ -399,7 +401,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const submitTransaction = useCallback(
     async (walletTransaction) => {
-      if (signing.current) return;
+      if (signingRef.current) return;
       if (multisig.mode === true && location.pathname !== "/wallet/msig") {
         walletTransaction.type = "msig";
 
@@ -421,8 +423,8 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
 
-      const version = sessionVersion.current;
-      signing.current = true;
+      const version = sessionVersionRef.current;
+      signingRef.current = true;
       setTransactionPending(true);
       setTransactionAlert(null);
       try {
@@ -474,7 +476,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       } catch (error) {
         transactionError(error, walletTransaction);
       } finally {
-        signing.current = false;
+        signingRef.current = false;
         setTransactionPending(false);
       }
     },
@@ -549,13 +551,13 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     rammarket: rammarket,
     ramPrice: ramPrice,
     networkEndpoints: networkEndpoints,
-    setNetworkEndpoints: setNetworkEndpoints,
+    setNetworkEndpoints: applyNetworkEndpoints,
   };
 
   return (
-    <WalletContext.Provider value={wallet as WalletContextType}>
+    <WalletContext value={wallet as WalletContextType}>
       {children}
-    </WalletContext.Provider>
+    </WalletContext>
   );
 };
 

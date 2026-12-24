@@ -1,6 +1,7 @@
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
-import react from "@vitejs/plugin-react";
+
 import { buildInfo } from "../../scripts/build-info.mjs";
 
 // https://vitejs.dev/config/

@@ -1,8 +1,11 @@
 import { format, isValid, parseISO } from "date-fns";
 import { Calendar } from "lucide-react";
 import { DayPicker, DateRange } from "react-day-picker";
+
 import "react-day-picker/dist/style.css";
+
 import { useMemo, useState } from "react";
+
 import { localDateTimeToISO } from "../../utilities/date";
 
 export type DateRangeValue = {
@@ -29,10 +32,13 @@ const toTimeInput = (value: string | null, fallback: string) => {
 
 const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
   const [open, setOpen] = useState(false);
-  const [startDate, setStartDate] = useState(toDateInput(value.start));
-  const [endDate, setEndDate] = useState(toDateInput(value.end));
-  const [startTime, setStartTime] = useState(toTimeInput(value.start, "00:00"));
-  const [endTime, setEndTime] = useState(toTimeInput(value.end, "23:59"));
+  const [today] = useState(() => new Date());
+  const [startDate, setStartDate] = useState(() => toDateInput(value.start));
+  const [endDate, setEndDate] = useState(() => toDateInput(value.end));
+  const [startTime, setStartTime] = useState(() =>
+    toTimeInput(value.start, "00:00"),
+  );
+  const [endTime, setEndTime] = useState(() => toTimeInput(value.end, "23:59"));
 
   const selectedRange = useMemo<DateRange | undefined>(() => {
     const from = startDate ? new Date(`${startDate}T00:00:00`) : undefined;
@@ -94,7 +100,7 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
               setStartDate(range?.from ? format(range.from, "yyyy-MM-dd") : "");
               setEndDate(range?.to ? format(range.to, "yyyy-MM-dd") : "");
             }}
-            disabled={{ after: new Date() }}
+            disabled={{ after: today }}
           />
           <div className="wb-date-range-times">
             <label>

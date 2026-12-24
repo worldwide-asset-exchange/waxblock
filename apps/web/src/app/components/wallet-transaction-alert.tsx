@@ -1,8 +1,9 @@
-import type { TransactionAlert } from "../types/blockchain";
-import { useContext, useEffect } from "react";
 import { X } from "lucide-react";
+import { use, useEffect } from "react";
 import { useLocation } from "react-router";
+
 import { WalletContext } from "../contexts/wallet-context";
+import type { TransactionAlert } from "../types/blockchain";
 import { getShortTrxId } from "../utilities/transaction";
 
 const titles = {
@@ -13,7 +14,7 @@ const titles = {
 };
 
 const WalletTransactionAlert = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { pathname } = useLocation();
   const setTransactionAlert = wallet?.setTransactionAlert;
 

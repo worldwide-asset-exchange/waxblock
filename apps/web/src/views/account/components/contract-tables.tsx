@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { createSearchParams, useNavigate, useSearchParams } from "react-router";
-import BlockchainApiManager from "../../../app/services/blockchainApiManager";
+
 import AutocompleteInput, {
   AutocompleteItem,
 } from "../../../app/components/ui/AutocompleteInput";
+import config from "../../../app/config";
+import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 
 const ContractTables = ({ accountAbi }) => {
   const navigate = useNavigate();
@@ -17,7 +20,6 @@ const ContractTables = ({ accountAbi }) => {
     limit: searchParams.get("limit") || 10,
     reverse: false,
   }));
-  const [tableRows, setTableRows] = useState({});
 
   const activeTable = useMemo(() => {
     const table = accountAbi.abi.tables.find(
@@ -28,37 +30,38 @@ const ContractTables = ({ accountAbi }) => {
     );
   }, [accountAbi, tableParams.table]);
 
-  const loadTableRows = useCallback(
-    (more = false, nextKey = "") => {
-      navigate(
-        {
-          search: `?${createSearchParams(tableParams).toString()}`,
-          hash: "contract-tables",
-        },
-        { replace: true },
-      );
-
-      BlockchainApiManager.getTableRows({
-        ...tableParams,
-        lower_bound: more ? nextKey : tableParams.lower_bound,
-      }).then((results) => {
-        if (more) {
-          setTableRows((currentRows) => ({
-            more: results.more,
-            next_key: results.next_key,
-            rows: [...currentRows.rows, ...results.rows],
-          }));
-        } else {
-          setTableRows(results);
-        }
-      });
-    },
-    [navigate, tableParams],
-  );
-
   useEffect(() => {
-    loadTableRows();
-  }, [tableParams.table, loadTableRows]);
+    void navigate(
+      {
+        search: `?${createSearchParams(tableParams).toString()}`,
+        hash: "contract-tables",
+      },
+      { replace: true },
+    );
+  }, [navigate, tableParams]);
+  const { data, refetch, fetchNextPage, hasNextPage, isFetching } =
+    useInfiniteQuery({
+      queryKey: ["contractTable", config.endpoints.default, tableParams],
+      initialPageParam: tableParams.lower_bound,
+      queryFn: ({ pageParam }) =>
+        BlockchainApiManager.getTableRows({
+          ...tableParams,
+          lower_bound: pageParam,
+        }),
+      getNextPageParam: (last) =>
+        last.more && last.next_key ? last.next_key : undefined,
+    });
+  const rows = useMemo(
+    // Arbitrary contract tables do not always expose their primary key.
+    () =>
+      data?.pages.flatMap((page, i) =>
+        page.rows.map((row, offset) => ({
+          row,
+          key: row.id ?? `page:${data.pageParams[i]}:${offset}`,
+        })),
+      ) ?? [],
+    [data],
+  );
 
   const [items, setItems] = useState<AutocompleteItem[]>([]);
 
@@ -85,7 +88,7 @@ const ContractTables = ({ accountAbi }) => {
   return (
     <>
       <h3>Select Table</h3>
-      {accountAbi.abi.tables.map((table, index) => (
+      {accountAbi.abi.tables.map((table) => (
         <a
           className={`more_btn ${
             activeTable?.name === table.name ? "active" : ""
@@ -102,7 +105,7 @@ const ContractTables = ({ accountAbi }) => {
               activeTable?.name === table.name ? "#7D70F6" : "#404047",
             textTransform: "none",
           }}
-          key={index}
+          key={table.name}
           onClick={() => {
             setTableParams({
               ...tableParams,
@@ -225,32 +228,30 @@ const ContractTables = ({ accountAbi }) => {
                   <input
                     type="button"
                     value="Refresh"
-                    onClick={() => loadTableRows()}
+                    onClick={() => void refetch()}
                   />
                 </div>
               </div>
             </form>
             <h3>Table Result</h3>
-            {tableRows && tableRows.rows && tableRows.rows.length ? (
+            {rows.length ? (
               <>
                 <div className="table-wrapper" style={{ overflowX: "auto" }}>
                   <table className="large">
                     <thead>
                       <tr>
                         <th>#</th>
-                        {Object.keys(tableRows.rows[0]).map(
-                          (header, headerIndex) => (
-                            <th key={headerIndex}>{header}</th>
-                          ),
-                        )}
+                        {Object.keys(rows[0].row).map((header) => (
+                          <th key={header}>{header}</th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {tableRows.rows.map((row, rowIndex) => (
-                        <tr key={rowIndex}>
+                      {rows.map(({ row, key }, rowIndex) => (
+                        <tr key={key}>
                           <td>{rowIndex + 1}</td>
-                          {Object.keys(row).map((rowKey, rowKeyIndex) => (
-                            <td key={rowKeyIndex}>
+                          {Object.keys(row).map((rowKey) => (
+                            <td key={rowKey}>
                               {typeof row[rowKey] === "object"
                                 ? JSON.stringify(row[rowKey])
                                 : row[rowKey]}
@@ -261,14 +262,14 @@ const ContractTables = ({ accountAbi }) => {
                     </tbody>
                   </table>
                 </div>
-                {tableRows.more ? (
+                {hasNextPage ? (
                   <div style={{ textAlign: "center", marginTop: "10px" }}>
                     <a
                       href="#"
                       className="more_btn"
                       onClick={(e) => {
                         e.preventDefault();
-                        loadTableRows(true, tableRows.next_key);
+                        if (!isFetching) void fetchNextPage();
                       }}
                     >
                       view more

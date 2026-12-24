@@ -1,14 +1,17 @@
-import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router";
-import { HelmetProvider } from "react-helmet-async";
-import App from "./App";
 import {
   QueryCache,
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
+import ReactDOM from "react-dom/client";
+import { HelmetProvider } from "react-helmet-async";
 import { SkeletonTheme } from "react-loading-skeleton";
+import { BrowserRouter } from "react-router";
+
+import App from "./App";
+
 import "react-loading-skeleton/dist/skeleton.css";
+
 import { WalletContextProvider } from "./app/contexts/wallet-provider";
 
 const queryClient = new QueryClient({

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
-import config from "../../../app/config";
-import Pagination from "../../../app/components/ui/Pagination";
-import { tokenFormat } from "../../../app/utilities/format";
 import Skeleton from "react-loading-skeleton";
+import { Link } from "react-router";
+
+import Pagination from "../../../app/components/ui/Pagination";
+import config from "../../../app/config";
 import { formatTimestamp } from "../../../app/utilities/date";
+import { tokenFormat } from "../../../app/utilities/format";
 
 const PAGE_SIZE = 100;
 
@@ -54,24 +55,22 @@ const NameBidsTableBody = ({
       </thead>
       <tbody>
         {!bids &&
-          Array(5)
-            .fill(0)
-            .map((_, index) => (
-              <tr key={index}>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-                <td>
-                  <Skeleton />
-                </td>
-              </tr>
-            ))}
+          [1, 2, 3, 4, 5].map((slot) => (
+            <tr key={slot}>
+              <td>
+                <Skeleton />
+              </td>
+              <td>
+                <Skeleton />
+              </td>
+              <td>
+                <Skeleton />
+              </td>
+              <td>
+                <Skeleton />
+              </td>
+            </tr>
+          ))}
         {visibleBids?.map((bid) => (
           <tr key={`${bid.newname}-${bid.high_bidder}-${bid.last_bid_time}`}>
             <td>{bid.newname}</td>

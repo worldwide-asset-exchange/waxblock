@@ -1,14 +1,15 @@
-import WalletInput from "../../components/wallet-input";
-import { useWalletForm, bytesError } from "../../use-wallet-form";
-import { useContext, useState } from "react";
-import { useOutletContext } from "react-router";
+import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { useOutletContext } from "react-router";
+
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import { numberFormat, tokenFormat } from "../../../../app/utilities/format";
+import WalletInput from "../../components/wallet-input";
+import { useWalletForm, bytesError } from "../../use-wallet-form";
 
 const Sell = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
   const { account } = walletAccount;
   const [ramPrice] = useOutletContext<[number]>();

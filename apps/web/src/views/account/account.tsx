@@ -1,35 +1,31 @@
-import {
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { ChevronDown } from "lucide-react";
-import ResourceUtilization from "../../app/components/resource-utilization";
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
-import { tokenFormat } from "../../app/utilities/format";
-import { formatUsdBalance } from "../../app/utilities/account-prices";
-import NftAssets from "./components/nft-assets";
-import Transactions from "./components/transactions";
-import { calculateBreakDown } from "../../app/utilities/account";
+import { ChevronDown } from "lucide-react";
+import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Helmet } from "react-helmet-async";
+import Skeleton from "react-loading-skeleton";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+
+import ResourceUtilization from "../../app/components/resource-utilization";
+import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
-import Tokens from "./components/tokens";
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import LocalnetManager from "../../app/services/localnetManager";
+import { calculateBreakDown } from "../../app/utilities/account";
+import { formatUsdBalance } from "../../app/utilities/account-prices";
+import { fromNow } from "../../app/utilities/date";
+import { tokenFormat } from "../../app/utilities/format";
+import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
+import ContractAbi from "./components/contract-abi";
 import ContractActions from "./components/contract-actions";
 import ContractTables from "./components/contract-tables";
-import ContractAbi from "./components/contract-abi";
-import Keys from "./components/keys";
-import Staked from "./components/staked";
 import DownloadTransfers from "./components/download-transfers";
-import config from "../../app/config";
+import Keys from "./components/keys";
+import NftAssets from "./components/nft-assets";
+import Staked from "./components/staked";
+import Tokens from "./components/tokens";
+import Transactions from "./components/transactions";
 import Votes from "./components/votes";
-import LocalnetManager from "../../app/services/localnetManager";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
-import { fromNow } from "../../app/utilities/date";
-import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
+
 import "./account.css";
 
 const compactQuery = "(max-width: 1027px)";
@@ -47,17 +43,17 @@ const Account = () => {
   );
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
-  const sectionPicker = useRef<HTMLButtonElement>(null);
+  const sectionPickerRef = useRef<HTMLButtonElement>(null);
   const closeSections = () => {
     setSectionsOpen(false);
-    sectionPicker.current?.focus();
+    sectionPickerRef.current?.focus();
   };
   const params = useParams();
   const accountName = params.account?.toLowerCase();
   const location = useLocation();
   const navigate = useNavigate();
   const activeTab = getAccountTabFromHash(location.hash);
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, tokenPrice, restoringSession, showWalletConnectModal } =
     wallet;
 
@@ -354,7 +350,7 @@ const Account = () => {
             {compact ? (
               <button
                 type="button"
-                ref={sectionPicker}
+                ref={sectionPickerRef}
                 aria-expanded={sectionsOpen}
                 aria-controls="account-sections"
                 onClick={() => setSectionsOpen((open) => !open)}
@@ -399,7 +395,11 @@ const Account = () => {
           //id="transactions"
         >
           {activeTab === "transactions" ? (
-            <Transactions balances={balances} compact={compact} />
+            <Transactions
+              key={accountName}
+              balances={balances}
+              compact={compact}
+            />
           ) : null}
         </div>
         <div

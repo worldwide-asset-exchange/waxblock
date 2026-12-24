@@ -1,6 +1,6 @@
+import config_localnet from "./config_localnet";
 import config_mainnet from "./config_mainnet";
 import config_testnet from "./config_testnet";
-import config_localnet from "./config_localnet";
 
 export type Config =
   typeof config_mainnet | typeof config_testnet | typeof config_localnet;

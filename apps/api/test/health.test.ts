@@ -1,5 +1,6 @@
 import http from "node:http";
 import { createRequire } from "node:module";
+
 import {
   afterAll,
   afterEach,
@@ -10,9 +11,10 @@ import {
   it,
   vi,
 } from "vitest";
-import { close, closedServerUrl, listen } from "./http.js";
-import type ApiConfig from "../src/config/config.js";
+
 import type ApiApp from "../src/app.js";
+import type ApiConfig from "../src/config/config.js";
+import { close, closedServerUrl, listen } from "./http.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
 const rootPackage = createRequire(import.meta.url)("../../../package.json");

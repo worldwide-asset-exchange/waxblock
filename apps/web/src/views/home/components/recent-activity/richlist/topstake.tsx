@@ -1,6 +1,7 @@
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
+import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
+
 import config from "../../../../../app/config";
 import BlockchainApiManager from "../../../../../app/services/blockchainApiManager";
 import { tokenFormat } from "../../../../../app/utilities/format";
@@ -41,27 +42,25 @@ const TopStake = () => {
         </thead>
         <tbody>
           {!topStakeHolders &&
-            Array(5)
-              .fill(0)
-              .map((item, index) => (
-                <tr key={index}>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                </tr>
-              ))}
+            [1, 2, 3, 4, 5].map((slot) => (
+              <tr key={slot}>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+              </tr>
+            ))}
           {topStakeHolders &&
             topStakeHolders
               .filter(
@@ -69,7 +68,7 @@ const TopStake = () => {
                   !["eosio.reserv"].includes(topStakeHolder[0]),
               )
               .map((topStakeHolder, index) => (
-                <tr key={index}>
+                <tr key={topStakeHolder[0]}>
                   <td>{index + 1}</td>
                   <td>
                     <Link to={`/account/${topStakeHolder[0]}`}>

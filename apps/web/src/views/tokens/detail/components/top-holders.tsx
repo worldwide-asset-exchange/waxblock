@@ -1,7 +1,8 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { useMemo } from "react";
 import Skeleton from "react-loading-skeleton";
+import { Link, useParams } from "react-router";
+
 import Icon from "../../../../app/components/ui/Icon";
 import ApiManager from "../../../../app/services/apiManager";
 import { amount, numeric, percent, usd } from "../../market";

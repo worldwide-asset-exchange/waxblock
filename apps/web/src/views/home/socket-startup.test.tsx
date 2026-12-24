@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { Socket } from "socket.io-client";
 import { expect, test, vi } from "vitest";
+
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import { useNetworkActivity } from "./use-network-activity";
 

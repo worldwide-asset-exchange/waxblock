@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-import { act, useContext } from "react";
+import { act, use } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import Wallet from "../../views/wallet/wallet";
-import WalletTransactionAlert from "../components/wallet-transaction-alert";
 import WalletLoadAlert from "../components/wallet-load-alert";
+import WalletTransactionAlert from "../components/wallet-transaction-alert";
 import config from "../config";
 import { WalletContext } from "./wallet-context";
 import { WalletContextProvider } from "./wallet-provider";
@@ -71,7 +72,7 @@ afterEach(async () => {
 });
 
 function WalletLogin() {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   return (
     <button type="button" onClick={() => wallet.showWalletConnectModal()}>
       Login
@@ -219,7 +220,7 @@ test("locks signing immediately, announces errors and unlocks for a successful r
     },
   });
   function MockAction() {
-    const { submitTransaction, session } = useContext(WalletContext);
+    const { submitTransaction, session } = use(WalletContext);
     return (
       session && (
         <button

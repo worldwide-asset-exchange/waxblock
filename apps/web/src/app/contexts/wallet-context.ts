@@ -1,6 +1,6 @@
-import { createContext } from "react";
 import type { SessionKit, Session, SerializedSession } from "@wharfkit/session";
-import type { NetworkEndpoints } from "../utilities/network-endpoints";
+import { createContext } from "react";
+
 import type {
   MultisigState,
   RammarketTableResponse,
@@ -8,6 +8,7 @@ import type {
   WalletAccount,
   WalletTransaction,
 } from "../types/blockchain";
+import type { NetworkEndpoints } from "../utilities/network-endpoints";
 
 export interface WalletContextType {
   sessionKit: SessionKit | null;

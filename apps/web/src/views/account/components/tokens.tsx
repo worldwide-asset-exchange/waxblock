@@ -1,17 +1,17 @@
-import { useContext } from "react";
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
+import { use } from "react";
+import Skeleton from "react-loading-skeleton";
 import { createSearchParams, Link } from "react-router";
+
+import TokenLogo from "../../../app/components/token-logo";
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
-import ApiManager from "../../../app/services/apiManager";
-import TokenLogo from "../../../app/components/token-logo";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
+import ApiManager from "../../../app/services/apiManager";
 import {
   formatUsdBalance,
   positivePrice,
 } from "../../../app/utilities/account-prices";
-
 import {
   getTokenKey,
   isSystemToken,
@@ -59,7 +59,7 @@ const Tokens = ({
   balances: { balances?: Balance[] } | Balance[];
   showTransferAction?: boolean;
 }) => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const getLogoCandidates = useTokenLogos();
   const tokenPrice = positivePrice(wallet?.tokenPrice);
   const { data: tokens } = useQuery({
@@ -136,26 +136,24 @@ const Tokens = ({
         </thead>
         <tbody>
           {!balances &&
-            Array(5)
-              .fill(0)
-              .map((item, index) => (
-                <tr key={index}>
+            [1, 2, 3, 4, 5].map((slot) => (
+              <tr key={slot}>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                {showTransferAction ? (
                   <td>
                     <Skeleton />
                   </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  {showTransferAction ? (
-                    <td>
-                      <Skeleton />
-                    </td>
-                  ) : null}
-                </tr>
-              ))}
+                ) : null}
+              </tr>
+            ))}
           {balances && rows.length === 0 ? (
             <tr>
               <td colSpan={showTransferAction ? 4 : 3}>
@@ -163,7 +161,7 @@ const Tokens = ({
               </td>
             </tr>
           ) : null}
-          {rows.map((balance, index) => {
+          {rows.map((balance) => {
             const token =
               tokensByBalanceKey[
                 getTokenKey(balance.contract, balance.currency)
@@ -176,7 +174,7 @@ const Tokens = ({
             const decimals = Number(balance.decimals ?? 4);
 
             return (
-              <tr key={`${balance.contract}-${balance.currency}-${index}`}>
+              <tr key={`${balance.contract}:${balance.currency}`}>
                 <td>
                   <span className="account-token-identity">
                     <TokenLogo

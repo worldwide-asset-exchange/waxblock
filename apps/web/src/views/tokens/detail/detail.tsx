@@ -1,14 +1,15 @@
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
+import Skeleton from "react-loading-skeleton";
 import { Link, useParams } from "react-router";
+
+import TokenLogo from "../../../app/components/token-logo";
 import Icon from "../../../app/components/ui/Icon";
 import config from "../../../app/config";
-import TokenLogo from "../../../app/components/token-logo";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
 import ApiManager from "../../../app/services/apiManager";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import { getPrecision } from "../../../app/utilities/utility";
 import { isSystemToken } from "../../../app/utilities/tokens";
+import { getPrecision } from "../../../app/utilities/utility";
 import Change from "../change";
 import {
   amount,
@@ -196,7 +197,7 @@ const TokensDetail = () => {
               </thead>
               <tbody>
                 {pairs.map((pair, index) => (
-                  <tr key={pair.id ?? index}>
+                  <tr key={`${pair.exchange}:${pair.id ?? pair.pair_quote}`}>
                     <td>{index + 1}</td>
                     <td>
                       {pair.exchange === "Alcor" ? (

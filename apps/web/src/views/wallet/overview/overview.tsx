@@ -1,10 +1,11 @@
-import { useContext } from "react";
+import { use } from "react";
 import { Helmet } from "react-helmet-async";
+
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import Tokens from "../../account/components/tokens";
 
 const WalletOverview = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { walletAccount } = wallet;
 
   return (

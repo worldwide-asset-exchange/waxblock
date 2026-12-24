@@ -1,5 +1,6 @@
 import { ABI, Serializer, Transaction } from "@wharfkit/antelope";
 import { afterEach, expect, test, vi } from "vitest";
+
 import { decodeProposal, serializeProposalActions } from "./multisig";
 
 afterEach(() => vi.unstubAllGlobals());

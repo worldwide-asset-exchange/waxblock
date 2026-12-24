@@ -1,22 +1,22 @@
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
-import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
+import { use } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+
 import {
   DetailSummary,
   Fact,
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
-import TransactionActions from "./components/transaction-actions";
-
-import { WalletContext } from "../../app/contexts/wallet-context";
-import { useContext } from "react";
-import useBlockFinality from "../../app/hooks/useBlockFinality";
-import TransactionTraces from "./components/transaction-traces";
 import JsonViewer from "../../app/components/ui/JsonViewer";
+import { WalletContext } from "../../app/contexts/wallet-context";
+import useBlockFinality from "../../app/hooks/useBlockFinality";
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import TransactionActions from "./components/transaction-actions";
+import TransactionTraces from "./components/transaction-traces";
 
 const Transaction = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { setMultisig } = wallet;
   const params = useParams();
   const navigate = useNavigate();
@@ -178,8 +178,8 @@ const Transaction = () => {
                 </tr>
               </thead>
               <tbody>
-                {ramDeltas.map((delta, index) => (
-                  <tr key={index}>
+                {ramDeltas.map((delta) => (
+                  <tr key={delta.account}>
                     <td>{delta.account}</td>
                     <td>
                       {delta.delta > 0 ? "Consumed" : "Released"}{" "}

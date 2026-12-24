@@ -1,5 +1,7 @@
 import { STATUS_CODES } from "node:http";
+
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
+
 import config from "../config/config.js";
 import ApiError from "../utils/ApiError.js";
 

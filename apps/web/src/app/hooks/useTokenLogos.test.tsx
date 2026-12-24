@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import config from "../config";
 import ApiManager from "../services/apiManager";
 import { TOKEN_LOGO_REGISTRIES } from "../services/tokenLogoSources";

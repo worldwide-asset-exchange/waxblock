@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+
 import { state } from "../../../state.js";
 
 export default function proxies(app: FastifyInstance) {

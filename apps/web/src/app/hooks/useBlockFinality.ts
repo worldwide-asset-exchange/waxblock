@@ -1,5 +1,6 @@
-import { useEffect, useEffectEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useEffectEvent } from "react";
+
 import config from "../config";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { chainInteger } from "../types/blockchain";

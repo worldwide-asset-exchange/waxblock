@@ -1,6 +1,7 @@
-import { useContext, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { use, useState, type FormEvent } from "react";
 import { Helmet } from "react-helmet-async";
+
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 import type { WalletTransaction } from "../../../../app/types/blockchain";
@@ -107,10 +108,10 @@ function ContractRow({
 }
 
 const LinkAuth = () => {
-  const { session, walletAccount } = useContext(WalletContext);
+  const { session, walletAccount } = use(WalletContext);
   const [permission, setPermission] = useState("");
-  const [contracts, setContracts] = useState<Contract[]>([
-    { code: "", action: "" },
+  const [contracts, setContracts] = useState<(Contract & { rowId: string })[]>([
+    { rowId: "initial", code: "", action: "" },
   ]);
   const [review, setReview] = useState<WalletTransaction | null>(null);
   const [submitted, setSubmitted] = useState<"linkauth" | "unlinkauth" | null>(
@@ -194,13 +195,15 @@ const LinkAuth = () => {
         </div>
         {contracts.map((contract, index) => (
           <ContractRow
-            key={index}
+            key={contract.rowId}
             index={index}
             contract={contract}
             submitted={Boolean(submitted)}
             update={(value) =>
               setContracts(
-                contracts.map((row, i) => (i === index ? value : row)),
+                contracts.map((row, i) =>
+                  i === index ? { ...row, ...value } : row,
+                ),
               )
             }
             remove={() => setContracts(contracts.filter((_, i) => i !== index))}
@@ -212,7 +215,10 @@ const LinkAuth = () => {
             className="clone_perm"
             value="Add contract +"
             onClick={() =>
-              setContracts([...contracts, { code: "", action: "" }])
+              setContracts([
+                ...contracts,
+                { rowId: crypto.randomUUID(), code: "", action: "" },
+              ])
             }
           />
         </div>

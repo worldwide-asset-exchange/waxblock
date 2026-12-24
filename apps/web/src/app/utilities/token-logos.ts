@@ -1,5 +1,5 @@
-import { getTokenKey } from "./tokens";
 import { getMediaUrl } from "./media";
+import { getTokenKey } from "./tokens";
 
 export type TokenLogoEntry = {
   contract: string;

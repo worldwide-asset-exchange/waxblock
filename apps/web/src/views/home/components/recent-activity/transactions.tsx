@@ -1,12 +1,14 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
+
 import DisplayActionData from "../../../../app/components/blockchain/action/display-action-data";
-import { getShortTrxId } from "../../../../app/utilities/transaction";
-import { SocketContext } from "../../../../app/contexts/socket-context";
 import config from "../../../../app/config";
+import { SocketContext } from "../../../../app/contexts/socket-context";
+import { getShortTrxId } from "../../../../app/utilities/transaction";
 
 const Transactions = () => {
-  const socket = useContext(SocketContext);
+  const socket = use(SocketContext);
+  const nextRowRef = useRef(0);
   const [transactions, setTransactions] = useState([]);
   const [status, setStatus] = useState("started");
 
@@ -16,8 +18,12 @@ const Transactions = () => {
     const join = () => socket.emit("join", "transactions");
     const onTransactions = (recentTransactions) => {
       if (!Array.isArray(recentTransactions)) return;
+      const batch = recentTransactions.slice(0, 20).map((transaction) => ({
+        ...transaction,
+        rowId: nextRowRef.current++,
+      }));
       setTransactions((transactions) =>
-        [...recentTransactions, ...transactions].slice(0, 20),
+        [...batch, ...transactions].slice(0, 20),
       );
     };
     socket.on("connect", join);
@@ -81,8 +87,8 @@ const Transactions = () => {
             </>
           ) : null}
 
-          {currentItems.map((transaction, index) => (
-            <tr key={index}>
+          {currentItems.map((transaction) => (
+            <tr key={transaction.rowId}>
               <td style={{ width: "10%" }}>
                 {transaction.trx && transaction.trx.id ? (
                   <Link to={`/transaction/${transaction.trx.id}`}>

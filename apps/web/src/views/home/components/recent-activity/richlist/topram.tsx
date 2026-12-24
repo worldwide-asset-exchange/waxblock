@@ -1,6 +1,7 @@
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
+import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
+
 import BlockchainApiManager from "../../../../../app/services/blockchainApiManager";
 import { bytesFormat } from "../../../../../app/utilities/format";
 
@@ -38,24 +39,22 @@ const TopRam = () => {
         </thead>
         <tbody>
           {!topRamHolders &&
-            Array(5)
-              .fill(0)
-              .map((item, index) => (
-                <tr key={index}>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                </tr>
-              ))}
+            [1, 2, 3, 4, 5].map((slot) => (
+              <tr key={slot}>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+              </tr>
+            ))}
           {topRamHolders &&
             topRamHolders.map((topRamHolder, index) => (
-              <tr key={index}>
+              <tr key={topRamHolder[0]}>
                 <td>{index + 1}</td>
                 <td>
                   <Link to={`/account/${topRamHolder[0]}`}>

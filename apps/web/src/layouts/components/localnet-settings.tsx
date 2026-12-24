@@ -1,17 +1,25 @@
-import { useContext, useCallback, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import {
   createSearchParams,
   useLocation,
   useNavigate,
   useSearchParams,
 } from "react-router";
-import type { ChainInfo } from "../../app/types/blockchain";
+
 import config from "../../app/config";
-import { WalletContext } from "../../app/contexts/wallet-context";
+import {
+  WalletContext,
+  type WalletContextType,
+} from "../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import type { ChainInfo } from "../../app/types/blockchain";
 
 const LocalnetSettings = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
+  return wallet ? <ExplorerSettings wallet={wallet} /> : null;
+};
+
+function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -50,7 +58,7 @@ const LocalnetSettings = () => {
       }
     });
 
-    wallet?.setGlobalQueryParams(queryParams);
+    wallet.setGlobalQueryParams(queryParams);
 
     navigate(
       `${location.pathname}?${createSearchParams(queryParams).toString()}`,
@@ -60,7 +68,7 @@ const LocalnetSettings = () => {
   const didAutoStartRef = useRef(false);
 
   useEffect(() => {
-    if (!wallet || didAutoStartRef.current) return;
+    if (didAutoStartRef.current) return;
     if (
       !searchParams.get("nodeUrl") &&
       !searchParams.get("coreSymbol") &&
@@ -72,9 +80,7 @@ const LocalnetSettings = () => {
 
     didAutoStartRef.current = true;
     void startExplorer();
-  }, [searchParams, startExplorer, wallet]);
-
-  if (!wallet) return null;
+  }, [searchParams, startExplorer]);
 
   return (
     <>
@@ -157,6 +163,6 @@ const LocalnetSettings = () => {
       {/*Tabbing Sec*/}
     </>
   );
-};
+}
 
 export default LocalnetSettings;

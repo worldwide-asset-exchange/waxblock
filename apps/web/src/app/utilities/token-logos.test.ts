@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { buildTokenLogoIndex, getTokenLogoCandidates } from "./token-logos";
+
 import { parseTokenLogoRegistry } from "../services/tokenLogoSources";
+import { buildTokenLogoIndex, getTokenLogoCandidates } from "./token-logos";
 
 const token = (logo: string, contract = "test.token", symbol = "TEST") => ({
   contract,

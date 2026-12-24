@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import config from "../config";
 import useBlockFinality from "./useBlockFinality";
 
@@ -27,13 +28,12 @@ const Probe = ({ blocks }: { blocks: unknown[] }) => (
 
 const advance = (ms: number) =>
   act(async () => vi.advanceTimersByTimeAsync(ms));
-const render = async (...groups: unknown[][]) => {
+const render = async (blocks: unknown[], secondBlocks?: unknown[]) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        {groups.map((blocks, i) => (
-          <Probe key={i} blocks={blocks} />
-        ))}
+        <Probe blocks={blocks} />
+        {secondBlocks && <Probe blocks={secondBlocks} />}
       </QueryClientProvider>,
     ),
   );

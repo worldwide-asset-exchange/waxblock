@@ -1,9 +1,10 @@
 import type { Server } from "socket.io";
+
 import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
-import { formatUtcSecond } from "../utils/date.js";
-import type { DappActivity } from "../types/state.js";
 import { state } from "../state.js";
+import type { DappActivity } from "../types/state.js";
+import { formatUtcSecond } from "../utils/date.js";
 
 const maxBlocks = 5;
 

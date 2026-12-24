@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
 import Skeleton from "react-loading-skeleton";
-import ApiManager from "../../../../app/services/apiManager";
+import { Link } from "react-router";
+
 import config from "../../../../app/config";
+import ApiManager from "../../../../app/services/apiManager";
+import LocalnetManager from "../../../../app/services/localnetManager";
 import { getMediaUrl } from "../../../../app/utilities/media";
 import { randomNoImageByName } from "../../../../app/utilities/random";
-import LocalnetManager from "../../../../app/services/localnetManager";
 
 const Producers = ({ producer }: { producer?: string }) => {
   const { data, isError, isPending, refetch } = useQuery({

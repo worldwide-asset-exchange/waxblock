@@ -1,11 +1,12 @@
-import { useContext, useEffect, useMemo, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import { addHours, formatDistanceToNow } from "date-fns";
+import { use, useEffect, useMemo, useState } from "react";
+import { Helmet } from "react-helmet-async";
+
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import { formatTimestamp, unixSeconds } from "../../../../app/utilities/date";
 
 const Refund = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
   const { account } = walletAccount;
   const [timer, setTimer] = useState();

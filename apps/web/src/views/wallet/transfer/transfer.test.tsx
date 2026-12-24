@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ContextType, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import Tokens from "../../account/components/tokens";
@@ -110,9 +111,9 @@ describe("transfer precision", () => {
               `/wallet/transfer?contract=${balance.contract}&symbol=${balance.currency}${query}`,
             ]}
           >
-            <WalletContext.Provider value={wallet}>
+            <WalletContext value={wallet}>
               <Transfer />
-            </WalletContext.Provider>
+            </WalletContext>
           </MemoryRouter>,
         );
       });
@@ -158,7 +159,7 @@ describe("transfer precision", () => {
       await act(async () => {
         renderRoot(
           <MemoryRouter>
-            <WalletContext.Provider value={wallet}>
+            <WalletContext value={wallet}>
               <Tokens
                 balances={[
                   {
@@ -170,7 +171,7 @@ describe("transfer precision", () => {
                 ]}
                 showTransferAction
               />
-            </WalletContext.Provider>
+            </WalletContext>
           </MemoryRouter>,
         );
       });
@@ -195,9 +196,9 @@ const renderTransfer = async () => {
   await act(async () => {
     renderRoot(
       <MemoryRouter>
-        <WalletContext.Provider value={wallet}>
+        <WalletContext value={wallet}>
           <Transfer />
-        </WalletContext.Provider>
+        </WalletContext>
       </MemoryRouter>,
     );
   });

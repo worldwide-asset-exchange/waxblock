@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+
 import BlockchainApiManager from "../../../services/blockchainApiManager.js";
 import { state } from "../../../state.js";
 

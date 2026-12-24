@@ -1,11 +1,13 @@
-import { Helmet } from "react-helmet-async";
-import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Helmet } from "react-helmet-async";
+
+import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import Explorer from "./components/explorer";
 import LatestActivity from "./components/latest-activity";
 import RecentActivity from "./components/recent-activity";
-import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import { useNetworkActivity } from "./use-network-activity";
+
 import "./home.css";
 
 const Home = () => {

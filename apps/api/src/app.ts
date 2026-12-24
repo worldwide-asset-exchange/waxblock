@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
+
 import cors from "@fastify/cors";
+
 import config from "./config/config.js";
 import errorHandler from "./middlewares/error.js";
 import routes from "./routes/api/v1/index.js";

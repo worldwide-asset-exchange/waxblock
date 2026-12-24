@@ -1,7 +1,8 @@
 import { Popover } from "@base-ui/react/popover";
 import type { RefObject } from "react";
-import config from "../../app/config";
+
 import Icon from "../../app/components/ui/Icon";
+import config from "../../app/config";
 
 const NetworkOptionList = () => (
   <ul className="network_list">

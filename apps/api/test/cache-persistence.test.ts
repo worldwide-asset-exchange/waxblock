@@ -1,5 +1,6 @@
 import type { LocalStorage } from "node-persist";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { startCachePersistence } from "../src/cachePersistence.js";
 import { state } from "../src/state.js";
 

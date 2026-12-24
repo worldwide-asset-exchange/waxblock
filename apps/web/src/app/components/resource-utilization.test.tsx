@@ -3,6 +3,7 @@ import { type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, test } from "vitest";
+
 import ResourceUtilization from "./resource-utilization";
 
 const render = (

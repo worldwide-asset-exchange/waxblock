@@ -1,6 +1,7 @@
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
+import Skeleton from "react-loading-skeleton";
 import { Link, useParams } from "react-router";
+
 import ImageLoader from "../../app/components/image-loader";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import {
@@ -89,8 +90,8 @@ const Nft = () => {
               <tbody>
                 {nft &&
                   getImmutableData(nft) &&
-                  Object.keys(getImmutableData(nft)).map((idataKey, index) => (
-                    <tr key={index}>
+                  Object.keys(getImmutableData(nft)).map((idataKey) => (
+                    <tr key={idataKey}>
                       <td>{idataKey}</td>
                       <td>{getImmutableData(nft)[idataKey]}</td>
                     </tr>
@@ -107,8 +108,8 @@ const Nft = () => {
               <tbody>
                 {nft &&
                   getMutableData(nft) &&
-                  Object.keys(getMutableData(nft)).map((mdataKey, index) => (
-                    <tr key={index}>
+                  Object.keys(getMutableData(nft)).map((mdataKey) => (
+                    <tr key={mdataKey}>
                       <td>{mdataKey}</td>
                       <td>{getMutableData(nft)[mdataKey]}</td>
                     </tr>

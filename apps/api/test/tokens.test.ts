@@ -1,10 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, it, vi } from "vitest";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { close, listen } from "./http.js";
+
+import { afterAll, beforeAll, beforeEach, describe, it, vi } from "vitest";
+
 import app from "../src/app.js";
 import config from "../src/config/config.js";
 import { resetPools } from "../src/services/roundRobin.js";
+import { close, listen } from "./http.js";
 
 const getCacheData = vi.hoisted(() => vi.fn());
 vi.mock("../src/state.js", () => ({

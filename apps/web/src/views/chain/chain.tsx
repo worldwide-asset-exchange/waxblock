@@ -1,9 +1,10 @@
-import { Helmet } from "react-helmet-async";
-import Icon from "../../app/components/ui/Icon";
 import { useQuery } from "@tanstack/react-query";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
+
+import Icon from "../../app/components/ui/Icon";
 import config from "../../app/config";
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
 
 const Chain = () => {
   const { data: chainInfo } = useQuery({

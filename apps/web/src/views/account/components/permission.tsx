@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+
 import Icon from "../../../app/components/ui/Icon";
 
 const Permission = ({ permission, linkAuth }) => {
@@ -26,8 +27,8 @@ const Permission = ({ permission, linkAuth }) => {
             ...permission.required_auth.accounts,
             ...permission.required_auth.keys,
             ...permission.required_auth.waits,
-          ].map((requiredAuthData, index) => (
-            <li key={index}>
+          ].map((requiredAuthData) => (
+            <li key={JSON.stringify(requiredAuthData)}>
               {requiredAuthData.permission ? (
                 <span style={authItemStyle}>
                   <span>+{requiredAuthData.weight}</span>
@@ -63,8 +64,8 @@ const Permission = ({ permission, linkAuth }) => {
             className="linked-permissions-bg"
             style={{ marginTop: 0, padding: "13px 15px 10px" }}
           >
-            {linkedAuths.map((linkedAuth, index) => (
-              <li key={index}>
+            {linkedAuths.map((linkedAuth) => (
+              <li key={`${linkedAuth.code}:${linkedAuth.type}`}>
                 {linkedAuth.code}::{linkedAuth.type}
               </li>
             ))}

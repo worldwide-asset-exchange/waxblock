@@ -1,10 +1,11 @@
-import { memo } from "react";
 import { areaY, defineChart, lineY, text } from "@tanstack/charts";
 import { d3Curve } from "@tanstack/charts/d3/shape";
 import { Chart } from "@tanstack/charts/react";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { curveMonotoneX } from "d3-shape";
+import { memo } from "react";
+
 import { formatTimestamp } from "../../../app/utilities/date";
 import { numberFormat } from "../../../app/utilities/format";
 import type { NetworkActivity } from "../use-network-activity";

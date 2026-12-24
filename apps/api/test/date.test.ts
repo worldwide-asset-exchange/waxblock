@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+
 import { formatUtcSecond } from "../src/utils/date.js";
 
 test("block timestamps and cron lookups use the same UTC second", () => {

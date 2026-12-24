@@ -1,14 +1,15 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { addDays, format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import RequestedApprovals from "./components/requested-approvals";
-import Actions from "./components/actions";
-import { WalletContext } from "../../../app/contexts/wallet-context";
-import config from "../../../app/config";
+import { addDays, format } from "date-fns";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { convertToBoolean } from "../../../app/utilities/utility";
+
+import config from "../../../app/config";
+import { WalletContext } from "../../../app/contexts/wallet-context";
+import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { serializeProposalActions } from "../../../app/utilities/multisig";
+import { convertToBoolean } from "../../../app/utilities/utility";
+import Actions from "./components/actions";
+import RequestedApprovals from "./components/requested-approvals";
 
 const parseRefBlock = (block_id) => {
   const block_num = block_id.substring(0, 8);
@@ -32,15 +33,25 @@ const parseRefBlock = (block_id) => {
   };
 };
 
+function generateProposalName(length) {
+  const characters = "abcdefghijklmnopqrstuvwxyz";
+  let result = "";
+  const charactersLength = characters.length;
+  for (let i = 0; i < length; i++) {
+    result += characters.charAt(Math.floor(Math.random() * charactersLength));
+  }
+
+  return result;
+}
 const Msig = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { transactionAlert, setTransactionAlert } = wallet;
   const requestedApprovalsDialogRef = useRef<HTMLDialogElement>(null);
   const [requestedApprovalsError, setRequestedApprovalsError] = useState("");
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState(() => ({
     proposer: "",
     proposal_name: generateProposalName(6),
-    requested: [{ actor: "", permission: "" }],
+    requested: [{ rowId: "initial", actor: "", permission: "" }],
     actions: [
       // {
       //   account: "",
@@ -58,20 +69,9 @@ const Msig = () => {
       ref_block_num: "",
       ref_block_prefix: "",
     },
-  });
+  }));
   const { session, multisig } = wallet;
   const sessionActor = session?.actor?.toString() ?? "";
-
-  function generateProposalName(length) {
-    const characters = "abcdefghijklmnopqrstuvwxyz";
-    let result = "";
-    const charactersLength = characters.length;
-    for (let i = 0; i < length; i++) {
-      result += characters.charAt(Math.floor(Math.random() * charactersLength));
-    }
-
-    return result;
-  }
 
   const populatedFromMultisigRef = useRef(false);
 
@@ -94,6 +94,7 @@ const Msig = () => {
         walletTransaction.requested_approvals?.forEach(
           (requested_approval, index) => {
             const entry = {
+              rowId: "approval-" + index,
               actor: requested_approval.level.actor,
               permission: requested_approval.level.permission,
             };
@@ -111,7 +112,14 @@ const Msig = () => {
           requested,
           actions: [
             ...formData.actions,
-            ...walletTransaction.actions.map((action) => ({ ...action })),
+            ...walletTransaction.actions.map((action, i) => ({
+              ...action,
+              rowId: "action-" + i,
+              authorization: action.authorization?.map((auth, j) => ({
+                ...auth,
+                rowId: "auth-" + j,
+              })),
+            })),
           ],
         };
       });
@@ -179,7 +187,15 @@ const Msig = () => {
       //Latest addition to handle boolean issue end
 
       const serialized_actions = await serializeProposalActions(
-        formData.actions,
+        formData.actions.map(({ account, name, data, authorization }) => ({
+          account,
+          name,
+          data,
+          authorization: authorization?.map(({ actor, permission }) => ({
+            actor,
+            permission,
+          })),
+        })),
         config.endpoints.default,
       );
 
@@ -193,7 +209,10 @@ const Msig = () => {
         data: {
           proposer: formData.proposer || sessionActor,
           proposal_name: formData.proposal_name,
-          requested: formData.requested,
+          requested: formData.requested.map(({ actor, permission }) => ({
+            actor,
+            permission,
+          })),
           trx: {
             actions: serialized_actions,
             delay_sec: formData.settings.delay_sec,

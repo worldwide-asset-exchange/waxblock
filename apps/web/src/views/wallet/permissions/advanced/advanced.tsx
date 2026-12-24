@@ -1,31 +1,32 @@
-import PermissionReview from "../permission-review";
-import WalletInput from "../../components/wallet-input";
-import { useWalletForm, accountError } from "../../use-wallet-form";
-import { useContext, useState } from "react";
+import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
+
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import type {
+  ChainAction,
+  WalletTransaction,
+} from "../../../../app/types/blockchain";
 import {
   buildSortedAuthority,
   EditableAuthority,
   normalizePublicKey,
   parseAuthorization,
 } from "../../../../app/utilities/authority";
-import type {
-  ChainAction,
-  WalletTransaction,
-} from "../../../../app/types/blockchain";
+import WalletInput from "../../components/wallet-input";
+import { useWalletForm, accountError } from "../../use-wallet-form";
+import PermissionReview from "../permission-review";
 
 type AdvancedFormData = {
   current_permission: string;
   permission: string;
   parent: string;
   threshold: string | number;
-  authorities: EditableAuthority[];
+  authorities: (EditableAuthority & { rowId: string })[];
   authorized_by: string;
 };
 
 const Advanced = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const { account } = wallet.walletAccount;
   const [review, setReview] = useState<WalletTransaction | null>(null);
@@ -46,10 +47,11 @@ const Advanced = () => {
       (permission) => permission.perm_name === current_permission,
     );
 
-    const authorities: EditableAuthority[] = [];
+    const authorities: (EditableAuthority & { rowId: string })[] = [];
     if (selectedPermission) {
       selectedPermission.required_auth.keys?.forEach((authority) => {
         authorities.push({
+          rowId: crypto.randomUUID(),
           type: "key",
           authority: normalizePublicKey(authority.key),
           weight: authority.weight,
@@ -57,6 +59,7 @@ const Advanced = () => {
       });
       selectedPermission.required_auth.accounts?.forEach((authority) => {
         authorities.push({
+          rowId: crypto.randomUUID(),
           type: "account",
           authority:
             authority.permission.actor + "@" + authority.permission.permission,
@@ -65,6 +68,7 @@ const Advanced = () => {
       });
       selectedPermission.required_auth.waits?.forEach((authority) => {
         authorities.push({
+          rowId: crypto.randomUUID(),
           type: "wait",
           authority: authority.wait_sec,
           weight: authority.weight,
@@ -89,7 +93,7 @@ const Advanced = () => {
       ...formData,
       authorities: [
         ...formData.authorities,
-        { type: "key", authority: "", weight: 1 },
+        { rowId: crypto.randomUUID(), type: "key", authority: "", weight: 1 },
       ],
     });
   };
@@ -201,8 +205,8 @@ const Advanced = () => {
               }
             >
               <option value="">--New--</option>
-              {account?.permissions?.map((permission, index) => (
-                <option key={index} value={permission.perm_name}>
+              {account?.permissions?.map((permission) => (
+                <option key={permission.perm_name} value={permission.perm_name}>
                   {permission.perm_name}
                 </option>
               ))}
@@ -291,7 +295,7 @@ const Advanced = () => {
           </div>
         </div>
         {formData.authorities.map((authority, index) => (
-          <div className="field_row no-space" key={index}>
+          <div className="field_row no-space" key={authority.rowId}>
             <div className="field_row_inner del_row1">
               <div className="field_col">
                 <div className="field_row">

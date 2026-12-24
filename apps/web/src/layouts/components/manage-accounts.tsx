@@ -1,11 +1,12 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { WalletContext } from "../../app/contexts/wallet-context";
-import { Link } from "react-router";
-import JdenticonModule from "react-jdenticon";
 import type { SerializedSession } from "@wharfkit/session";
-import config from "../../app/config";
-import Switch from "../../app/components/ui/Switch";
+import { useCallback, use, useEffect, useRef, useState } from "react";
+import JdenticonModule from "react-jdenticon";
+import { Link } from "react-router";
+
 import Icon from "../../app/components/ui/Icon";
+import Switch from "../../app/components/ui/Switch";
+import config from "../../app/config";
+import { WalletContext } from "../../app/contexts/wallet-context";
 
 const Jdenticon =
   typeof JdenticonModule === "function"
@@ -13,7 +14,7 @@ const Jdenticon =
     : JdenticonModule.default;
 
 const ManageAccounts = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const {
     session,
     sessionKit,
@@ -244,7 +245,7 @@ const ManageAccounts = () => {
                 .filter((session) =>
                   session.actor.toString().includes(searchUser),
                 )
-                .map((session: SerializedSession, index: number) => {
+                .map((session: SerializedSession) => {
                   const walletPlugin = sessionKit?.walletPlugins.find(
                     (plugin) => plugin.id === session.walletPlugin.id,
                   );
@@ -255,7 +256,9 @@ const ManageAccounts = () => {
                     null;
 
                   return (
-                    <li key={index}>
+                    <li
+                      key={`${session.walletPlugin.id}:${session.actor}@${session.permission}`}
+                    >
                       <h3>
                         <span className="acc_icon">
                           <img

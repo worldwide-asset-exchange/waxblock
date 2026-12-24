@@ -1,11 +1,13 @@
 import { memo, useRef, useState } from "react";
 import { Link } from "react-router";
+
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import { parseTransfer } from "../../../app/components/blockchain/action/parse-transfer";
 import { TransferDetails } from "../../../app/components/blockchain/action/transfer";
 import JsonViewer from "../../../app/components/ui/JsonViewer";
 import Pagination from "../../../app/components/ui/Pagination";
 import type { ChainAction } from "../../../app/types/blockchain";
+
 import "./transaction-actions.css";
 
 const pageSize = 20;
@@ -39,13 +41,15 @@ const TransactionActions = memo(function TransactionActions({
   actions: ChainAction[];
 }) {
   const [page, setPage] = useState(0);
-  const top = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   if (!actions.length) return <p>No top-level actions in this transaction.</p>;
 
   const pageCount = Math.ceil(actions.length / pageSize);
   const current = Math.min(page, pageCount - 1);
   const start = current * pageSize;
-  const visible = actions.slice(start, start + pageSize);
+  const visible = actions
+    .slice(start, start + pageSize)
+    .map((action, offset) => ({ action, ordinal: start + offset }));
   const pagination = pageCount > 1 && (
     <Pagination
       page={current}
@@ -53,14 +57,14 @@ const TransactionActions = memo(function TransactionActions({
       ariaLabel="Action pages"
       onPageChange={(next) => {
         setPage(next);
-        top.current?.focus({ preventScroll: true });
-        top.current?.scrollIntoView({ block: "start" });
+        topRef.current?.focus({ preventScroll: true });
+        topRef.current?.scrollIntoView({ block: "start" });
       }}
     />
   );
 
   return (
-    <div ref={top} tabIndex={-1} className="transaction-actions">
+    <div ref={topRef} tabIndex={-1} className="transaction-actions">
       {pagination && (
         <div className="action-paging">
           <span aria-live="polite">
@@ -70,8 +74,8 @@ const TransactionActions = memo(function TransactionActions({
         </div>
       )}
       <ol aria-label="Transaction actions">
-        {visible.map((action, index) => (
-          <li key={start + index}>
+        {visible.map(({ action, ordinal }) => (
+          <li key={ordinal}>
             <div className="action-contract">
               <Link to={`/account/${action.account}`}>{action.account}</Link>::
               {action.name}

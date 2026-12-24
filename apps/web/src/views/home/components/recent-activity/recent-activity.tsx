@@ -1,13 +1,14 @@
 import { memo } from "react";
 import { Link, useLocation } from "react-router";
-import Producers from "./producers";
-import Transactions from "./transactions";
-import Proxies from "./proxies";
-import Richlist from "./richlist";
-import Namebids from "./namebids";
-import Multisigs from "./multisigs";
+
 import config from "../../../../app/config";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
+import Multisigs from "./multisigs";
+import Namebids from "./namebids";
+import Producers from "./producers";
+import Proxies from "./proxies";
+import Richlist from "./richlist";
+import Transactions from "./transactions";
 
 const tabs = [
   { id: "producers", label: "Guilds" },

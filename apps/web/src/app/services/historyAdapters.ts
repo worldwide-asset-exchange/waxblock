@@ -1,10 +1,10 @@
-import { processTraces } from "./traceProcessing";
 import {
   type ChainAction,
   HyperionAction,
   HyperionTransactionResponse,
   toNumeric,
 } from "../types/blockchain";
+import { processTraces } from "./traceProcessing";
 
 export const toNumber = toNumeric;
 

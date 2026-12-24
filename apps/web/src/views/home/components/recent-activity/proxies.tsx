@@ -1,9 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { getMediaUrl } from "../../../../app/utilities/media";
+
 import ApiManager from "../../../../app/services/apiManager";
+import { getMediaUrl } from "../../../../app/utilities/media";
 import { randomNoImageByName } from "../../../../app/utilities/random";
 
 const Proxies = React.memo(function Proxies() {
@@ -57,29 +58,27 @@ const Proxies = React.memo(function Proxies() {
         </thead>
         <tbody>
           {!proxies &&
-            Array(5)
-              .fill(0)
-              .map((item, index) => (
-                <tr key={index}>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                  <td>
-                    <Skeleton />
-                  </td>
-                </tr>
-              ))}
-          {currentItems.map((proxy, index) => (
-            <tr key={index}>
+            [1, 2, 3, 4, 5].map((slot) => (
+              <tr key={slot}>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+                <td>
+                  <Skeleton />
+                </td>
+              </tr>
+            ))}
+          {currentItems.map((proxy) => (
+            <tr key={proxy.account}>
               <td>{proxy.rank}</td>
               <td>
                 <div style={{ display: "inline-flex" }}>

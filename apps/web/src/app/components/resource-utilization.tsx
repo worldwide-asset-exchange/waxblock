@@ -1,6 +1,8 @@
 import { Link } from "react-router";
+
 import { chainInteger } from "../types/blockchain";
 import { bytesFormat, microsecondsFormat } from "../utilities/format";
+
 import "./resource-utilization.css";
 
 type Limit = { current_used?: unknown; used?: unknown; max?: unknown };

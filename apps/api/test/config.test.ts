@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
 import { describe, it } from "vitest";
+
 import type config from "../src/config/config.js";
 
 // A fresh process avoids the config mocks used by the other API test suites.

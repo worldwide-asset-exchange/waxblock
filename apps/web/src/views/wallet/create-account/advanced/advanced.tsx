@@ -1,3 +1,10 @@
+import { use, useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link } from "react-router";
+
+import config from "../../../../app/config";
+import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
 import {
   useWalletForm,
@@ -6,15 +13,9 @@ import {
   resourceErrors,
   bytesError,
 } from "../../use-wallet-form";
-import { useContext, useState } from "react";
-import { Helmet } from "react-helmet-async";
-import { WalletContext } from "../../../../app/contexts/wallet-context";
-import { Link } from "react-router";
-import { tokenInputFormat } from "../../../../app/utilities/format";
-import config from "../../../../app/config";
 
 const Advanced = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const sessionActor = session?.actor?.toString() ?? "";
   const [formData, setFormData] = useState({

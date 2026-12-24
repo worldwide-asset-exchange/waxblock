@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ContextType } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, test, vi } from "vitest";
+
 import { WalletContext } from "../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import Msig from "./msig";
@@ -32,7 +33,7 @@ test("offers a retry when the approvals and proposal RPC calls both fail", async
   try {
     await act(async () =>
       root.render(
-        <WalletContext.Provider value={wallet}>
+        <WalletContext value={wallet}>
           <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={["/msig/alice/sample"]}>
               <Routes>
@@ -40,7 +41,7 @@ test("offers a retry when the approvals and proposal RPC calls both fail", async
               </Routes>
             </MemoryRouter>
           </QueryClientProvider>
-        </WalletContext.Provider>,
+        </WalletContext>,
       ),
     );
     await act(async () => {

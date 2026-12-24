@@ -1,5 +1,6 @@
 import { APIClient, PackedTransaction, Serializer } from "@wharfkit/antelope";
 import { afterEach, expect, test, vi } from "vitest";
+
 import { fetchWalletRpc } from "./wallet-rpc";
 
 afterEach(() => vi.unstubAllGlobals());

@@ -1,5 +1,4 @@
 //import { ErrorBoundary } from "react-error-boundary";
-
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 
@@ -11,10 +10,10 @@ function ErrorFallback({
   resetErrorBoundary: () => void;
 }) {
   const { pathname } = useLocation();
-  const originalPathname = useRef(pathname);
+  const originalPathnameRef = useRef(pathname);
 
   useEffect(() => {
-    if (pathname !== originalPathname.current) {
+    if (pathname !== originalPathnameRef.current) {
       resetErrorBoundary();
     }
   }, [pathname, resetErrorBoundary]);

@@ -1,4 +1,5 @@
-import { useContext, useEffect, useReducer } from "react";
+import { use, useEffect, useReducer } from "react";
+
 import config from "../../app/config";
 import { SocketContext } from "../../app/contexts/socket-context";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
@@ -52,8 +53,25 @@ function sampleTime(timestamp?: string) {
 
 const staleMs = 15_000;
 
+function activityTimers(update: (patch: Partial<NetworkActivity>) => void) {
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const expire = (key: "head" | "statistics" | "tps" | "contracts") => {
+    clearTimeout(timers.get(key));
+    const timer = setTimeout(
+      () => {
+        update({ [key]: null });
+      },
+      key === "statistics" ? 30_000 : staleMs,
+    );
+    timers.set(key, timer);
+  };
+
+  const clearTimers = () => timers.forEach((timer) => clearTimeout(timer));
+  return { expire, clearTimers };
+}
+
 export function useNetworkActivity() {
-  const socket = useContext(SocketContext);
+  const socket = use(SocketContext);
   // A connection change starts a new snapshot. Never mix two providers' feeds.
   const [activity, update] = useReducer(
     (
@@ -93,21 +111,7 @@ export function useNetworkActivity() {
     let points: History<number> = [];
     let history: History<Map<string, number>> = [];
     const styles = new Map<string, number>();
-    const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const expire = (key: "head" | "statistics" | "tps" | "contracts") => {
-      clearTimeout(timers.get(key));
-      timers.set(
-        key,
-        setTimeout(
-          () => {
-            update({ [key]: null });
-          },
-          key === "statistics" ? 30_000 : staleMs,
-        ),
-      );
-    };
-
-    const clearTimers = () => timers.forEach((timer) => clearTimeout(timer));
+    const { expire, clearTimers } = activityTimers(update);
     const disconnect = () => {
       clearTimers();
       update({ connection: "Disconnected" });

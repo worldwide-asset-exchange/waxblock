@@ -1,4 +1,5 @@
 import { useState } from "react";
+
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 import Authorizations from "./authorizations";
 
@@ -9,9 +10,12 @@ const Actions = ({ formData, setFormData }) => {
 
   const addAction = () => {
     formData.actions.push({
+      rowId: crypto.randomUUID(),
       contract: "",
       action: "",
-      authorization: [{ actor: "", permission: "" }],
+      authorization: [
+        { rowId: crypto.randomUUID(), actor: "", permission: "" },
+      ],
       data: {},
     }); //Add new
     setFormData({ ...formData });
@@ -123,7 +127,7 @@ const Actions = ({ formData, setFormData }) => {
           <div
             className="action_row"
             style={{ display: "block" }}
-            key={actionIndex}
+            key={action.rowId}
           >
             <div className="field_row1 autocomplete">
               <label className="s_no">
@@ -163,9 +167,9 @@ const Actions = ({ formData, setFormData }) => {
                   style={{ display: "block" }}
                 >
                   {autocompleteContracts[actionIndex] &&
-                    autocompleteContracts[actionIndex].map((item, key) => (
+                    autocompleteContracts[actionIndex].map((item) => (
                       <div
-                        key={key}
+                        key={item.scope}
                         onMouseDown={(e) => {
                           e.preventDefault();
                           selectContract(actionIndex, item);
@@ -228,9 +232,9 @@ const Actions = ({ formData, setFormData }) => {
                   }}
                 >
                   {autocompleteNames[actionIndex] &&
-                    autocompleteNames[actionIndex].map((name, key) => (
+                    autocompleteNames[actionIndex].map((name) => (
                       <div
-                        key={key}
+                        key={name}
                         onMouseDown={(e) => {
                           e.preventDefault();
                           selectName(actionIndex, name);
@@ -254,8 +258,8 @@ const Actions = ({ formData, setFormData }) => {
               <>
                 <div style={{ marginTop: "15px" }}>
                   <label>Data</label>
-                  {Object.keys(action.data).map((key, index) => (
-                    <div className="field_row1" key={index}>
+                  {Object.keys(action.data).map((key) => (
+                    <div className="field_row1" key={key}>
                       <label>{key}</label>
                       <input
                         type="text"

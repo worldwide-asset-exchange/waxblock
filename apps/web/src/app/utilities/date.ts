@@ -1,10 +1,10 @@
+import { utc } from "@date-fns/utc";
 import {
   format as formatDate,
   formatDistanceToNow,
   isValid,
   parseISO,
 } from "date-fns";
-import { utc } from "@date-fns/utc";
 
 const TIMEZONE_SUFFIX = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 

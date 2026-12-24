@@ -1,14 +1,14 @@
-import { Outlet } from "react-router";
 import { ErrorBoundary } from "react-error-boundary";
-import ErrorFallback from "../app/components/error-fallback";
+import { Outlet } from "react-router";
 
-import Footer from "./components/footer";
-import Header from "./components/header";
-import Modals from "./components/modals";
+import ErrorFallback from "../app/components/error-fallback";
 import WalletLoadAlert from "../app/components/wallet-load-alert";
 import WalletTransactionAlert from "../app/components/wallet-transaction-alert";
-import LocalnetSettings from "./components/localnet-settings";
 import config from "../app/config";
+import Footer from "./components/footer";
+import Header from "./components/header";
+import LocalnetSettings from "./components/localnet-settings";
+import Modals from "./components/modals";
 
 const DefaultLayout = () => {
   if (config.network_type === "localnet" && !config.chain_id) {

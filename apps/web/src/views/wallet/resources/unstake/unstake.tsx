@@ -1,17 +1,18 @@
+import { use, useState } from "react";
+import { Helmet } from "react-helmet-async";
+
+import config from "../../../../app/config";
+import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
 import {
   useWalletForm,
   accountError,
   resourceErrors,
 } from "../../use-wallet-form";
-import { useContext, useState } from "react";
-import { Helmet } from "react-helmet-async";
-import config from "../../../../app/config";
-import { WalletContext } from "../../../../app/contexts/wallet-context";
-import { tokenInputFormat } from "../../../../app/utilities/format";
 
 const Unstake = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const { delband } = wallet.walletAccount;
   const sessionActor = session?.actor?.toString() ?? "";
@@ -91,9 +92,9 @@ const Unstake = () => {
               className="autocomplete-items"
               style={{ maxHeight: "282px", overflowY: "scroll" }}
             >
-              {delband?.rows?.map((row, index) => (
+              {delband?.rows?.map((row) => (
                 <div
-                  key={index}
+                  key={String(row.to)}
                   onMouseDown={(e) => {
                     e.preventDefault();
                     setFormData({

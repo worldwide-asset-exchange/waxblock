@@ -1,6 +1,7 @@
-import { useContext, useEffect, useRef } from "react";
-import { WalletContext } from "../../../app/contexts/wallet-context";
+import { use, useEffect, useRef } from "react";
+
 import config from "../../../app/config";
+import { WalletContext } from "../../../app/contexts/wallet-context";
 import type { WalletTransaction } from "../../../app/types/blockchain";
 import type { BuiltAuthority } from "../../../app/utilities/authority";
 
@@ -8,11 +9,11 @@ type Props = { transaction: WalletTransaction; cancel: () => void };
 
 export default function PermissionReview({ transaction, cancel }: Props) {
   const { session, submitTransaction, transactionPending, multisig } =
-    useContext(WalletContext);
-  const dialog = useRef<HTMLDialogElement>(null);
+    use(WalletContext);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const element = dialog.current;
+    const element = dialogRef.current;
     element.showModal();
     return () => element.close();
   }, []);
@@ -25,7 +26,7 @@ export default function PermissionReview({ transaction, cancel }: Props) {
     : session.permission?.toString();
   return (
     <dialog
-      ref={dialog}
+      ref={dialogRef}
       className="permission-review"
       aria-labelledby="review-title"
       onCancel={cancel}
@@ -34,11 +35,13 @@ export default function PermissionReview({ transaction, cancel }: Props) {
       <p>
         WAX {config.network_type} · {session.actor.toString()}
       </p>
-      {transaction.actions.map(({ name, data, authorization }, index) => {
+      {transaction.actions.map(({ name, data, authorization }) => {
         const auth = data.auth as BuiltAuthority | undefined;
         const signer = authorization?.[0];
         return (
-          <section key={index}>
+          <section
+            key={JSON.stringify([name, data.permission, data.code, data.type])}
+          >
             {name === "updateauth" && auth && (
               <>
                 <strong>Set {String(data.permission)} permission</strong>
@@ -100,7 +103,7 @@ export default function PermissionReview({ transaction, cancel }: Props) {
           type="button"
           disabled={transactionPending}
           onClick={() => {
-            dialog.current.close();
+            dialogRef.current.close();
             cancel();
             submitTransaction(transaction);
           }}

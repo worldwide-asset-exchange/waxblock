@@ -1,7 +1,9 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Select } from "@base-ui/react/select";
 import { Check, ChevronsUpDown } from "lucide-react";
+import { useCallback, use, useEffect, useRef, useState } from "react";
+
 import "./network.css";
+
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import {
@@ -77,12 +79,12 @@ const EndpointSelector = ({
   setting: EndpointSetting;
   endpoints: string[];
 }) => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const [index, setIndex] = useState(() =>
     loadIndex(setting.storageKey, endpoints),
   );
   const [health, setHealth] = useState<Record<string, EndpointHealth>>({});
-  const checkController = useRef<AbortController | null>(null);
+  const checkControllerRef = useRef<AbortController | null>(null);
   const checkEndpoints = useCallback(
     async (signal?: AbortSignal) => {
       await Promise.all(
@@ -101,7 +103,7 @@ const EndpointSelector = ({
     const sync = () => setIndex(loadIndex(setting.storageKey, endpoints));
     window.addEventListener(ENDPOINT_CHANGE_EVENT, sync);
     const controller = new AbortController();
-    checkController.current = controller;
+    checkControllerRef.current = controller;
     void checkEndpoints(controller.signal).catch(() => {});
     return () => {
       controller.abort();
@@ -126,7 +128,7 @@ const EndpointSelector = ({
           disabled={!endpoints.length}
           onOpenChange={(open) => {
             if (open)
-              void checkEndpoints(checkController.current?.signal).catch(
+              void checkEndpoints(checkControllerRef.current?.signal).catch(
                 () => {},
               );
           }}

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { getRepeatChunkLength, processTraces } from "./traceProcessing";
-import { normalizeV2Transaction } from "./historyAdapters";
 
 import type { HyperionAction } from "../types/blockchain";
+import { normalizeV2Transaction } from "./historyAdapters";
+import { getRepeatChunkLength, processTraces } from "./traceProcessing";
 
 const action = (overrides: Partial<HyperionAction> = {}): HyperionAction => ({
   trx_id: "trx123",

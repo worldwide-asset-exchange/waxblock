@@ -1,4 +1,5 @@
 import fastify, { LogController } from "fastify";
+
 import config from "./config/config.js";
 
 const prettyLogs =

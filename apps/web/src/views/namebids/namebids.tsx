@@ -1,19 +1,20 @@
 import { useState } from "react";
+import { use } from "react";
+
 import Icon from "../../app/components/ui/Icon";
-import ClaimBids from "./components/claimbids";
-import CurrentBids from "./components/currentbids";
-import { tokenInputFormat } from "../../app/utilities/format";
 import config from "../../app/config";
-import { useContext } from "react";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { useNameBids } from "../../app/hooks/useNameBids";
+import { tokenInputFormat } from "../../app/utilities/format";
+import ClaimBids from "./components/claimbids";
+import CurrentBids from "./components/currentbids";
 
 const Namebids = () => {
   const [activeTab, setActiveTab] = useState("currentBids");
   const { isRefetching, error, currentBids, claimBids, refetch } =
     useNameBids();
 
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const bidder = session ? session.actor.toString() : "";
   const [formData, setFormData] = useState({

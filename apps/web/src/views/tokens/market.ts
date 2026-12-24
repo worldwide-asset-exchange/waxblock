@@ -1,7 +1,7 @@
+import ApiManager from "../../app/services/apiManager";
+import { positivePrice } from "../../app/utilities/account-prices";
 import { shortNumberFormat } from "../../app/utilities/format";
 import { isSystemToken } from "../../app/utilities/tokens";
-import { positivePrice } from "../../app/utilities/account-prices";
-import ApiManager from "../../app/services/apiManager";
 
 export const tokenStatsQuery = {
   queryKey: ["tokens_stats"],

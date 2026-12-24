@@ -1,23 +1,24 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Routes, Route } from "react-router";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import {
   WalletContext,
   type WalletContextType,
 } from "../../app/contexts/wallet-context";
-import Wallet from "./wallet";
-import Stake from "./resources/stake";
-import Ram from "./ram/ram";
-import Buy from "./ram/buy";
+import Advanced from "./permissions/advanced";
+import Basic from "./permissions/basic";
+import LinkAuth from "./permissions/link-auth";
 import PowerUp from "./powerup";
+import Buy from "./ram/buy";
+import Ram from "./ram/ram";
+import Stake from "./resources/stake";
 import FormatKeys from "./utilities/format-keys";
 import UploadContract from "./utilities/upload-contract";
-import Basic from "./permissions/basic";
-import Advanced from "./permissions/advanced";
-import LinkAuth from "./permissions/link-auth";
+import Wallet from "./wallet";
 
 vi.mock("react-helmet-async", () => ({ Helmet: () => null }));
 vi.mock("./components/account-summary", () => ({
@@ -76,9 +77,7 @@ async function mount(
     root.render(
       <QueryClientProvider client={queries}>
         <MemoryRouter initialEntries={[path]}>
-          <WalletContext.Provider value={value}>
-            {element}
-          </WalletContext.Provider>
+          <WalletContext value={value}>{element}</WalletContext>
         </MemoryRouter>
       </QueryClientProvider>,
     ),

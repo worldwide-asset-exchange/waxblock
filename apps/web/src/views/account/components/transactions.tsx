@@ -1,8 +1,4 @@
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, useSearchParams } from "react-router";
-import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import ActivityRow from "./activity-row";
 import {
   ChevronFirst,
   ChevronLast,
@@ -10,7 +6,15 @@ import {
   ChevronRight,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { unixSeconds } from "../../../app/utilities/date";
+import Skeleton from "react-loading-skeleton";
+import { useParams, useSearchParams } from "react-router";
+
+import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
+import HelpButton from "../../../app/components/ui/HelpButton";
+import Icon from "../../../app/components/ui/Icon";
+import Pagination from "../../../app/components/ui/Pagination";
+import useBlockFinality from "../../../app/hooks/useBlockFinality";
+import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import {
   CONTRACT_UPDATE_FILTER,
   decrementDecimalString,
@@ -21,11 +25,8 @@ import {
   isV2ActionAllowedBySpamFilter,
   isV2SmallIncomingTransfer,
 } from "../../../app/services/historyAdapters";
-import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
-import Pagination from "../../../app/components/ui/Pagination";
-import HelpButton from "../../../app/components/ui/HelpButton";
-import Icon from "../../../app/components/ui/Icon";
-import useBlockFinality from "../../../app/hooks/useBlockFinality";
+import { unixSeconds } from "../../../app/utilities/date";
+import ActivityRow from "./activity-row";
 
 const getActionsQueryKey = (accountName, filters) =>
   JSON.stringify({
@@ -43,7 +44,7 @@ const getPageFromSearchParams = (searchParams: URLSearchParams) => {
 
 const Transactions = ({ balances, compact }) => {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const historyStart = React.useRef<HTMLDivElement>(null);
+  const historyStartRef = React.useRef<HTMLDivElement>(null);
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -87,18 +88,10 @@ const Transactions = ({ balances, compact }) => {
   const itemsPerPage = 100;
   const pageFromSearchParams = getPageFromSearchParams(searchParams);
   const page = pageFromSearchParams;
-  const filterResetKey = JSON.stringify({
-    account: params.account,
-    actions: filters.actions,
-    contract: filters.contract,
-    date: filters.date,
-    token: filters.token,
-  });
-  const actionWindowCache = React.useRef({
+  const actionWindowCacheRef = React.useRef({
     queryKey: "",
     upperBounds: new Map(),
   });
-  const previousFilterResetKey = React.useRef(filterResetKey);
   const searchParamsRef = React.useRef(searchParams);
   //const [itemOffset, setItemOffset] = useState(0);
 
@@ -121,16 +114,17 @@ const Transactions = ({ balances, compact }) => {
     [setSearchParams],
   );
 
-  const applyFilters = React.useCallback(() => {
-    //setCurrentItems([]);
+  const changeFilters = (
+    change: React.SetStateAction<typeof initialFilters>,
+  ) => {
+    const next = typeof change === "function" ? change(filters) : change;
+    setFilters(next);
+    if (getActionsQueryKey(params.account, next) === actionsQueryKey) return;
     totalForQueryRef.current = 0;
     setStableTotalItems(0);
     updatePageSearchParam(0);
-    actionWindowCache.current = {
-      queryKey: "",
-      upperBounds: new Map(),
-    };
-  }, [updatePageSearchParam]);
+    actionWindowCacheRef.current = { queryKey: "", upperBounds: new Map() };
+  };
 
   const actionsQueryKey = getActionsQueryKey(params.account, filters);
 
@@ -200,22 +194,22 @@ const Transactions = ({ balances, compact }) => {
       return null;
     }
 
-    if (actionWindowCache.current.queryKey !== actionsQueryKey) {
-      actionWindowCache.current = {
+    if (actionWindowCacheRef.current.queryKey !== actionsQueryKey) {
+      actionWindowCacheRef.current = {
         queryKey: actionsQueryKey,
         upperBounds: new Map(),
       };
     }
 
     for (let window = 1; window <= targetWindow; window += 1) {
-      if (actionWindowCache.current.upperBounds.has(window)) {
+      if (actionWindowCacheRef.current.upperBounds.has(window)) {
         continue;
       }
 
       const previousUpperBound =
         window === 1
           ? null
-          : actionWindowCache.current.upperBounds.get(window - 1);
+          : actionWindowCacheRef.current.upperBounds.get(window - 1);
 
       if (window > 1 && !previousUpperBound) {
         return null;
@@ -247,10 +241,10 @@ const Transactions = ({ balances, compact }) => {
         return null;
       }
 
-      actionWindowCache.current.upperBounds.set(window, nextUpperBound);
+      actionWindowCacheRef.current.upperBounds.set(window, nextUpperBound);
     }
 
-    return actionWindowCache.current.upperBounds.get(targetWindow) || null;
+    return actionWindowCacheRef.current.upperBounds.get(targetWindow) || null;
   };
 
   const {
@@ -410,17 +404,8 @@ const Transactions = ({ balances, compact }) => {
     return true;
   };
 
-  useEffect(() => {
-    if (previousFilterResetKey.current === filterResetKey) {
-      return;
-    }
-
-    previousFilterResetKey.current = filterResetKey;
-    applyFilters();
-  }, [applyFilters, filterResetKey]);
-
   const resetFilters = () => {
-    setFilters(initialFilters);
+    changeFilters(initialFilters);
     setSettings(initialSettings);
     setContractInput("");
     setActionInput("");
@@ -439,7 +424,7 @@ const Transactions = ({ balances, compact }) => {
 
   const changePage = (next: number) => {
     updatePageSearchParam(next);
-    historyStart.current?.scrollIntoView?.({ block: "start" });
+    historyStartRef.current?.scrollIntoView?.({ block: "start" });
   };
 
   const unknownTotal =
@@ -584,7 +569,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.receive_token}
                 className={`${filters.actions.receive_token ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       receive_token: !filters.actions.receive_token,
@@ -604,7 +589,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.send_token}
                 className={`${filters.actions.send_token ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       send_token: !filters.actions.send_token,
@@ -624,7 +609,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.contract}
                 className={`${filters.actions.contract ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       ...filters.actions,
@@ -641,7 +626,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.account}
                 className={`${filters.actions.account ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       ...filters.actions,
@@ -658,7 +643,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.resource}
                 className={`${filters.actions.resource ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       ...filters.actions,
@@ -675,7 +660,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.producer}
                 className={`${filters.actions.producer ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       ...filters.actions,
@@ -692,7 +677,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-pressed={filters.actions.vote}
                 className={`${filters.actions.vote ? "active" : ""}`}
                 onClick={() => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     actions: {
                       ...filters.actions,
@@ -732,8 +717,7 @@ const Transactions = ({ balances, compact }) => {
                 type="button"
                 defaultValue="Filter"
                 onClick={() => {
-                  //applyFilters();
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     contract: {
                       ...filters.contract,
@@ -752,7 +736,7 @@ const Transactions = ({ balances, compact }) => {
                 key={[filters.date.start, filters.date.end].join("/")}
                 value={filters.date}
                 onChange={(date) =>
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     date,
                   }))
@@ -785,7 +769,7 @@ const Transactions = ({ balances, compact }) => {
                       autoComplete="off"
                       value={filters.token_search}
                       onChange={(e) => {
-                        setFilters((filters) => ({
+                        changeFilters((filters) => ({
                           ...filters,
                           token_search: e.target.value.toLowerCase(),
                         }));
@@ -795,7 +779,7 @@ const Transactions = ({ balances, compact }) => {
                       <div
                         onClick={(e) => {
                           e.preventDefault();
-                          setFilters((filters) => ({
+                          changeFilters((filters) => ({
                             ...filters,
                             token: "all",
                             token_balance: null,
@@ -822,12 +806,12 @@ const Transactions = ({ balances, compact }) => {
                             }
                             return true;
                           })
-                          .map((balance, index) => (
+                          .map((balance) => (
                             <div
-                              key={index}
+                              key={`${balance.contract}:${balance.currency}`}
                               onClick={(e) => {
                                 e.preventDefault();
-                                setFilters((filters) => ({
+                                changeFilters((filters) => ({
                                   ...filters,
                                   token: balance.contract,
                                   token_balance: balance,
@@ -873,7 +857,7 @@ const Transactions = ({ balances, compact }) => {
                   id="hide-small-balances"
                   checked={filters.hideSmallTransfers}
                   onChange={(el) => {
-                    setFilters((filters) => ({
+                    changeFilters((filters) => ({
                       ...filters,
                       hideSmallTransfers: el.target.checked,
                     }));
@@ -890,7 +874,7 @@ const Transactions = ({ balances, compact }) => {
                   id="hide-spam"
                   checked={filters.hideSpam}
                   onChange={(el) => {
-                    setFilters((filters) => ({
+                    changeFilters((filters) => ({
                       ...filters,
                       hideSpam: el.target.checked,
                     }));
@@ -910,7 +894,7 @@ const Transactions = ({ balances, compact }) => {
                 aria-label="Search this page"
                 value={filters.search}
                 onChange={(el) => {
-                  setFilters((filters) => ({
+                  changeFilters((filters) => ({
                     ...filters,
                     search: el.target.value,
                   }));
@@ -922,7 +906,7 @@ const Transactions = ({ balances, compact }) => {
       </div>
 
       <div
-        ref={historyStart}
+        ref={historyStartRef}
         className="activity-results"
         aria-busy={isFetching}
       >

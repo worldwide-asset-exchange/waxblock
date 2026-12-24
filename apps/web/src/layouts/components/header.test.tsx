@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import config from "../../app/config";
 import {
   WalletContext,
@@ -37,9 +38,9 @@ beforeEach(async () => {
   await act(async () =>
     root.render(
       <MemoryRouter>
-        <WalletContext.Provider value={wallet}>
+        <WalletContext value={wallet}>
           <Header />
-        </WalletContext.Provider>
+        </WalletContext>
       </MemoryRouter>,
     ),
   );

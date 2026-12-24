@@ -1,6 +1,10 @@
 const RequestedApprovals = ({ formData, setFormData }) => {
   const addRequested = () => {
-    formData.requested.push({ actor: "", permission: "" });
+    formData.requested.push({
+      rowId: crypto.randomUUID(),
+      actor: "",
+      permission: "",
+    });
     setFormData({ ...formData });
   };
 
@@ -15,7 +19,7 @@ const RequestedApprovals = ({ formData, setFormData }) => {
         <label>Request Approvals</label>
         {formData.requested &&
           formData.requested.map((requested, index) => (
-            <div className="field_row_inner del_row" key={index}>
+            <div className="field_row_inner del_row" key={requested.rowId}>
               <div className="field_col autocomplete">
                 <input
                   type="text"

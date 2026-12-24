@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router";
+
 import config from "../../../app/config";
 
 const Vote = () => {

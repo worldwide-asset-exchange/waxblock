@@ -1,9 +1,10 @@
-import { Helmet } from "react-helmet-async";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { useQuery } from "@tanstack/react-query";
+import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
-import protocolFeatures from "../../data/protocol-features.json";
 import { Link } from "react-router";
+
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import protocolFeatures from "../../data/protocol-features.json";
 
 const ProtocolFeatures = () => {
   const { data: activatedProtocolFeatures } = useQuery({
@@ -41,9 +42,9 @@ const ProtocolFeatures = () => {
                   <>
                     {activatedProtocolFeatures.activated_protocol_features
                       .reverse()
-                      .map((activatedProtocolFeature, index) => {
+                      .map((activatedProtocolFeature) => {
                         return (
-                          <tr key={index}>
+                          <tr key={activatedProtocolFeature.feature_digest}>
                             <td>
                               <Link
                                 to={`/block/${activatedProtocolFeature.activation_block_num}`}
@@ -100,8 +101,8 @@ const ProtocolFeatures = () => {
                   </>
                 ) : (
                   <>
-                    {new Array(5).fill(0).map((log, index) => (
-                      <tr key={index}>
+                    {[1, 2, 3, 4, 5].map((slot) => (
+                      <tr key={slot}>
                         <td>
                           <Skeleton />
                         </td>

@@ -1,18 +1,19 @@
-import { useContext, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
-import Skeleton from "react-loading-skeleton";
-import { WalletContext } from "../../app/contexts/wallet-context";
+import { use, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import Skeleton from "react-loading-skeleton";
+import { Link, useNavigate, useParams } from "react-router";
+
 import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
+import JsonViewer from "../../app/components/ui/JsonViewer";
+import config from "../../app/config";
+import { WalletContext } from "../../app/contexts/wallet-context";
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { formatTimestamp } from "../../app/utilities/date";
 import { decodeProposal } from "../../app/utilities/multisig";
-import config from "../../app/config";
-import JsonViewer from "../../app/components/ui/JsonViewer";
 
 const Msig = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, setMultisig, networkEndpoints } = wallet;
   const params = useParams();
   const navigate = useNavigate();
@@ -315,55 +316,61 @@ const Msig = () => {
                 </thead>
                 <tbody>
                   {(isLoadingProposal || isDecodingProposal) &&
-                    Array(5)
-                      .fill(0)
-                      .map((item, index) => (
-                        <tr key={index}>
-                          <td style={{ width: "20%" }}>
-                            <Skeleton />
+                    [1, 2, 3, 4, 5].map((slot) => (
+                      <tr key={slot}>
+                        <td style={{ width: "20%" }}>
+                          <Skeleton />
+                        </td>
+                        <td style={{ width: "20%" }}>
+                          <Skeleton />
+                        </td>
+                        <td style={{ width: "60%" }}>
+                          <Skeleton />
+                        </td>
+                      </tr>
+                    ))}
+                  {transaction &&
+                    Array.from(transaction.actions.entries()).map(
+                      ([ordinal, action]) => (
+                        <tr key={ordinal}>
+                          <td style={{ width: "20%", whiteSpace: "nowrap" }}>
+                            {action.authorization.map((authorization) => (
+                              <div
+                                key={`${authorization.actor}@${authorization.permission}`}
+                                style={{ marginBottom: "5px" }}
+                              >
+                                <Link to={`/account/${authorization.actor}`}>
+                                  <span className="type">
+                                    {authorization.actor}
+                                  </span>
+                                </Link>
+                                &nbsp;
+                                <span className="type">
+                                  {authorization.permission}
+                                </span>
+                              </div>
+                            ))}
                           </td>
-                          <td style={{ width: "20%" }}>
-                            <Skeleton />
-                          </td>
-                          <td style={{ width: "60%" }}>
-                            <Skeleton />
-                          </td>
-                        </tr>
-                      ))}
-                  {transaction?.actions.map((action, index) => (
-                    <tr key={index}>
-                      <td style={{ width: "20%", whiteSpace: "nowrap" }}>
-                        {action.authorization.map((authorization, index) => (
-                          <div key={index} style={{ marginBottom: "5px" }}>
-                            <Link to={`/account/${authorization.actor}`}>
-                              <span className="type">
-                                {authorization.actor}
-                              </span>
+                          <td style={{ width: "20%", whiteSpace: "nowrap" }}>
+                            <Link to={`/account/${action.account}`}>
+                              <span className="type">{action.account}</span>
                             </Link>
                             &nbsp;
-                            <span className="type">
-                              {authorization.permission}
-                            </span>
-                          </div>
-                        ))}
-                      </td>
-                      <td style={{ width: "20%", whiteSpace: "nowrap" }}>
-                        <Link to={`/account/${action.account}`}>
-                          <span className="type">{action.account}</span>
-                        </Link>
-                        &nbsp;
-                        <span className="type">{action.name}</span>
-                      </td>
-                      <td style={{ width: "60%" /*,wordBreak:'break-all'*/ }}>
-                        <DisplayActionData
-                          action={action}
-                          //account_name={params.account}
-                        />
-                        {/* <br/>
+                            <span className="type">{action.name}</span>
+                          </td>
+                          <td
+                            style={{ width: "60%" /*,wordBreak:'break-all'*/ }}
+                          >
+                            <DisplayActionData
+                              action={action}
+                              //account_name={params.account}
+                            />
+                            {/* <br/>
                     {JSON.stringify(action.action_trace.act.data)} */}
-                      </td>
-                    </tr>
-                  ))}
+                          </td>
+                        </tr>
+                      ),
+                    )}
                 </tbody>
               </table>
             </div>
@@ -396,7 +403,9 @@ const Msig = () => {
                       ...approval.provided_approvals,
                       ...approval.requested_approvals,
                     ].map((all_approval, index) => (
-                      <tr key={index}>
+                      <tr
+                        key={`${all_approval.level.actor}@${all_approval.level.permission}`}
+                      >
                         <td>{index + 1}</td>
                         <td>{all_approval.level.actor}</td>
                         <td>{all_approval.level.permission}</td>

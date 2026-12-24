@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { expect, test, vi } from "vitest";
+
 import {
   WalletContext,
   type WalletContextType,
@@ -44,7 +45,7 @@ test("wallet summary and token rows keep balances visible with missing, zero and
   container.innerHTML = renderToStaticMarkup(
     <MemoryRouter>
       <QueryClientProvider client={client}>
-        <WalletContext.Provider value={wallet}>
+        <WalletContext value={wallet}>
           <AccountSummary />
           <Tokens
             balances={[
@@ -53,7 +54,7 @@ test("wallet summary and token rows keep balances visible with missing, zero and
               { contract: "eosio.token", currency: "WAX", amount: 20 },
             ]}
           />
-        </WalletContext.Provider>
+        </WalletContext>
       </QueryClientProvider>
     </MemoryRouter>,
   );

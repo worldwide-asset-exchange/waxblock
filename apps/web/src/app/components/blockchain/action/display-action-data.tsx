@@ -1,10 +1,11 @@
+import { Bytes, Checksum256 } from "@wharfkit/antelope";
 import { useState } from "react";
 import { Link } from "react-router";
-import { tokenFormat } from "../../../utilities/format";
+
 import config from "../../../config";
-import { Bytes, Checksum256 } from "@wharfkit/antelope";
-import { hexToString } from "../../../utilities/utility";
 import { getContractUpdateAccount } from "../../../services/historyAdapters";
+import { tokenFormat } from "../../../utilities/format";
+import { hexToString } from "../../../utilities/utility";
 import JsonViewer from "../../ui/JsonViewer";
 
 type ActionData = Record<string, unknown>;
@@ -157,10 +158,10 @@ const DisplayActionData = ({
         <>
           <Link to={`/account/${action.data.voter}`}>{action.data.voter}</Link>{" "}
           voted for producers <br />
-          {action.data.producers.map((producer, index) => (
+          {action.data.producers.map((producer) => (
             <span
               style={{ display: "inline-block", width: "150px" }}
-              key={index}
+              key={producer}
             >
               <Link to={`/account/${producer}`}>{producer}</Link>
             </span>
@@ -243,8 +244,11 @@ const DisplayActionData = ({
       <>
         Oracle: {action.data.owner} <br />
         Prices: <br />
-        {action.data.quotes.map((quote, index) => (
-          <span style={{ display: "inline-block", width: "150px" }} key={index}>
+        {action.data.quotes.map((quote) => (
+          <span
+            style={{ display: "inline-block", width: "150px" }}
+            key={quote.pair}
+          >
             {quote.value} {quote.pair.toUpperCase()}
           </span>
         ))}
@@ -410,9 +414,9 @@ const DisplayActionData = ({
     return (
       <>
         {data &&
-          Object.keys(data).map((dataKey, dataIndex) => (
+          Object.keys(data).map((dataKey) => (
             <div
-              key={dataIndex}
+              key={dataKey}
               style={{
                 paddingLeft: `${level > 0 ? 20 : 0}px`,
                 maxWidth: "991px",
@@ -478,49 +482,52 @@ const DisplayActionData = ({
                           : "block",
                     }}
                   >
-                    {data[dataKey].map((dataValue, valueIndex) => (
-                      <div key={valueIndex} style={{ paddingBottom: "10px" }}>
-                        {typeof dataValue === "object" ? (
-                          <>
-                            {dataKey === "immutable_template_data" ||
-                            dataKey === "immutable_data" ||
-                            dataKey === "mutable_data" ? (
-                              <>
-                                {dataValue["first"] ? (
-                                  <span>
-                                    {dataValue["first"]}:{" "}
-                                    {dataValue["second"][1]}
-                                  </span>
-                                ) : (
-                                  <span>
-                                    {dataValue["key"]}: {dataValue["value"][1]}
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              // <span>{JSON.stringify(dataValue, replacer)}</span>
-                              // <>
-                              //   {Object.keys(dataValue).map(
-                              //     (dataValueKey, dataValueIndex) => (
-                              //       <>
-                              //         <div>
-                              //           <span>
-                              //             {dataValueKey}:{" "}
-                              //             {dataValue[dataValueKey]}{" "}
-                              //           </span>
-                              //         </div>
-                              //       </>
-                              //     )
-                              //   )}
-                              // </>
-                              <>{renderData(dataValue, ++level)}</>
-                            )}
-                          </>
-                        ) : (
-                          <span>{dataValue}</span>
-                        )}
-                      </div>
-                    ))}
+                    {Array.from(data[dataKey].entries()).map(
+                      ([valueIndex, dataValue]) => (
+                        <div key={valueIndex} style={{ paddingBottom: "10px" }}>
+                          {typeof dataValue === "object" ? (
+                            <>
+                              {dataKey === "immutable_template_data" ||
+                              dataKey === "immutable_data" ||
+                              dataKey === "mutable_data" ? (
+                                <>
+                                  {dataValue["first"] ? (
+                                    <span>
+                                      {dataValue["first"]}:{" "}
+                                      {dataValue["second"][1]}
+                                    </span>
+                                  ) : (
+                                    <span>
+                                      {dataValue["key"]}:{" "}
+                                      {dataValue["value"][1]}
+                                    </span>
+                                  )}
+                                </>
+                              ) : (
+                                // <span>{JSON.stringify(dataValue, replacer)}</span>
+                                // <>
+                                //   {Object.keys(dataValue).map(
+                                //     (dataValueKey, dataValueIndex) => (
+                                //       <>
+                                //         <div>
+                                //           <span>
+                                //             {dataValueKey}:{" "}
+                                //             {dataValue[dataValueKey]}{" "}
+                                //           </span>
+                                //         </div>
+                                //       </>
+                                //     )
+                                //   )}
+                                // </>
+                                <>{renderData(dataValue, ++level)}</>
+                              )}
+                            </>
+                          ) : (
+                            <span>{dataValue}</span>
+                          )}
+                        </div>
+                      ),
+                    )}
                   </div>
                 </>
               ) : null}
@@ -569,8 +576,8 @@ const DisplayActionData = ({
   return (
     <>
       {action.data &&
-        Object.keys(action.data).map((dataKey, index) => (
-          <div key={index}>
+        Object.keys(action.data).map((dataKey) => (
+          <div key={dataKey}>
             <span className="fw-bold">{dataKey}: </span>
             {typeof action.data[dataKey] === "object" &&
             Array.isArray(action.data[dataKey]) ? (
@@ -611,39 +618,39 @@ const DisplayActionData = ({
                         : "block",
                   }}
                 >
-                  {action.data[dataKey].map((dataValue, valueIndex) => (
-                    <div key={valueIndex} style={{ paddingBottom: "10px" }}>
-                      {typeof dataValue === "object" ? (
-                        <>
-                          {dataKey === "immutable_template_data" ||
-                          dataKey === "immutable_data" ||
-                          dataKey === "mutable_data" ? (
-                            <>
-                              <span>
-                                {dataValue["key"]}: {dataValue["value"][1]}
-                              </span>
-                            </>
-                          ) : (
-                            // <span>{JSON.stringify(dataValue, replacer)}</span>
-                            <>
-                              {Object.keys(dataValue).map((dataValueKey) => (
-                                <>
-                                  <div>
+                  {Array.from(action.data[dataKey].entries()).map(
+                    ([valueIndex, dataValue]) => (
+                      <div key={valueIndex} style={{ paddingBottom: "10px" }}>
+                        {typeof dataValue === "object" ? (
+                          <>
+                            {dataKey === "immutable_template_data" ||
+                            dataKey === "immutable_data" ||
+                            dataKey === "mutable_data" ? (
+                              <>
+                                <span>
+                                  {dataValue["key"]}: {dataValue["value"][1]}
+                                </span>
+                              </>
+                            ) : (
+                              // <span>{JSON.stringify(dataValue, replacer)}</span>
+                              <>
+                                {Object.keys(dataValue).map((dataValueKey) => (
+                                  <div key={dataValueKey}>
                                     <span>
                                       {dataValueKey}:{" "}
                                       {dataValue[dataValueKey]}{" "}
                                     </span>
                                   </div>
-                                </>
-                              ))}
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <span>{dataValue}</span>
-                      )}
-                    </div>
-                  ))}
+                                ))}
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <span>{dataValue}</span>
+                        )}
+                      </div>
+                    ),
+                  )}
                 </div>
               </>
             ) : null}

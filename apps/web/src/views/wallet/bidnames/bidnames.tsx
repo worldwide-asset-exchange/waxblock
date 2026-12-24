@@ -1,13 +1,14 @@
-import WalletInput from "../components/wallet-input";
-import { useWalletForm, amountError } from "../use-wallet-form";
-import { useState, useContext } from "react";
+import { useState, use } from "react";
 import { Helmet } from "react-helmet-async";
+
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { tokenInputFormat } from "../../../app/utilities/format";
+import WalletInput from "../components/wallet-input";
+import { useWalletForm, amountError } from "../use-wallet-form";
 
 const Bidnames = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const sessionActor = session?.actor?.toString() ?? "";
   const [formData, setFormData] = useState({

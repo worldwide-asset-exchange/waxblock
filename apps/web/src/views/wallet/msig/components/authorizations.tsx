@@ -3,6 +3,7 @@ import BlockchainApiManager from "../../../../app/services/blockchainApiManager"
 const Authorizations = ({ formData, setFormData, actionIndex }) => {
   const addAuthorization = (actionIndex) => {
     formData.actions[actionIndex].authorization.push({
+      rowId: crypto.randomUUID(),
       actor: "",
       permission: "",
     });
@@ -48,6 +49,7 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
 
             if (!requestedExists) {
               formData.requested.push({
+                rowId: crypto.randomUUID(),
                 actor: requiredAuthAccountSub.permission.actor,
                 permission: requiredAuthAccountSub.permission.permission,
               });
@@ -66,7 +68,7 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
       {formData.actions[actionIndex].authorization &&
         formData.actions[actionIndex].authorization.map(
           (authorization, index) => (
-            <div className="field_row_inner del_row" key={index}>
+            <div className="field_row_inner del_row" key={authorization.rowId}>
               <div className="field_col autocomplete">
                 <input
                   type="text"

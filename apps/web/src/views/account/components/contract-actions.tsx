@@ -1,12 +1,13 @@
-import { useContext, useMemo, useState } from "react";
+import { use, useMemo, useState } from "react";
 import { createSearchParams, useNavigate, useSearchParams } from "react-router";
+
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { convertToBoolean } from "../../../app/utilities/utility";
 
 const ContractActions = ({ accountAbi }) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
 
   const activeAction = useMemo(() => {
     const actionName = searchParams.get("action");
@@ -78,7 +79,7 @@ const ContractActions = ({ accountAbi }) => {
   return (
     <>
       <h3>Select Action</h3>
-      {accountAbi.abi.actions.map((action, index) => (
+      {accountAbi.abi.actions.map((action) => (
         <a
           className={`more_btn ${
             activeAction?.name === action.name ? "active" : ""
@@ -95,7 +96,7 @@ const ContractActions = ({ accountAbi }) => {
               activeAction?.name === action.name ? "#7D70F6" : "#404047",
             textTransform: "none",
           }}
-          key={index}
+          key={action.name}
           onClick={() => {
             setFormEdits({});
             navigate({
@@ -115,8 +116,8 @@ const ContractActions = ({ accountAbi }) => {
             <div className="form_box active">
               <h3>Enter Data</h3>
               <form>
-                {actionStruct.fields.map((field, index) => (
-                  <div className="field_row" key={index}>
+                {actionStruct.fields.map((field) => (
+                  <div className="field_row" key={field.name}>
                     <div className="field_col">
                       <label>{field.name}</label>
                       <input

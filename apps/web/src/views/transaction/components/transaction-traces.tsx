@@ -1,6 +1,7 @@
-import { Link } from "react-router";
-import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import { Fragment, useMemo } from "react";
+import { Link } from "react-router";
+
+import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 
 const TransactionTrace = ({ trace }) => {
   const getTraceKey = (trace, index) =>
@@ -131,8 +132,8 @@ const TransactionTraces = ({ transactionTraces }) => {
         </tr>
       </thead>
       <tbody>
-        {transactionTracesTree.map((trace, index) => (
-          <Fragment key={index}>
+        {transactionTracesTree.map((trace) => (
+          <Fragment key={trace.global_sequence ?? trace.action_ordinal}>
             <TransactionTrace trace={trace} />
           </Fragment>
         ))}

@@ -2,6 +2,7 @@
 import { act, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, test, vi } from "vitest";
+
 import ChartBoundary from "./chart-boundary";
 
 test("keeps surrounding content when the chart chunk fails to load", async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+
 import ImageLoader from "../../../app/components/image-loader";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { numberFormat } from "../../../app/utilities/format";
@@ -112,7 +113,7 @@ const NftAssets = () => {
             </>
           ) : null}
           <h3>Filter by Collection</h3>
-          {collections.map((collection, index) => (
+          {collections.map((collection) => (
             <a
               className={`more_btn ${
                 filterCollections.includes(collection) ? "active" : ""
@@ -129,7 +130,7 @@ const NftAssets = () => {
                   ? "#7D70F6"
                   : "#404047",
               }}
-              key={index}
+              key={collection}
               onClick={() => {
                 setFilterCollections((filterCollections) => {
                   if (filterCollections.includes(collection)) {
@@ -148,8 +149,11 @@ const NftAssets = () => {
           ))}
 
           <div className="assets_tiles">
-            {currentItems.map((nft, index) => (
-              <div className="assets_tile" key={index}>
+            {currentItems.map((nft) => (
+              <div
+                className="assets_tile"
+                key={`${nft.contract}:${getAssetId(nft)}`}
+              >
                 <figure
                   style={{
                     height: "250px",

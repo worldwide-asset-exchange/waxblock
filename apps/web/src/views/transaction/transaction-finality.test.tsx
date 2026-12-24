@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, test } from "vitest";
+
 import config from "../../app/config";
 import {
   WalletContext,
@@ -35,13 +36,13 @@ test("a historical transaction without action ordinals still shows the chain's p
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <HelmetProvider>
-        <WalletContext.Provider value={{} as WalletContextType}>
+        <WalletContext value={{} as WalletContextType}>
           <MemoryRouter initialEntries={["/transaction/example?tab=traces"]}>
             <Routes>
               <Route path="/transaction/:id" element={<Transaction />} />
             </Routes>
           </MemoryRouter>
-        </WalletContext.Provider>
+        </WalletContext>
       </HelmetProvider>
     </QueryClientProvider>,
   );

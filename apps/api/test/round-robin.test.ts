@@ -1,7 +1,9 @@
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { close, closedServerUrl, listen } from "./http.js";
+
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+
+import FetchManager from "../src/services/fetchManager.js";
 import {
   parseEndpoints,
   createRoundRobin,
@@ -9,7 +11,7 @@ import {
   resetPools,
   type ProviderPool,
 } from "../src/services/roundRobin.js";
-import FetchManager from "../src/services/fetchManager.js";
+import { close, closedServerUrl, listen } from "./http.js";
 
 describe("provider list parsing", () => {
   it("reads one URL as one primary (back-compat)", () => {

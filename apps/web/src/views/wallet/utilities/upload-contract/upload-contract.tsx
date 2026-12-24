@@ -1,12 +1,13 @@
-import { useContext, useRef, useState } from "react";
-import { Helmet } from "react-helmet-async";
 import { Bytes } from "@wharfkit/antelope";
+import { use, useRef, useState } from "react";
+import { Helmet } from "react-helmet-async";
+
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import type { WalletTransaction } from "../../../../app/types/blockchain";
 import { packContractAbi } from "./contract-abi";
 
 const UploadContract = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
 
   const wasmFileRef = useRef<HTMLInputElement>(null);

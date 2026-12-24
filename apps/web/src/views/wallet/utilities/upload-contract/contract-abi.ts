@@ -1,4 +1,5 @@
 import { ABI, Serializer } from "@wharfkit/antelope";
+
 import { abiEncodingTypes } from "../../../../app/utilities/abi-encoding";
 
 type ContractAbi = Partial<ABI.Def> & {

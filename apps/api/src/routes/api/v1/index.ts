@@ -1,9 +1,10 @@
 import type { FastifyPluginCallback } from "fastify";
+
+import health from "./health.js";
 import producers from "./producers.js";
 import proxies from "./proxies.js";
-import tokens from "./tokens.js";
 import test from "./test.js";
-import health from "./health.js";
+import tokens from "./tokens.js";
 
 const routes: FastifyPluginCallback = (app, _options, done) => {
   producers(app);

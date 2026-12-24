@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+
 import { packContractAbi } from "./contract-abi";
 
 test("packs contract ABI JSON in the legacy wire format", () => {

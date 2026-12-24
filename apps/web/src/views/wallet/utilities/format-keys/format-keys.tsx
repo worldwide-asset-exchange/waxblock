@@ -1,8 +1,9 @@
-import WalletInput from "../../components/wallet-input";
+import { PrivateKey } from "@wharfkit/antelope";
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { PrivateKey } from "@wharfkit/antelope";
+
 import { formatPublicKey } from "../../../../app/utilities/keys";
+import WalletInput from "../../components/wallet-input";
 
 const FormatKeys = () => {
   const [formData, setFormData] = useState({

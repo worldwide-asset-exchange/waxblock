@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+
 import Icon from "../../../app/components/ui/Icon";
 import { formatPublicKey } from "../../../app/utilities/keys";
 
@@ -17,7 +18,7 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
       (linkedAuth) => linkedAuth.requirement === permission.perm_name,
     );
 
-  const [toggleFormatKeys, setToggleFormatkeys] = useState([]);
+  const [toggleFormatKeys, setToggleFormatKeys] = useState([]);
 
   return (
     <>
@@ -31,7 +32,7 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
             ...(permission.required_auth.keys ?? []),
             ...(permission.required_auth.waits ?? []),
           ].map((requiredAuthData, index) => (
-            <li key={index}>
+            <li key={JSON.stringify(requiredAuthData)}>
               {requiredAuthData.permission ? (
                 <span style={authItemStyle}>
                   <span>+{requiredAuthData.weight}</span>
@@ -57,7 +58,7 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
                         toggleFormatKeys[index] = requiredAuthData.key;
                       }
 
-                      setToggleFormatkeys([...toggleFormatKeys]);
+                      setToggleFormatKeys([...toggleFormatKeys]);
                     }}
                   >
                     <Icon name="key" />
@@ -86,8 +87,8 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
             className="linked-permissions-bg"
             style={{ marginTop: 0, padding: "13px 15px 10px" }}
           >
-            {linkedAuths.map((linkedAuth, index) => (
-              <li key={index}>
+            {linkedAuths.map((linkedAuth) => (
+              <li key={`${linkedAuth.code}:${linkedAuth.type}`}>
                 {linkedAuth.code}::{linkedAuth.type}
               </li>
             ))}

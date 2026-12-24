@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+
 import createBlocksJob from "../src/jobs/blocks.js";
 import blockchain from "../src/services/blockchainApiManager.js";
 import { state } from "../src/state.js";

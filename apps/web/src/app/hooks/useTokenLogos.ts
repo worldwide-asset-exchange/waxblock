@@ -1,5 +1,6 @@
-import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+
 import config from "../config";
 import ApiManager from "../services/apiManager";
 import { fetchTokenLogoRegistry } from "../services/tokenLogoSources";

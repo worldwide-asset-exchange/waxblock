@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
 import { PublicKey } from "@wharfkit/antelope";
+import { describe, expect, it } from "vitest";
+
 import {
   buildSortedAuthority,
   normalizePublicKey,

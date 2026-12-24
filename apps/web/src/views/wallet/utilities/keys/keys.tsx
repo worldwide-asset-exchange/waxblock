@@ -1,7 +1,8 @@
+import { PrivateKey } from "@wharfkit/antelope";
 import { useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
+
 import Icon from "../../../../app/components/ui/Icon";
-import { PrivateKey } from "@wharfkit/antelope";
 
 const createKeyPair = () => {
   const privateKey = PrivateKey.generate("K1");
@@ -15,12 +16,12 @@ const createKeyPair = () => {
 const Keys = () => {
   const [formData, setFormData] = useState(createKeyPair);
   const [copyStatus, setCopyStatus] = useState("");
-  const copyRequest = useRef(0);
-  const publicKeyInput = useRef<HTMLInputElement>(null);
-  const privateKeyInput = useRef<HTMLInputElement>(null);
+  const copyRequestRef = useRef(0);
+  const publicKeyInputRef = useRef<HTMLInputElement>(null);
+  const privateKeyInputRef = useRef<HTMLInputElement>(null);
 
   const generateNewKeys = () => {
-    copyRequest.current++;
+    copyRequestRef.current++;
     setCopyStatus("");
     setFormData(createKeyPair());
   };
@@ -30,13 +31,13 @@ const Keys = () => {
     input: HTMLInputElement | null,
   ) => {
     if (!input) return;
-    const request = ++copyRequest.current;
+    const request = ++copyRequestRef.current;
     setCopyStatus("");
 
     try {
       await navigator.clipboard.writeText(input.value);
     } catch {
-      if (request !== copyRequest.current || !input.isConnected) return;
+      if (request !== copyRequestRef.current || !input.isConnected) return;
       input.focus();
       input.select();
       setCopyStatus(
@@ -44,7 +45,7 @@ const Keys = () => {
       );
       return;
     }
-    if (request === copyRequest.current && input.isConnected) {
+    if (request === copyRequestRef.current && input.isConnected) {
       setCopyStatus(`${label} copied.`);
     }
   };
@@ -69,7 +70,7 @@ const Keys = () => {
           <div className="clipboard">
             <input
               id="generated-public-key"
-              ref={publicKeyInput}
+              ref={publicKeyInputRef}
               type="text"
               value={formData.public_key}
               readOnly
@@ -79,7 +80,7 @@ const Keys = () => {
               type="button"
               aria-label="Copy public key"
               onClick={() =>
-                copyToClipboard("Public key", publicKeyInput.current)
+                copyToClipboard("Public key", publicKeyInputRef.current)
               }
             >
               <Icon name="clipboard" />
@@ -91,7 +92,7 @@ const Keys = () => {
           <div className="clipboard">
             <input
               id="generated-private-key"
-              ref={privateKeyInput}
+              ref={privateKeyInputRef}
               type="text"
               value={formData.private_key}
               readOnly
@@ -101,7 +102,7 @@ const Keys = () => {
               type="button"
               aria-label="Copy private key"
               onClick={() =>
-                copyToClipboard("Private key", privateKeyInput.current)
+                copyToClipboard("Private key", privateKeyInputRef.current)
               }
             >
               <Icon name="clipboard" />

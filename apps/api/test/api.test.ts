@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+
 import { afterAll, describe, it, vi } from "vitest";
+
 import app from "../src/app.js";
 import type { CacheData } from "../src/types/state.js";
 

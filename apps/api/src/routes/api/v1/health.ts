@@ -1,9 +1,10 @@
 import type { FastifyInstance } from "fastify";
+
 import { buildInfo } from "../../../../../../scripts/build-info.mjs";
-import { state } from "../../../state.js";
 import config from "../../../config/config.js";
-import { getPool } from "../../../services/roundRobin.js";
 import FetchManager from "../../../services/fetchManager.js";
+import { getPool } from "../../../services/roundRobin.js";
+import { state } from "../../../state.js";
 import type { ChainInfo } from "../../../types/chain.js";
 
 // Health for load balancers and orchestrators.

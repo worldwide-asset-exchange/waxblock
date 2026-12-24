@@ -7,10 +7,12 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useNavigate } from "react-router";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
+
 import AutocompleteInput, {
   type AutocompleteItem,
 } from "../../app/components/ui/AutocompleteInput";
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
+
 import "./search.css";
 
 const mobileQuery = "(max-width: 1027px)";
@@ -59,8 +61,8 @@ const Search = () => {
     () => window.matchMedia(mobileQuery).matches,
     () => false,
   );
-  const input = useRef<HTMLInputElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const navigate = useNavigate();
   const query = keywords.trim();
   const target = searchTarget(query);
@@ -68,7 +70,7 @@ const Search = () => {
     target?.route === "account" && !query.startsWith("@") ? target.value : "";
 
   useLayoutEffect(() => {
-    if (mobile && open) input.current?.focus();
+    if (mobile && open) inputRef.current?.focus();
   }, [mobile, open]);
 
   useEffect(() => {
@@ -124,7 +126,7 @@ const Search = () => {
     setOpen(next);
     if (!next) {
       setSuggestions(undefined);
-      if (mobile) trigger.current?.focus();
+      if (mobile) triggerRef.current?.focus();
     }
   };
 
@@ -165,7 +167,7 @@ const Search = () => {
         <AutocompleteInput
           id="dropdownMenuSearch"
           name="dropdownMenuSearch"
-          inputRef={input}
+          inputRef={inputRef}
           label="Search accounts, blocks, transactions and public keys"
           placeholder="Account, block, TX ID or key"
           value={keywords}
@@ -201,7 +203,7 @@ const Search = () => {
       {mobile && (
         <button
           type="button"
-          ref={trigger}
+          ref={triggerRef}
           className="open_search"
           aria-label="Open search"
           aria-expanded={open}

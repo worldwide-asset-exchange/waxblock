@@ -1,13 +1,14 @@
-import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import { Link } from "react-router";
+
+import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import {
   parseTransfer,
   type Transfer,
 } from "../../../app/components/blockchain/action/parse-transfer";
 import { TransferDetails } from "../../../app/components/blockchain/action/transfer";
-import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
 import Icon from "../../../app/components/ui/Icon";
 import { getContractUpdateAccount } from "../../../app/services/historyAdapters";
 import type { HyperionAction } from "../../../app/types/blockchain";

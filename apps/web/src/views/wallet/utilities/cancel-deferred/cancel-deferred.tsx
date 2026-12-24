@@ -1,11 +1,12 @@
+import { useState, use } from "react";
+import { Helmet } from "react-helmet-async";
+
+import { WalletContext } from "../../../../app/contexts/wallet-context";
 import WalletInput from "../../components/wallet-input";
 import { useWalletForm } from "../../use-wallet-form";
-import { useState, useContext } from "react";
-import { Helmet } from "react-helmet-async";
-import { WalletContext } from "../../../../app/contexts/wallet-context";
 
 const CancelDeferred = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
 
   const sessionActor = session?.actor?.toString() ?? "";

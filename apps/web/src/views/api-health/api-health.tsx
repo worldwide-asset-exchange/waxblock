@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
+
 import config from "../../app/config";
+
 import "./api-health.css";
 
 type HealthReport = {
@@ -137,7 +139,7 @@ export default function ApiHealth() {
           <div className="api-health-grid">
             {urls.map((endpoint, index) => (
               <BackendHealth
-                key={`${index}:${endpoint}`}
+                key={endpoint}
                 endpoint={endpoint}
                 number={index + 1}
               />

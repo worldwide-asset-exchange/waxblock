@@ -1,15 +1,16 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
+import config from "../app/config";
 import {
   WalletContext,
   type WalletContextType,
 } from "../app/contexts/wallet-context";
 import FetchManager from "../app/services/fetchManager";
-import config from "../app/config";
 import Block from "./block";
 import Transaction from "./transaction";
 
@@ -71,7 +72,7 @@ async function render(path: string) {
   const wallet: Partial<WalletContextType> = { setMultisig };
   await act(async () =>
     root.render(
-      <WalletContext.Provider value={wallet as WalletContextType}>
+      <WalletContext value={wallet as WalletContextType}>
         <QueryClientProvider client={client}>
           <MemoryRouter initialEntries={[path]}>
             <Routes>
@@ -81,7 +82,7 @@ async function render(path: string) {
             </Routes>
           </MemoryRouter>
         </QueryClientProvider>
-      </WalletContext.Provider>,
+      </WalletContext>,
     ),
   );
   await flush();

@@ -26,6 +26,7 @@ import {
   type NameType,
   type TimePointType,
 } from "@wharfkit/antelope";
+
 import type { ChainAction } from "../types/blockchain";
 import { AbiName, abiEncodingTypes, validateName } from "./abi-encoding";
 

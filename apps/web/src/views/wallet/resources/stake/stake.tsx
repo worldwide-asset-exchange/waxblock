@@ -1,18 +1,19 @@
+import { use, useState } from "react";
+import { Helmet } from "react-helmet-async";
+
+import config from "../../../../app/config";
+import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { calculateBreakDown } from "../../../../app/utilities/account";
+import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
 import {
   useWalletForm,
   accountError,
   resourceErrors,
 } from "../../use-wallet-form";
-import { useContext, useState } from "react";
-import { Helmet } from "react-helmet-async";
-import config from "../../../../app/config";
-import { WalletContext } from "../../../../app/contexts/wallet-context";
-import { calculateBreakDown } from "../../../../app/utilities/account";
-import { tokenInputFormat } from "../../../../app/utilities/format";
 
 const Stake = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session } = wallet;
   const { account, delband, userres } = wallet.walletAccount;
 

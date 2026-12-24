@@ -1,14 +1,15 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
 import { getMediaUrl } from "./media";
-import { getImage, getVideo } from "./nft";
-import { getTokenLogo } from "./tokens";
 import {
   getEndpointLists,
   getIpfsEndpoints,
   resolveNetworkEndpoints,
   saveIndex,
 } from "./network-endpoints";
+import { getImage, getVideo } from "./nft";
+import { getTokenLogo } from "./tokens";
 
 const cid = "QmYwAPJzv5CZsnAzt8auVZRnGiRA2r3wsYCW7twGmD5JJ5";
 const gateway = "https://ipfs.filebase.io/ipfs/";

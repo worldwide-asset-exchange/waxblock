@@ -1,5 +1,6 @@
 import type { APIClient } from "@wharfkit/antelope";
 import { describe, expect, it, vi } from "vitest";
+
 import {
   calculateVoterFunding,
   fetchWaxInflationPolicy,

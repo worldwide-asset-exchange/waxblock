@@ -1,10 +1,11 @@
-import app from "./app.js";
-import config from "./config/config.js";
-import socket from "./socket/index.js";
-import crons from "./crons/index.js";
 import storage from "node-persist";
+
+import app from "./app.js";
 import { startCachePersistence } from "./cachePersistence.js";
+import config from "./config/config.js";
+import crons from "./crons/index.js";
 import { drainLogs } from "./server.js";
+import socket from "./socket/index.js";
 import { state } from "./state.js";
 import type { CacheData } from "./types/state.js";
 

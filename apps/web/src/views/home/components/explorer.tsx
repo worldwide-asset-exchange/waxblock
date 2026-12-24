@@ -1,8 +1,9 @@
 import { lazy, useState } from "react";
 import Skeleton from "react-loading-skeleton";
+
 import ChartBoundary from "../../../app/components/chart-boundary";
-import { numberFormat } from "../../../app/utilities/format";
 import { formatTimestamp } from "../../../app/utilities/date";
+import { numberFormat } from "../../../app/utilities/format";
 import { historySeconds } from "../activity-history";
 import type { NetworkActivity } from "../use-network-activity";
 
@@ -17,7 +18,7 @@ const Explorer = ({
   showChart: boolean;
 }) => {
   const [mode, setMode] = useState<"contracts" | "tps">("contracts");
-  const [hidden, setHidden] = useState(new Set<string>());
+  const [hidden, setHidden] = useState(() => new Set<string>());
   const [highlighted, setHighlighted] = useState<string>();
   if (connection === "Disconnected") {
     return (

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router";
+
 import Tooltip from "../../app/components/ui/Tooltip";
 
 const WAXP_ICON = (
@@ -78,7 +80,7 @@ const YOUTUBE_ICON = (
 
 const Footer = () => {
   // Dynamically get the current year
-  const currentYear = new Date().getFullYear();
+  const [currentYear] = useState(() => new Date().getFullYear());
   const { version, commit } = __BUILD_INFO__;
 
   return (

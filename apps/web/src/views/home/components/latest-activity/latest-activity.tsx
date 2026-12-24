@@ -1,6 +1,7 @@
-import { Link } from "react-router";
-import Skeleton from "react-loading-skeleton";
 import { useQuery } from "@tanstack/react-query";
+import Skeleton from "react-loading-skeleton";
+import { Link } from "react-router";
+
 import config from "../../../../app/config";
 import FetchManager from "../../../../app/services/fetchManager";
 import {

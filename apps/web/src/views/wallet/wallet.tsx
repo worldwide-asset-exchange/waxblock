@@ -1,11 +1,14 @@
-import { useContext, useRef, useState } from "react";
 import { ChevronDown, LayoutGrid, X } from "lucide-react";
+import { use, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+
 import { WalletContext } from "../../app/contexts/wallet-context";
+
 import "./wallet.css";
-import AccountSummary from "./components/account-summary";
+
 import config from "../../app/config";
 import { getWalletActiveMenu } from "../../app/utilities/route-tabs";
+import AccountSummary from "./components/account-summary";
 
 const walletNavItems = [
   {
@@ -117,7 +120,7 @@ const WalletNavList = ({
 );
 
 function WalletTaskSummary() {
-  const { session, walletAccount } = useContext(WalletContext);
+  const { session, walletAccount } = use(WalletContext);
   const [expanded, setExpanded] = useState(false);
   const actor = session.actor.toString();
   const account = walletAccount.account;
@@ -162,7 +165,7 @@ function WalletTaskSummary() {
 }
 
 const Wallet = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, restoringSession } = wallet;
   const mobileNavRef = useRef<HTMLDialogElement>(null);
 

@@ -2,6 +2,7 @@
 import { act, type ContextType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { getMediaUrl } from "../../../app/utilities/media";
 import { resolveNetworkEndpoints } from "../../../app/utilities/network-endpoints";
@@ -124,9 +125,9 @@ test("changing the IPFS selection updates media URLs and persists across remount
       setNetworkEndpoints,
     } as unknown as ContextType<typeof WalletContext>;
     root.render(
-      <WalletContext.Provider value={wallet}>
+      <WalletContext value={wallet}>
         <Network />
-      </WalletContext.Provider>,
+      </WalletContext>,
     );
   };
 

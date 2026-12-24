@@ -1,5 +1,6 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { unixSeconds } from "../utilities/date";
 

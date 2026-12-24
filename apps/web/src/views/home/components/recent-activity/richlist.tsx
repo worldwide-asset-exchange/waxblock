@@ -1,7 +1,8 @@
 import { useState } from "react";
+
 import TopHolders from "./richlist/topholders";
-import TopStake from "./richlist/topstake";
 import TopRam from "./richlist/topram";
+import TopStake from "./richlist/topstake";
 
 const Richlist = () => {
   const [activeTab, setActiveTab] = useState("topStake");

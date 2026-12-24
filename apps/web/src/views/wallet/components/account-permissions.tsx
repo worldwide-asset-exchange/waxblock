@@ -1,3 +1,4 @@
+import Icon from "../../../app/components/ui/Icon";
 import { getPermissionsTree } from "../../../app/utilities/account";
 import AccountPermission from "./account-permission";
 
@@ -28,8 +29,8 @@ const AccountPermissions = ({ permissions, linkAuth }) => {
         </ul> */}
 
         <ul>
-          {permissionsTree.map((permission, index) => (
-            <li key={index}>
+          {permissionsTree.map((permission) => (
+            <li key={permission.perm_name}>
               <AccountPermission
                 permission={permission}
                 linkAuth={linkAuth}
@@ -55,4 +56,3 @@ const AccountPermissions = ({ permissions, linkAuth }) => {
 };
 
 export default AccountPermissions;
-import Icon from "../../../app/components/ui/Icon";

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+
 import type { HyperionAction } from "../types/blockchain";
 import {
   buildV2ActionsQuery,

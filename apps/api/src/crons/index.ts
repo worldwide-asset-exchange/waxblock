@@ -1,15 +1,15 @@
 import cron, { type CronJob } from "cron";
 import type { Server } from "socket.io";
-import { logger } from "../server.js";
+
 import config from "../config/config.js";
-import BlockchainApiManager from "../services/blockchainApiManager.js";
-import { state } from "../state.js";
 import producerHelper from "../helpers/producer.js";
 import proxyHelper from "../helpers/proxy.js";
 import tokenHelper from "../helpers/token.js";
-
-import chainInfoJob from "../jobs/chainInfo.js";
 import createBlocksJob from "../jobs/blocks.js";
+import chainInfoJob from "../jobs/chainInfo.js";
+import { logger } from "../server.js";
+import BlockchainApiManager from "../services/blockchainApiManager.js";
+import { state } from "../state.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHUTDOWN_REFRESH_TIMEOUT_MS = 5_000;

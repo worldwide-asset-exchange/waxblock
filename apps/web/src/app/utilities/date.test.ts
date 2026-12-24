@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from "vitest";
 import { format } from "date-fns";
+import { afterEach, describe, expect, test } from "vitest";
+
 import { formatTimestamp, localDateTimeToISO, unixSeconds } from "./date";
 
 const originalTimezone = process.env.TZ;

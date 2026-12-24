@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router";
+
 import config from "../../../app/config";
 import { tokenFormat } from "../../../app/utilities/format";
 
@@ -46,8 +47,8 @@ const Staked = ({ account, accInfo }) => {
                   </tr>
                 ) : null}
                 {accInfo &&
-                  accInfo.delegated_to.map((delegatedTo, index) => (
-                    <tr key={index}>
+                  accInfo.delegated_to.map((delegatedTo) => (
+                    <tr key={delegatedTo.account_name}>
                       <td>
                         <Link to={`/account/${delegatedTo.account_name}`}>
                           {delegatedTo.account_name}
@@ -110,8 +111,8 @@ const Staked = ({ account, accInfo }) => {
               </tr>
             ) : null}
             {accInfo &&
-              accInfo.delegated_from.map((delegatedFrom, index) => (
-                <tr key={index}>
+              accInfo.delegated_from.map((delegatedFrom) => (
+                <tr key={delegatedFrom.del_from}>
                   <td>
                     <Link to={`/account/${delegatedFrom.del_from}`}>
                       {delegatedFrom.del_from}

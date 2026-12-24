@@ -1,12 +1,12 @@
+import react from "@eslint-react/eslint-plugin";
 import js from "@eslint/js";
-import globals from "globals";
-import react from "eslint-plugin-react";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import reactYouMightNotNeedAnEffect from "eslint-plugin-react-you-might-not-need-an-effect";
-import tseslint from "typescript-eslint";
-import eslintConfigPrettier from "eslint-config-prettier/flat";
 import { defineConfig, globalIgnores } from "eslint/config";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
 export default defineConfig([
   globalIgnores(["**/build/**", "**/node_modules/**", "**/cache/**"]),
@@ -22,8 +22,7 @@ export default defineConfig([
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
-      react.configs.flat.recommended,
-      react.configs.flat["jsx-runtime"],
+      react.configs["recommended-typescript"],
       reactHooks.configs.flat["recommended-latest"],
       reactRefresh.configs.vite,
       reactYouMightNotNeedAnEffect.configs.recommended,
@@ -31,14 +30,6 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
-    },
-    settings: {
-      react: {
-        version: "19",
-      },
-    },
-    rules: {
-      "react/prop-types": "off", // 365 errors TODO: fix these
     },
   },
   eslintConfigPrettier,

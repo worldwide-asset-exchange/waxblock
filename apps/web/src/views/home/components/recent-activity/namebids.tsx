@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+
 import { useNameBids } from "../../../../app/hooks/useNameBids";
 import ClaimBids from "../../../namebids/components/claimbids";
 import CurrentBids from "../../../namebids/components/currentbids";

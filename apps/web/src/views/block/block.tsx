@@ -1,17 +1,18 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
-import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+
 import {
   DetailSummary,
   Fact,
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
-import { useMemo } from "react";
 import useBlockFinality from "../../app/hooks/useBlockFinality";
-import { getShortTrxId } from "../../app/utilities/transaction";
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { formatTimestamp } from "../../app/utilities/date";
+import { getShortTrxId } from "../../app/utilities/transaction";
 
 const Block = () => {
   const params = useParams();
@@ -56,7 +57,8 @@ const Block = () => {
   }
 
   const number = Number(block.block_num);
-  const transactions = block.transactions.map((entry) => ({
+  const transactions = block.transactions.map((entry, ordinal) => ({
+    ordinal,
     id: typeof entry.trx === "string" ? entry.trx : entry.trx?.id,
     expiration: entry.trx?.transaction?.expiration,
     cpu: entry.cpu_usage_us,
@@ -147,8 +149,8 @@ const Block = () => {
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((transaction, index) => (
-                  <tr key={index}>
+                {transactions.map((transaction) => (
+                  <tr key={transaction.id ?? transaction.ordinal}>
                     <td>
                       {transaction.id ? (
                         <Link to={`/transaction/${transaction.id}`}>

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
-import blockchain from "../src/services/blockchainApiManager.js";
 import createBlocksJob from "../src/jobs/blocks.js";
+import blockchain from "../src/services/blockchainApiManager.js";
 import type { CacheData } from "../src/types/state.js";
 
 const { generateTokensRank, getCacheData } = vi.hoisted(() => ({

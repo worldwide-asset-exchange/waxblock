@@ -1,21 +1,23 @@
-import { useContext, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { use, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
+
 import Icon from "../../../../app/components/ui/Icon";
 import config from "../../../../app/config";
-import { getMediaUrl } from "../../../../app/utilities/media";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import ApiManager from "../../../../app/services/apiManager";
 import LocalnetManager from "../../../../app/services/localnetManager";
 import { calculateVotingPower } from "../../../../app/utilities/account";
 import { tokenFormat } from "../../../../app/utilities/format";
+import { getMediaUrl } from "../../../../app/utilities/media";
 import { randomNoImageByName } from "../../../../app/utilities/random";
+
 //import producersData from "../../../../dummy-data/producers.json";
 
 const Producers = () => {
-  const wallet = useContext(WalletContext);
+  const wallet = use(WalletContext);
   const { session, walletAccount, setTransactionAlert } = wallet;
   //const [producers, setProducers] = useState(producersData);
   const { account } = walletAccount;
@@ -132,9 +134,9 @@ const Producers = () => {
         <br />
 
         <div className="votes">
-          {voteProducers.map((voteProducer, index) => {
+          {voteProducers.map((voteProducer) => {
             return (
-              <span className="vote_name" data-vote="vote1" key={index}>
+              <span className="vote_name" data-vote="vote1" key={voteProducer}>
                 {voteProducer}
                 <span
                   className="close_vote"
@@ -160,30 +162,28 @@ const Producers = () => {
             </thead>
             <tbody>
               {!producers &&
-                Array(5)
-                  .fill(0)
-                  .map((item, index) => (
-                    <tr key={index}>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                      <td>
-                        <Skeleton />
-                      </td>
-                    </tr>
-                  ))}
+                [1, 2, 3, 4, 5].map((slot) => (
+                  <tr key={slot}>
+                    <td>
+                      <Skeleton />
+                    </td>
+                    <td>
+                      <Skeleton />
+                    </td>
+                    <td>
+                      <Skeleton />
+                    </td>
+                    <td>
+                      <Skeleton />
+                    </td>
+                    <td>
+                      <Skeleton />
+                    </td>
+                  </tr>
+                ))}
               {producers?.producers?.length > 0 &&
-                producers.producers.map((producer, index) => (
-                  <tr key={index}>
+                producers.producers.map((producer) => (
+                  <tr key={producer.owner}>
                     <td>
                       <span
                         className={`checkbox ${

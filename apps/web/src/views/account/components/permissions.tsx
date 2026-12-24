@@ -1,5 +1,5 @@
-import Permission from "./permission";
 import { getPermissionsTree } from "../../../app/utilities/account";
+import Permission from "./permission";
 
 const Permissions = ({ permissions, linkAuth }) => {
   const permissionsTree = permissions ? getPermissionsTree(permissions) : [];
@@ -28,8 +28,8 @@ const Permissions = ({ permissions, linkAuth }) => {
         </ul> */}
 
         <ul>
-          {permissionsTree.map((permission, index) => (
-            <li key={index}>
+          {permissionsTree.map((permission) => (
+            <li key={permission.perm_name}>
               <Permission permission={permission} linkAuth={linkAuth} />
             </li>
           ))}

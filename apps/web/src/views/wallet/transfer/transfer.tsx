@@ -1,20 +1,22 @@
-import { useContext, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import { use, useEffect, useState, type FormEvent } from "react";
 import { Helmet } from "react-helmet-async";
-import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useSearchParams } from "react-router";
+
 import config from "../../../app/config";
-import { tokenInputFormat } from "../../../app/utilities/format";
+import { WalletContext } from "../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import { getPrecision } from "../../../app/utilities/utility";
+import { tokenInputFormat } from "../../../app/utilities/format";
 import type { TokenBalance } from "../../../app/utilities/tokens";
+import { getPrecision } from "../../../app/utilities/utility";
 import { accountError } from "../use-wallet-form";
 import TokenSelect from "./token-select";
+
 import "./transfer.css";
 
 const Transfer = () => {
   const { session, refresh, submitTransaction, transactionPending } =
-    useContext(WalletContext);
+    use(WalletContext);
   const [searchParams] = useSearchParams();
   const [form, setForm] = useState({
     from: undefined as string | undefined,

@@ -1,8 +1,9 @@
-import { Helmet } from "react-helmet-async";
 import { useQuery } from "@tanstack/react-query";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
 import { Link, useParams } from "react-router";
+
+import BlockchainApiManager from "../../app/services/blockchainApiManager";
 
 const Key = () => {
   const params = useParams();
@@ -41,8 +42,8 @@ const Key = () => {
                 </tr>
               ) : null}
               {keyAccounts?.account_names &&
-                keyAccounts.account_names.map((account_name, index) => (
-                  <tr key={index}>
+                keyAccounts.account_names.map((account_name) => (
+                  <tr key={account_name}>
                     <td>
                       <Link to={`/account/${account_name}`}>
                         {account_name}
