@@ -15,7 +15,7 @@ In addition, the integrated web wallet allows users to manage their WAX account.
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every environment variable of the API and the frontend |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Running the API in production (Docker Compose, Kubernetes, TLS, health, upgrades) |
 | [docs/PROVIDERS.md](docs/PROVIDERS.md) | Infrastructure providers: checklist and handover information |
-| [docs/RELEASING.md](docs/RELEASING.md) | Maintainers: frontend-only production deploys and versioned releases |
+| [docs/RELEASING.md](docs/RELEASING.md) | How maintainers release the frontend and API with a version tag |
 | [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Contributing, reporting vulnerabilities |
 
 ## Tech and background
@@ -99,14 +99,12 @@ API at port 8080. Compose loads `apps/api/.env` when present and persists the AP
 cache in a named volume. Blockchain services on the host must be addressed with
 `host.docker.internal` instead of `127.0.0.1` from inside the API container.
 Configure frontend API/socket URLs before building; Vite bakes them into the SPA.
-Set `APP_COMMIT` to the checkout's Git SHA when building with Compose to include
-the short commit in the web footer and API health response.
 
 Individual image builds also use the repository root as context:
 
 ```bash
-docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -f apps/web/Dockerfile -t waxblock-frontend .
-docker build --build-arg APP_COMMIT="$(git rev-parse HEAD)" -f apps/api/Dockerfile -t waxblock-api .
+docker build -f apps/web/Dockerfile -t waxblock-frontend .
+docker build -f apps/api/Dockerfile -t waxblock-api .
 ```
 
 ## History

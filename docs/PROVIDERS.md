@@ -76,8 +76,8 @@ repository. Everyone else has read access.
 
 ## Operating rules
 
-- Run the version we announce, pinned by the image digest in its release notes. Upgrade when asked, one
-  provider at a time.
+- Run the version we announce. Follow the [upgrade instructions](DEPLOYMENT.md#upgrades) when asked,
+  one provider at a time.
 - Tell us before planned maintenance. Cloudflare drains traffic automatically when your health check fails,
   but planned work should not overlap with another provider's.
 - Run only released images. Change the code through pull requests to this repository, never by patching

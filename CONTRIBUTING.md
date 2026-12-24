@@ -17,12 +17,8 @@
 Conventions are in [AGENTS.md](AGENTS.md) (they apply to people and coding agents alike). New wallet and chain
 features use `@wharfkit/antelope`, not `eosjs` or `waxjs`.
 
-Releases are cut by the admins: a `vX.Y.Z` tag deploys the frontend and publishes the API image
-`ghcr.io/worldwide-asset-exchange/waxblock-api:vX.Y.Z`. Infrastructure providers then upgrade one at a time
-([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#upgrades)).
-
-A maintainer can also deploy the frontend alone to production: Actions → deploy → Run workflow on `main`, with
-target `production`. It deploys the current `main` commit, not a release tag, and builds no API image. Step by
-step: [docs/RELEASING.md](docs/RELEASING.md).
+Pull requests and pushes to `main` run [automated checks](.github/workflows/test.yml). Merging a change
+does not deploy it. An admin [pushes a release tag](docs/RELEASING.md) (`vX.Y.Z`) to deploy the frontend
+and publish the API image. Infrastructure providers then [upgrade one at a time](docs/DEPLOYMENT.md#upgrades).
 
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).

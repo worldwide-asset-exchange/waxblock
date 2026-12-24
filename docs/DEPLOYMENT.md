@@ -12,10 +12,8 @@ Two containers from the same image, one per network:
 | Mainnet API | `mainnet` | `waxblock-api.<your-domain>` |
 | Testnet API | `testnet` | `waxblock-testnet-api.<your-domain>` |
 
-Image: `ghcr.io/worldwide-asset-exchange/waxblock-api:<version>` (public, `linux/amd64` and `linux/arm64`). Use an exact
-release tag, for example `v1.3.0`, and pin the digest that the release notes give
-(`ghcr.io/worldwide-asset-exchange/waxblock-api:v1.3.0@sha256:…`). Never use `latest`. Release notes are on
-the GitHub releases page.
+The public image `ghcr.io/worldwide-asset-exchange/waxblock-api:<version>` supports `linux/amd64` and
+`linux/arm64`. Use the exact release tag announced by the maintainers. Never use `latest`.
 
 ## Sizing (per network)
 
@@ -51,11 +49,13 @@ shared).
 
 ## Install with Docker Compose
 
+Replace `vX.Y.Z` with the announced release tag. The Compose file supplies the registry and image name.
+
 ```sh
 git clone https://github.com/worldwide-asset-exchange/waxblock.git
 cd waxblock/deploy
 # edit env/mainnet.env and env/testnet.env: point the endpoints at your nodes
-WAXBLOCK_VERSION=v1.3.0 docker compose up -d
+WAXBLOCK_VERSION=vX.Y.Z docker compose up -d
 curl -s http://127.0.0.1:8080/api/v1/health   # mainnet: 503 for ~3 min after a cold start, then 200
 curl -s http://127.0.0.1:8081/api/v1/health   # testnet
 ```
@@ -89,7 +89,8 @@ server {
 
 [`deploy/kubernetes/waxblock-api.yaml`](../deploy/kubernetes/waxblock-api.yaml) is a complete example for one
 network (ConfigMap, Deployment, Service). Copy it for testnet and change the names, `NETWORK_TYPE` and the
-endpoints. Expose the Service with your Ingress controller (TLS + WebSocket).
+endpoints. Set the container's `image` in each Deployment to the full image reference with the digest
+from the release notes. Expose the Service with your Ingress controller (TLS + WebSocket).
 
 The example uses `/api/v1/test` for liveness (the process is alive) and `/api/v1/health` for readiness (data
 is complete). Do **not** use `/api/v1/health` for liveness: a chain RPC outage would then restart the pod in a
@@ -108,7 +109,8 @@ built-in `HEALTHCHECK` allows 5 minutes for this. Keep the persisted cache volum
 ## Upgrades
 
 1. We announce a new version (GitHub release + message to providers).
-2. Change the image tag and redeploy. With Compose: `WAXBLOCK_VERSION=<new> docker compose up -d`.
+2. For Compose, run `WAXBLOCK_VERSION=vX.Y.Z docker compose up -d` with the new release tag.
+   For Kubernetes, update the Deployment's `image` from the release notes and apply the manifest.
 3. Wait for `/api/v1/health` to return `200` before you consider the upgrade done.
 4. Providers upgrade one at a time when we ask for it, so at least two providers stay healthy.
 
