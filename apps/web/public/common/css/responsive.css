@@ -1,4 +1,4 @@
-@media only screen and (max-width: 1320px) {
+@media only screen and (max-width: 1200px) {
     header .wrapper {
         display: flex;
         align-items: center;
@@ -53,10 +53,7 @@
         display: block;
     }
 
-    header .notifications {
-        order: 1;
-    }
-
+    header .notifications,
     header .search_box,
     header .open_search {
         order: 2;
@@ -73,7 +70,9 @@
     header .toggle_menu {
         order: 5;
     }
+}
 
+@media only screen and (max-width: 1320px) {
     .body_cont .acc_sec_wide .acc_sec {
         width: 100%;
     }
@@ -457,7 +456,7 @@
         width: 150px;
     }
 
-    header .user_box>a {
+    header .user_box>button {
         font-size: 11px;
         padding: 8px 24px 8px 30px;
     }
@@ -740,15 +739,15 @@
         width: 90px;
     }
 
-    header .user_box>a {
+    header .user_box>button {
         padding: 8px 20px 8px 22px;
     }
 
-    header .user_box>a:after {
+    header .user_box>button:after {
         width: 22px;
     }
 
-    header .user_box>a span {
+    header .user_box>button span {
         left: 4px;
         margin: -7px 0 0;
         width: 14px;
@@ -1303,11 +1302,11 @@
 
 /*Extra CSS*/
 @media only screen and (max-width: 767px) {
-    header .user_box>a {
+    header .user_box>button {
         padding: 8px 20px 8px 5px;
     }
 
-    header .user_box>a span {
+    header .user_box>button span {
         display: none;
     }
 

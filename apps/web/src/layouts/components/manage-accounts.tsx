@@ -41,6 +41,7 @@ const ManageAccounts = () => {
   const [searchUser, setSearchUser] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountSearchOpen, setAccountSearchOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,13 +64,31 @@ const ManageAccounts = () => {
 
   return (
     <>
-      <div ref={menuRef} className={`user_box ${session ? "logged_in" : ""}`}>
+      <div
+        ref={menuRef}
+        onBlur={(event) => {
+          if (
+            event.relatedTarget &&
+            !event.currentTarget.contains(event.relatedTarget)
+          )
+            setMenuOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (menuOpen && event.key === "Escape") {
+            setMenuOpen(false);
+            triggerRef.current?.focus();
+          }
+        }}
+        className={`user_box ${session ? "logged_in" : ""}`}
+      >
         {session ? (
-          <a
-            href="#"
+          <button
+            type="button"
+            ref={triggerRef}
             className="user"
-            onClick={(e) => {
-              e.preventDefault();
+            aria-expanded={menuOpen}
+            aria-controls="account-menu"
+            onClick={() => {
               setMenuOpen((open) => !open);
             }}
           >
@@ -85,14 +104,16 @@ const ManageAccounts = () => {
               <Jdenticon size="25" value={session?.actor.toString()} />
             </span>
             {session?.actor.toString()}
-          </a>
+          </button>
         ) : (
-          <a
-            href="#"
+          <button
+            type="button"
+            ref={triggerRef}
             className="explore login"
+            aria-expanded={sessions.length ? menuOpen : undefined}
+            aria-controls={sessions.length ? "account-menu" : undefined}
             aria-disabled={restoringSession || undefined}
-            onClick={(e) => {
-              e.preventDefault();
+            onClick={() => {
               if (restoringSession) return;
               if (sessions.length) {
                 setMenuOpen((open) => !open);
@@ -102,10 +123,10 @@ const ManageAccounts = () => {
             }}
           >
             {restoringSession ? "Restoring wallet…" : "Login"}
-          </a>
+          </button>
         )}
-        {/* <a href="#" className="logout">Logout</a>   */}
         <div
+          id="account-menu"
           className="user_detail"
           style={{ display: menuOpen ? "block" : undefined }}
         >
@@ -146,6 +167,7 @@ const ManageAccounts = () => {
                   <Link
                     to={`/account/${session?.actor.toString()}`}
                     className="acc_btn"
+                    onClick={() => setMenuOpen(false)}
                   >
                     View Account
                   </Link>
@@ -175,6 +197,8 @@ const ManageAccounts = () => {
               className="search_btn"
               onClick={() => setAccountSearchOpen((open) => !open)}
               aria-label="Search accounts"
+              aria-expanded={accountSearchOpen}
+              aria-controls="loginSearch"
             />
           </div>
           <ul className="user_chain_row">
@@ -202,6 +226,7 @@ const ManageAccounts = () => {
           >
             <input
               id="loginSearch"
+              aria-label="Search accounts"
               type="text"
               placeholder="Search accounts"
               onChange={(e) => setSearchUser(e.target.value)}
@@ -238,32 +263,32 @@ const ManageAccounts = () => {
                             alt={walletPlugin?.metadata?.name || ""}
                           />
                         </span>
-                        <a
-                          href="#"
-                          onClick={(e) => {
-                            e.preventDefault();
+                        <button
+                          type="button"
+                          onClick={() => {
                             wallet.switchUser(session);
                           }}
                           title={`Switch to the account ${session.actor.toString()}`}
                         >
                           {session.actor.toString()} (
                           {session.permission.toString()})
-                        </a>
+                        </button>
                       </h3>
                       <div className="acc_actions">
                         <Link
                           to={`/account/${session.actor.toString()}`}
+                          onClick={() => setMenuOpen(false)}
+                          aria-label={`Open account page for ${session.actor.toString()}`}
                           title={`Open account page for ${session.actor.toString()}`}
                         >
                           <span className="action_icon">
                             <Icon name="right" />
                           </span>
                         </Link>
-                        <a
-                          href="#"
+                        <button
+                          type="button"
                           className="action_icon"
-                          onClick={async (e) => {
-                            e.preventDefault();
+                          onClick={async () => {
                             await removeUser(session);
                             setSessions((prevSessions) =>
                               prevSessions.filter(
@@ -282,10 +307,11 @@ const ManageAccounts = () => {
                             );
                             loadSessions();
                           }}
+                          aria-label={`Remove ${session.actor.toString()} (${session.permission.toString()}) from this list`}
                           title={`Remove account ${session.actor.toString()} from this list`}
                         >
                           <Icon name="trash" />
-                        </a>
+                        </button>
                       </div>
                     </li>
                   );
@@ -293,29 +319,27 @@ const ManageAccounts = () => {
             </ul>
           </div>
           <div className="profile_btn_row">
-            <a
-              href="#"
+            <button
+              type="button"
               className="action_button"
-              onClick={async (e) => {
-                e.preventDefault();
+              onClick={async () => {
                 await wallet.showWalletConnectModal();
                 loadSessions();
                 setMenuOpen(false);
               }}
             >
               Add Account
-            </a>
+            </button>
             {session ? (
-              <a
-                href="#"
+              <button
+                type="button"
                 className="action_button"
-                onClick={(e) => {
-                  e.preventDefault();
+                onClick={() => {
                   wallet.logout();
                 }}
               >
                 Log Out
-              </a>
+              </button>
             ) : null}
           </div>
         </div>

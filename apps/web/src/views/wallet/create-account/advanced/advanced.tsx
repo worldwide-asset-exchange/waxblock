@@ -108,6 +108,7 @@ const Advanced = () => {
           <WalletInput
             {...field("new_account")}
             label="New account name"
+            help="Use up to 12 characters from a–z, 1–5 and dots. End with a letter or number."
             required
             placeholder="Name of the new account"
             value={formData.new_account}
@@ -123,6 +124,7 @@ const Advanced = () => {
           <WalletInput
             {...field("owner_key")}
             label="Owner public key"
+            help="Enter the public key for the owner permission. Keep the private key secret."
             required
             placeholder="Public key"
             value={formData.owner_key}
@@ -139,6 +141,7 @@ const Advanced = () => {
           <WalletInput
             {...field("active_key")}
             label="Active public key"
+            help="Enter the public key for the active permission. Keep the private key secret."
             required
             placeholder="Public key"
             value={formData.active_key}
@@ -155,6 +158,7 @@ const Advanced = () => {
           <WalletInput
             {...field("net")}
             label={`NET stake (${config.token_symbol})`}
+            help="Stake for the network bandwidth the new account needs to send transactions."
             inputMode="decimal"
             placeholder={`NET amount in ${config.token_symbol}`}
             value={formData.stake_net}
@@ -171,6 +175,7 @@ const Advanced = () => {
           <WalletInput
             {...field("cpu")}
             label={`CPU stake (${config.token_symbol})`}
+            help="Stake for the processing time the new account needs to run transactions."
             inputMode="decimal"
             placeholder={`CPU amount in ${config.token_symbol}`}
             value={formData.stake_cpu}
@@ -187,6 +192,7 @@ const Advanced = () => {
           <WalletInput
             {...field("bytes")}
             label="RAM to buy (bytes)"
+            help="Enter the amount of storage to buy for the new account in whole bytes."
             inputMode="numeric"
             required
             placeholder="RAM amount in Bytes"

@@ -57,6 +57,7 @@ const CancelDeferred = () => {
           <WalletInput
             {...field("trx")}
             label="Deferred transaction ID"
+            help="Enter the 64-character ID of the deferred transaction you want to cancel."
             required
             placeholder="Transaction ID"
             onChange={(event) =>

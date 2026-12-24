@@ -438,8 +438,10 @@ a:hover {
     text-decoration: none;
 }
 
-:focus {
-    outline: 0;
+:focus-visible {
+    outline: 3px solid #FFCA68;
+    outline-offset: 2px;
+    scroll-margin-top: 68px;
 }
 
 table {
@@ -587,7 +589,7 @@ header nav ul.site_menu li {
 }
 
 header nav ul.site_menu li a,
-header nav ul.site_menu li span {
+header nav ul.site_menu li .expand_menu {
     display: block;
     font-weight: 600;
     font-size: 14px;
@@ -597,11 +599,13 @@ header nav ul.site_menu li span {
     cursor: pointer;
 }
 
-header nav ul.site_menu li span {
+header nav ul.site_menu li .expand_menu {
     padding-right: 20px;
+    font-family: inherit;
+    background: transparent;
 }
 
-header nav ul.site_menu li span:before {
+header nav ul.site_menu li .expand_menu:before {
     content: "";
     position: absolute;
     right: 0;
@@ -615,7 +619,7 @@ header nav ul.site_menu li span:before {
 
 header nav ul.site_menu li.active a:after,
 header nav ul.site_menu li a:hover:after,
-header nav ul.site_menu li span:hover:after {
+header nav ul.site_menu li .expand_menu:hover:after {
     content: "";
     position: absolute;
     left: 0;
@@ -630,22 +634,12 @@ header nav ul.site_menu li span:hover:after {
 header nav ul.site_menu li .sub_menu {
     position: fixed;
     left: 0;
-    top: 46px;
-    width: 100%;
-    background: #0C0C2D;
-    /*border: 1px solid #7D70F6;*/
-    padding: 7px 10px;
-    opacity: 0;
-    visibility: hidden;
-    transition: all ease 0.3s;
-    -webkit-transition: all ease 0.3s;
-    -moz-transition: all ease 0.3s;
-}
-
-header nav ul.site_menu li:hover>.sub_menu {
     top: 56px;
-    opacity: 1;
-    visibility: visible;
+    width: 100%;
+    max-height: calc(100dvh - 56px);
+    overflow-y: auto;
+    background: #0C0C2D;
+    padding: 7px 10px;
 }
 
 header nav ul.site_menu li .sub_menu_inner {
@@ -980,7 +974,7 @@ header .user_box {
     position: relative;
 }
 
-header .user_box>a {
+header .user_box>button {
     display: block;
     width: 100%;
     font-family: 'Open Sans', sans-serif;
@@ -997,7 +991,7 @@ header .user_box>a {
     overflow: hidden;
 }
 
-header .user_box>a:after {
+header .user_box>button:after {
     content: "";
     position: absolute;
     right: 0;
@@ -1010,7 +1004,7 @@ header .user_box>a:after {
     z-index: 9;
 }
 
-header .user_box>a span {
+header .user_box>button span {
     display: block;
     position: absolute;
     left: 7px;
@@ -1296,8 +1290,8 @@ header .user_box .login_acc_row ul li .action_icon {
     font-size: 15px;
     line-height: 19px;
     cursor: pointer;
-    margin: 0 0 0 15px;
-    color: #7D70F6;
+    margin: 0;
+    color: #B9B2FF;
 }
 
 header .user_box .login_acc_row ul li .action_icon:first-child {
@@ -1378,82 +1372,30 @@ header .notifications {
     position: relative;
 }
 
-.body_cont .cont_sec h2 .refresh_bids {
-    display: block;
-    width: 90px;
-    top: 0;
-    right: 0;
+.bids_heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.bids_heading .refresh_bids {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 104px;
+    min-height: 40px;
+    cursor: pointer;
     font-size: 14px;
     line-height: 14px;
-    color: #CDCDCD;
+    color: #FFFFFF;
     margin: 0;
-    background: #7D70F6;
+    background: #574BC2;
     padding: 7px 10px;
-    text-align: center;
-    position: absolute;
     border-radius: 9px;
 }
-
-.body_cont .cont_sec h2 .refresh_bids:before {
-    content: attr(data-tip);
-    position: absolute;
-    bottom: calc(100% + 5px);
-    left: 50%;
-    transform: translateX(-50%);
-    -webkit-transform: translateX(-50%);
-    -moz-transform: translateX(-50%);
-    background: #7D70F6;
-    color: #fff;
-    width: max-content;
-    padding: 4px 5px;
-    opacity: 0;
-    visibility: hidden;
-    font-weight: 400;
-    transition: all ease 0.2s;
-    -webkit-transition: all ease 0.2s;
-    -moz-transition: all ease 0.2s;
-}
-
-.body_cont .cont_sec h2 .refresh_bids:hover:before {
-    opacity: 1;
-    visibility: visible;
-}
-
-.body_cont .cont_sec h2 .refresh_bids:after {
-    content: "";
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    margin: 0 0 0 -5px;
-    background: #7D70F6;
-    width: 10px;
-    height: 10px;
-    transform: rotate(45deg);
-    -webkit-transform: rotate(45deg);
-    -moz-transform: rotate(45deg);
-    opacity: 0;
-    visibility: hidden;
-    transition: all ease 0.2s;
-    -webkit-transition: all ease 0.2s;
-    -moz-transition: all ease 0.2s;
-}
-
-.body_cont .cont_sec h2 .refresh_bids:hover:after {
-    opacity: 1;
-    visibility: visible;
-}
-
-.body_cont .cont_sec h2 .refresh_bids i {
-    color: #CDCDCD;
-    transition: all ease 0.2s;
-    -webkit-transition: all ease 0.2s;
-    -moz-transition: all ease 0.2s;
-}
-
-.body_cont .cont_sec h2 .refresh_bids:hover i {
-    color: #CDCDCD;
-}
-
 
 .body_cont .cont_sec.exp_sec {
     position: relative;
@@ -3165,31 +3107,44 @@ header .notifications {
 .pagination {
     margin: 0 0 60px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
     padding-left: 0;
     list-style: none;
 }
 
+.pagination .page-item {
+    display: flex;
+    align-items: center;
+    color: #B9B2FF;
+}
+
 .pagination .page-item .page-link {
     cursor: pointer;
+    min-width: 40px;
     border: 1px solid #7D70F6;
     background: #0C0C2D;
     border-radius: 9px;
     font-family: 'Open Sans', sans-serif;
     font-weight: 600;
-    font-size: 20px;
+    font-size: 16px;
     line-height: 26px;
     padding: 6px 10px;
     text-align: center;
     text-transform: uppercase;
-    color: #7D70F6;
+    color: #B9B2FF;
     margin: 3px 3px;
 }
 
-.pagination .page-item .page-link:hover {
-    background: #7D70F6;
+.pagination .page-item .page-link:enabled:hover {
+    background: #574BC2;
     color: #FFFFFF;
+}
+
+.pagination .page-item .page-link:disabled {
+    cursor: default;
+    opacity: 0.6;
 }
 
 
@@ -5774,11 +5729,11 @@ html {
 }
 
 .pagination .page-item.active .page-link {
-    background: #7D70F6;
+    background: #574BC2;
     color: #FFFFFF;
 }
 
-header nav ul.site_menu li span.active:after {
+header nav ul.site_menu li .expand_menu.active:after {
     content: "";
     position: absolute;
     left: 0;

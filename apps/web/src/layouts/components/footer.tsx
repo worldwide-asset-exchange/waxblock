@@ -87,13 +87,14 @@ const Footer = () => {
         <div className="wrapper">
           <div className="footer_top">
             <div className="footer_icon">
-              <Link to="/" className="footer_logo">
+              <Link to="/" className="footer_logo" aria-label="WAXBlock home">
                 {WAXP_ICON}
               </Link>
               <ul className="social_icons">
                 <li>
                   <a
                     className="X"
+                    aria-label="WAX on X"
                     href="https://x.com/WAX_io"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -104,6 +105,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="discord"
+                    aria-label="WAX on Discord"
                     href="https://discord.com/invite/dJtPetMdfb"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -114,6 +116,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="medium"
+                    aria-label="WAX on Medium"
                     href="https://wax-io.medium.com/"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -126,6 +129,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="telegram"
+                    aria-label="WAX on Telegram"
                     href="https://t.me/wax_io"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -136,6 +140,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="youtube"
+                    aria-label="WAX on YouTube"
                     href="https://www.youtube.com/channel/UCQPwMpYKMDiudnw41QwliHQ"
                     target="_blank"
                     rel="noopener noreferrer"

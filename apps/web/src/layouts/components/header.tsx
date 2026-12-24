@@ -18,10 +18,10 @@ type HeaderMenuProps = {
   actor?: string;
   currentPath: string;
   drawer?: boolean;
-  moreOpen: boolean;
-  onMoreToggle: () => void;
   onNavigate: () => void;
 };
+
+const collapsedHeaderQuery = "(max-width: 1200px)";
 
 const moreMenuGroups = [
   {
@@ -39,13 +39,89 @@ const moreMenuGroups = [
   },
 ];
 
+const MoreMenu = ({ active }: { active: boolean }) => {
+  const [open, setOpen] = useState<"hover" | "pinned" | null>(null);
+  const menuRef = useRef<HTMLLIElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpen(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (menuRef.current?.contains(document.activeElement)) {
+        triggerRef.current?.focus();
+      }
+      setOpen(null);
+    };
+    const breakpoint = window.matchMedia(collapsedHeaderQuery);
+    const close = () => setOpen(null);
+    breakpoint.addEventListener("change", close);
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      breakpoint.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return (
+    <li
+      ref={menuRef}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !open) setOpen("hover");
+      }}
+      onPointerLeave={(event) => {
+        if (
+          open === "hover" &&
+          !event.currentTarget.contains(document.activeElement)
+        )
+          setOpen(null);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null);
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className={active || open ? "expand_menu active" : "expand_menu"}
+        aria-expanded={!!open}
+        aria-controls="more-links"
+        onClick={() => setOpen(open === "pinned" ? null : "pinned")}
+      >
+        More
+      </button>
+      <div className="sub_menu" id="more-links" hidden={!open}>
+        <div className="sub_menu_inner">
+          {moreMenuGroups.map(({ title, links }) => (
+            <ul key={title}>
+              <li>
+                <h3>{title}</h3>
+              </li>
+              {links.map(({ label, to }) => (
+                <li key={to}>
+                  <Link to={to} onClick={() => setOpen(null)}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </li>
+  );
+};
+
 const HeaderMenu = ({
   activeMenu,
   actor,
   currentPath,
   drawer = false,
-  moreOpen,
-  onMoreToggle,
   onNavigate,
 }: HeaderMenuProps) => (
   <ul className="site_menu">
@@ -75,46 +151,7 @@ const HeaderMenu = ({
         )),
       )
     ) : (
-      <li>
-        <span
-          className={`expand_menu ${
-            activeMenu === "more" || moreOpen ? "active" : ""
-          }`}
-          role="button"
-          tabIndex={0}
-          aria-expanded={moreOpen}
-          onClick={onMoreToggle}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              onMoreToggle();
-            }
-          }}
-        >
-          More
-        </span>
-        <div
-          className="sub_menu"
-          style={{ display: moreOpen ? "block" : undefined }}
-        >
-          <div className="sub_menu_inner">
-            {moreMenuGroups.map(({ title, links }) => (
-              <ul key={title}>
-                <li>
-                  <h3>{title}</h3>
-                </li>
-                {links.map(({ label, to }) => (
-                  <li key={to}>
-                    <Link to={to} onClick={onNavigate}>
-                      {label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          </div>
-        </div>
-      </li>
+      <MoreMenu active={activeMenu === "more" || activeMenu === "tokens"} />
     )}
     <li
       className={`mobile_settings ${activeMenu === "settings" ? "active" : ""}`}
@@ -130,7 +167,6 @@ const Header = () => {
   const wallet = useContext(WalletContext);
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const location = useLocation();
   const activeMenu = getHeaderActiveMenu(location.pathname);
@@ -138,7 +174,6 @@ const Header = () => {
   const closeMobileMenu = useCallback(() => {
     mobileMenuRef.current?.close();
     setMobileMenuOpen(false);
-    setMoreOpen(false);
   }, []);
 
   const openMobileMenu = () => {
@@ -149,17 +184,15 @@ const Header = () => {
   };
 
   useEffect(() => {
-    const collapsedHeader = window.matchMedia("(max-width: 1320px)");
+    const collapsedHeader = window.matchMedia(collapsedHeaderQuery);
     const closeAtDesktopWidth = () => {
       if (!collapsedHeader.matches) closeMobileMenu();
     };
 
     closeAtDesktopWidth();
     collapsedHeader.addEventListener("change", closeAtDesktopWidth);
-    window.addEventListener("resize", closeAtDesktopWidth);
     return () => {
       collapsedHeader.removeEventListener("change", closeAtDesktopWidth);
-      window.removeEventListener("resize", closeAtDesktopWidth);
     };
   }, [closeMobileMenu]);
 
@@ -199,60 +232,44 @@ const Header = () => {
                   return (
                     <img
                       src="/common/images/wax-block-header-logo.png"
-                      alt="Wax-block Logo"
+                      alt="WAXBlock home"
                     />
                   );
                 case "testnet":
                   return (
                     <img
                       src="/common/images/wax-testnet-block-header-logo.png"
-                      alt="Wax-block Logo"
+                      alt="WAXBlock home"
                     />
                   );
                 case "localnet":
                   return (
                     <img
                       src="/common/images/wax-localnet-block-header-logo.png"
-                      alt="Wax-block Logo"
+                      alt="WAXBlock home"
                     />
                   );
               }
             })()}
           </Link>
           <Link to="/" className="header_logo_mobile">
-            <img
-              src="/common/images/wax-mobile-icon.png"
-              alt="Wax-block Logo"
-            />
-            {/*  {config.network_type === "mainnet" ? (
-              <img
-                src="/common/images/wax-block-header-logo.png"
-                alt="Wax-block Logo"
-              />
-            ) : (
-              <img
-                src="/common/images/wax-testnet-block-header-logo.png"
-                alt="Wax-block Logo"
-              />
-            )} */}
+            <img src="/common/images/wax-mobile-icon.png" alt="WAXBlock home" />
           </Link>
-          <nav className="desktop_header_nav">
+          <nav className="desktop_header_nav" aria-label="Main">
             <HeaderMenu
               activeMenu={activeMenu}
               actor={session?.actor.toString()}
               currentPath={location.pathname}
-              moreOpen={moreOpen}
-              onMoreToggle={() => setMoreOpen((open) => !open)}
               onNavigate={closeMobileMenu}
             />
           </nav>
           <dialog
+            id="mobile-nav"
             ref={mobileMenuRef}
             className="mobile_nav_drawer"
             aria-labelledby="mobile-nav-title"
             onClose={() => {
               setMobileMenuOpen(false);
-              setMoreOpen(false);
             }}
             onClick={(event) => {
               if (event.target === event.currentTarget) closeMobileMenu();
@@ -273,8 +290,6 @@ const Header = () => {
               actor={session?.actor.toString()}
               currentPath={location.pathname}
               drawer
-              moreOpen={moreOpen}
-              onMoreToggle={() => setMoreOpen((open) => !open)}
               onNavigate={closeMobileMenu}
             />
             <div className="mobile_nav_network">
@@ -287,23 +302,15 @@ const Header = () => {
               />
             </div>
           </dialog>
-          <button
-            type="button"
-            className={`toggle_menu ${mobileMenuOpen ? "active" : ""}`}
-            aria-label="Open navigation"
-            aria-expanded={mobileMenuOpen}
-            onClick={openMobileMenu}
-          >
-            <span />
-          </button>
           <div className="header_actions">
             <Search />
             <Link
               to="/settings"
               className="notifications settings_link"
+              aria-label="Settings"
               title="Settings"
             >
-              <img src="/common/images/settings-icon.svg" alt="settings-icon" />
+              <img src="/common/images/settings-icon.svg" alt="" />
             </Link>
             {multisig.mode === true ? (
               <Link
@@ -322,6 +329,16 @@ const Header = () => {
             <NetworkSelector className="network_selector_desktop" />
             <ManageAccounts />
           </div>
+          <button
+            type="button"
+            className={`toggle_menu ${mobileMenuOpen ? "active" : ""}`}
+            aria-label="Open navigation"
+            aria-controls="mobile-nav"
+            aria-expanded={mobileMenuOpen}
+            onClick={openMobileMenu}
+          >
+            <span />
+          </button>
         </div>
       </header>
     </>

@@ -60,6 +60,7 @@ const Pagination = ({
         <button
           type="button"
           className="page-link"
+          aria-label="Previous page"
           disabled={page === 0}
           onClick={() => onPageChange(page - 1)}
         >
@@ -71,7 +72,7 @@ const Pagination = ({
           key={pageNumber}
           className={`page-item ${pageNumber === page ? "active" : ""}`}
         >
-          {showBreak ? <span className="page-link">...</span> : null}
+          {showBreak ? <span aria-hidden="true">…</span> : null}
           <button
             type="button"
             className="page-link"
@@ -86,6 +87,7 @@ const Pagination = ({
         <button
           type="button"
           className="page-link"
+          aria-label="Next page"
           disabled={page >= pageCount - 1}
           onClick={() => onPageChange(page + 1)}
         >
