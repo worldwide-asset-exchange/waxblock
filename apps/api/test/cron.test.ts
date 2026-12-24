@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
 import blockchain from "../src/services/blockchainApiManager.js";
+import createBlocksJob from "../src/jobs/blocks.js";
 import type { CacheData } from "../src/types/state.js";
 
 const { generateTokensRank, getCacheData } = vi.hoisted(() => ({
@@ -98,6 +99,18 @@ describe("API cron startup", () => {
   });
 
   afterEach(() => crons.stopCronJobs());
+
+  it("skips block requests until chain info is available", async () => {
+    const getBlock = vi
+      .spyOn(blockchain, "getBlock")
+      .mockRejectedValue(new Error("Unexpected block request"));
+    try {
+      await createBlocksJob(io)();
+      expect(getBlock).not.toHaveBeenCalled();
+    } finally {
+      getBlock.mockRestore();
+    }
+  });
 
   for (const tokens of [undefined, []]) {
     it(`populates ${tokens === undefined ? "a missing" : "an empty"} mainnet token cache immediately`, async () => {

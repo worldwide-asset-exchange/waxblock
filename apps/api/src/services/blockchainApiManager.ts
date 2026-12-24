@@ -48,7 +48,7 @@ const BlockchainApiManager = {
       path: "/v1/chain/get_info",
     });
   },
-  getBlock(blockId: number | string | undefined) {
+  getBlock(blockId: number | string) {
     return FetchManager.post<ChainBlock>(providers(config.endpoints.block), {
       path: "/v1/chain/get_block",
       data: { block_num_or_id: blockId },

@@ -22,9 +22,20 @@ test("updates the mounted chart from the socket and toggles series visibility", 
     );
 
   try {
-    await act(async () => renderExplorer(false));
+    await act(async () => renderExplorer(true));
     const [updateChart] = socket.listeners("topPerSecondDapps");
     const start = Date.now() - 14_000;
+    expect(container.querySelector(".react-loading-skeleton")).toBeTruthy();
+    await act(async () => {
+      updateChart({
+        timestamp: new Date(start - 1_000).toISOString().slice(0, -1),
+        data: [],
+      });
+    });
+    expect(Highcharts.charts.filter(Boolean)).toHaveLength(0);
+    expect(container.querySelector(".react-loading-skeleton")).toBeTruthy();
+
+    await act(async () => renderExplorer(false));
     const bufferedPoints = Array.from({ length: 10 }, (_, index) => ({
       x: start + index * 1_000,
       y: index + 1,
@@ -46,6 +57,7 @@ test("updates the mounted chart from the socket and toggles series visibility", 
       );
     });
     const [chart] = Highcharts.charts.filter(Boolean);
+    expect(container.querySelector(".react-loading-skeleton")).toBeNull();
     expect(chart.series).toHaveLength(5);
     const points = () => chart.series[0].data.map(({ x, y }) => ({ x, y }));
     expect(points()).toEqual(bufferedPoints);

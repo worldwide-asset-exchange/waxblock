@@ -29,6 +29,4 @@ export const state: ApiState = {
     tokens: [],
   },
   topDapps: [],
-  topPerSecondDapps: {},
-  txsPerSecond: {},
 };
