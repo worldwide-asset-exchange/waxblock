@@ -195,6 +195,17 @@ test("numeric names beyond the block range still open accounts", async () => {
 });
 
 const legacy = "EOS6MaytrNBhMraUmvYHqxyB6UFTdZmvA2jXgRu1f45m59aDqZb4K";
+test("rejects malformed public keys and still treats EOS-prefixed account names as accounts", async () => {
+  await type(legacy.slice(0, -1));
+  await act(async () => vi.dynamicImportSettled());
+  await press("Enter");
+  expect(popup()?.textContent).toContain("Invalid public key");
+  expect(navigate).not.toHaveBeenCalled();
+  await type("EOSIO");
+  await press("Enter");
+  expect(navigate).toHaveBeenCalledExactlyOnceWith("/account/eosio");
+});
+
 test.each([
   ["123456", "Block", "block"],
   ["0a".repeat(32), "Transaction", "transaction"],

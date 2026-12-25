@@ -212,6 +212,7 @@ test("ends loading when no provider connects and joins the optional transactions
         .querySelector<HTMLAnchorElement>('a[href$="#transactions"]')
         .click(),
     );
+    await act(async () => vi.dynamicImportSettled());
     socket.connected = true;
     await render(socket);
     expect(emit).toHaveBeenCalledExactlyOnceWith("join", "transactions");

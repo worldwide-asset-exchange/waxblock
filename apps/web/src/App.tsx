@@ -1,4 +1,6 @@
+import { lazy, Suspense, type ComponentType } from "react";
 import { Helmet } from "react-helmet-async";
+import Skeleton from "react-loading-skeleton";
 import { Routes, Route, useLocation, Navigate } from "react-router";
 
 import ScrollToTop from "./app/components/scroll-to-top";
@@ -7,50 +9,78 @@ import "./App.css";
 
 import config from "./app/config";
 import DefaultLayout from "./layouts/default";
-import Account from "./views/account/account";
-import ApiHealth from "./views/api-health/api-health";
-import Block from "./views/block";
-import Chain from "./views/chain";
 import Home from "./views/home";
-import Key from "./views/key/key";
-import MsigDetail from "./views/msig";
-import Namebids from "./views/namebids/namebids";
-import Nft from "./views/nft";
-import ProtocolFeatures from "./views/protocol-features";
 import Settings from "./views/settings";
-import Network from "./views/settings/network";
 import Tokens from "./views/tokens";
-import TokensDetail from "./views/tokens/detail";
-import TokensList from "./views/tokens/list";
-import Transaction from "./views/transaction";
-import Wallet from "./views/wallet";
-import Bidnames from "./views/wallet/bidnames";
 import CreateAccount from "./views/wallet/create-account";
-import CreateAccountAdvanced from "./views/wallet/create-account/advanced";
-import GbmRewards from "./views/wallet/gbm-rewards";
-import Msig from "./views/wallet/msig";
-import WalletOverview from "./views/wallet/overview";
-import Permissions from "./views/wallet/permissions";
-import Advanced from "./views/wallet/permissions/advanced";
-import Basic from "./views/wallet/permissions/basic";
-import LinkAuth from "./views/wallet/permissions/link-auth";
-import PowerUp from "./views/wallet/powerup";
-import Buy from "./views/wallet/ram/buy";
 import Ram from "./views/wallet/ram/ram";
-import Sell from "./views/wallet/ram/sell";
 import Resources from "./views/wallet/resources";
-import Refund from "./views/wallet/resources/refund";
-import Stake from "./views/wallet/resources/stake";
-import Unstake from "./views/wallet/resources/unstake";
-import Transfer from "./views/wallet/transfer";
-import CancelDeferred from "./views/wallet/utilities/cancel-deferred/cancel-deferred";
-import FormatKeys from "./views/wallet/utilities/format-keys/format-keys";
-import Keys from "./views/wallet/utilities/keys/keys";
-import UploadContract from "./views/wallet/utilities/upload-contract/upload-contract";
 import Utilities from "./views/wallet/utilities/utilities";
-import WalletVoteProducers from "./views/wallet/vote/producers";
-import WalletVoteProxies from "./views/wallet/vote/proxies";
 import WalletVote from "./views/wallet/vote/vote";
+
+function lazyPage(load: () => Promise<{ default: ComponentType }>) {
+  const Page = lazy(load);
+  return function LazyPage() {
+    return (
+      <Suspense
+        fallback={
+          <div role="status" aria-label="Loading page">
+            <Skeleton height={38} count={5} />
+          </div>
+        }
+      >
+        <Page />
+      </Suspense>
+    );
+  };
+}
+
+const Account = lazyPage(() => import("./views/account/account"));
+const ApiHealth = lazyPage(() => import("./views/api-health/api-health"));
+const Block = lazyPage(() => import("./views/block"));
+const Chain = lazyPage(() => import("./views/chain"));
+const Key = lazyPage(() => import("./views/key/key"));
+const MsigDetail = lazyPage(() => import("./views/msig"));
+const Namebids = lazyPage(() => import("./views/namebids/namebids"));
+const Nft = lazyPage(() => import("./views/nft"));
+const ProtocolFeatures = lazyPage(() => import("./views/protocol-features"));
+const Network = lazyPage(() => import("./views/settings/network"));
+const TokensDetail = lazyPage(() => import("./views/tokens/detail"));
+const TokensList = lazyPage(() => import("./views/tokens/list"));
+const Transaction = lazyPage(() => import("./views/transaction"));
+const Wallet = lazyPage(() => import("./views/wallet"));
+const Bidnames = lazyPage(() => import("./views/wallet/bidnames"));
+const CreateAccountAdvanced = lazyPage(
+  () => import("./views/wallet/create-account/advanced"),
+);
+const GbmRewards = lazyPage(() => import("./views/wallet/gbm-rewards"));
+const Msig = lazyPage(() => import("./views/wallet/msig"));
+const WalletOverview = lazyPage(() => import("./views/wallet/overview"));
+const Advanced = lazyPage(() => import("./views/wallet/permissions/advanced"));
+const Permissions = lazyPage(() => import("./views/wallet/permissions"));
+const Basic = lazyPage(() => import("./views/wallet/permissions/basic"));
+const LinkAuth = lazyPage(() => import("./views/wallet/permissions/link-auth"));
+const PowerUp = lazyPage(() => import("./views/wallet/powerup"));
+const Buy = lazyPage(() => import("./views/wallet/ram/buy"));
+const Sell = lazyPage(() => import("./views/wallet/ram/sell"));
+const Refund = lazyPage(() => import("./views/wallet/resources/refund"));
+const Stake = lazyPage(() => import("./views/wallet/resources/stake"));
+const Unstake = lazyPage(() => import("./views/wallet/resources/unstake"));
+const Transfer = lazyPage(() => import("./views/wallet/transfer"));
+const CancelDeferred = lazyPage(
+  () => import("./views/wallet/utilities/cancel-deferred/cancel-deferred"),
+);
+const FormatKeys = lazyPage(
+  () => import("./views/wallet/utilities/format-keys/format-keys"),
+);
+const Keys = lazyPage(() => import("./views/wallet/utilities/keys/keys"));
+const UploadContract = lazyPage(
+  () => import("./views/wallet/utilities/upload-contract/upload-contract"),
+);
+const WalletVoteProducers = lazyPage(
+  () => import("./views/wallet/vote/producers"),
+);
+const WalletVoteProxies = lazyPage(() => import("./views/wallet/vote/proxies"));
 
 function LegacyVoteRedirect() {
   const location = useLocation();
