@@ -1,15 +1,18 @@
-import { memo } from "react";
+import { lazy, memo, Suspense } from "react";
+import { ErrorBoundary } from "react-error-boundary";
+import Skeleton from "react-loading-skeleton";
 import { Link, useLocation } from "react-router";
 
 import ScrollableTabs from "../../../../app/components/ui/ScrollableTabs";
 import config from "../../../../app/config";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
-import Multisigs from "./multisigs";
-import Namebids from "./namebids";
 import Producers from "./producers";
-import Proxies from "./proxies";
-import Richlist from "./richlist";
-import Transactions from "./transactions";
+
+const Multisigs = lazy(() => import("./multisigs"));
+const Namebids = lazy(() => import("./namebids"));
+const Proxies = lazy(() => import("./proxies"));
+const Richlist = lazy(() => import("./richlist"));
+const Transactions = lazy(() => import("./transactions"));
 
 const tabs = [
   { id: "producers", label: "Guilds" },
@@ -58,12 +61,26 @@ const RecentActivity = memo(function RecentActivity({
         ))}
       </ScrollableTabs>
       <div className="tab active" id={active.id}>
-        {active.id === "producers" && <Producers producer={producer} />}
-        {active.id === "transactions" && <Transactions />}
-        {active.id === "proxies" && <Proxies />}
-        {active.id === "richlist" && <Richlist />}
-        {active.id === "namebids" && <Namebids />}
-        {active.id === "multisigs" && <Multisigs />}
+        <ErrorBoundary
+          resetKeys={[active.id]}
+          fallback={
+            <p role="alert">
+              Could not load {active.label}.{" "}
+              <button type="button" onClick={() => window.location.reload()}>
+                Reload page
+              </button>
+            </p>
+          }
+        >
+          <Suspense fallback={<Skeleton height={38} count={5} />}>
+            {active.id === "producers" && <Producers producer={producer} />}
+            {active.id === "transactions" && <Transactions />}
+            {active.id === "proxies" && <Proxies />}
+            {active.id === "richlist" && <Richlist />}
+            {active.id === "namebids" && <Namebids />}
+            {active.id === "multisigs" && <Multisigs />}
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </section>
   );
