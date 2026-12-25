@@ -3,6 +3,7 @@ import { use, useEffect, useReducer } from "react";
 import config from "../../app/config";
 import { SocketContext } from "../../app/contexts/socket-context";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import { advancingHead } from "../../app/utilities/chain-head";
 import { unixSeconds } from "../../app/utilities/date";
 import { appendSample, contractSeries, type History } from "./activity-history";
 
@@ -107,7 +108,7 @@ export function useNetworkActivity() {
 
     if (!socket) return;
 
-    let headNumber: number | null = null;
+    let headNumber = 0;
     let points: History<number> = [];
     let history: History<Map<string, number>> = [];
     const styles = new Map<string, number>();
@@ -118,7 +119,7 @@ export function useNetworkActivity() {
     };
     const connect = () => {
       clearTimers();
-      headNumber = null;
+      headNumber = 0;
       points = [];
       history = [];
       styles.clear();
@@ -130,8 +131,8 @@ export function useNetworkActivity() {
     };
 
     const onHead = (head: Head) => {
-      const next = count(head?.head_block_num);
-      if (next === null || next === headNumber) return;
+      const next = advancingHead(head, headNumber);
+      if (next === null) return;
       headNumber = next;
       expire("head");
       update({ head });
