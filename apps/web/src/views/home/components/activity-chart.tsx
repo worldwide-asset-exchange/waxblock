@@ -102,7 +102,7 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
         id: "trend",
         curve,
         stroke: (d) => d.stroke,
-        strokeWidth: contracts ? 2.15 : 2.5,
+        strokeWidth: 2.15,
       }),
       text(
         data.filter((d) => d.value != null),
@@ -122,7 +122,7 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
         axis: {
           ...axis,
           ticks: {
-            line: contracts ? false : undefined,
+            line: false,
             values: times.filter(
               (tick) =>
                 tick <= end &&
@@ -136,11 +136,11 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
       y: {
         scale: scaleLinear().domain([0, max]),
         nice: 5,
-        grid: contracts ? { strokeDasharray: "4 5", strokeOpacity: 0.8 } : true,
+        grid: { strokeDasharray: "4 5", strokeOpacity: 0.8 },
         axis: {
           ...axis,
           ticks: {
-            line: contracts ? false : undefined,
+            line: false,
             count: Math.min(max, 5),
             format: numberFormat,
           },
@@ -151,7 +151,7 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
       foreground: "#e2e1ff",
       muted: "#c5c5e0",
       grid: "#2b2b52",
-      background: contracts ? "transparent" : "#151534",
+      background: "transparent",
     },
     focus: "group-x",
     tooltip: {
@@ -220,7 +220,7 @@ function chartSeries({ feed, hidden, highlighted }: ActivityChartProps) {
   );
   const channels = { x: "time", y: "plotted", z: "name", key: "time" } as const;
   const times = series[0].points.map(([time]) => time);
-  const axis = contracts ? { line: false, tickLabels: { fontSize: 12 } } : {};
+  const axis = { line: false, tickLabels: { fontSize: 12 } };
   const max = Math.max(1, ...data.map(({ value }) => value ?? 0));
   return {
     contracts,
