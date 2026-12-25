@@ -450,13 +450,18 @@ function ActivityPanels({
         }`}
         //id="transactions"
       >
-        {activeTab === "transactions" ? (
-          <Transactions
-            key={accountName}
-            balances={balances}
-            compact={compact}
-          />
-        ) : null}
+        {activeTab === "transactions" &&
+          (Object.keys(config.endpoints.historyV2).length > 0 ? (
+            <Transactions
+              key={accountName}
+              balances={balances}
+              compact={compact}
+            />
+          ) : (
+            <p role="status">
+              Transaction history is unavailable on this network.
+            </p>
+          ))}
       </div>
       <div
         className={`tab nft-assets ${

@@ -150,12 +150,32 @@
       }
     }
 
+    .cont_filter button {
+      margin: 3px;
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 15px;
+      font-size: 14px;
+      min-height: 36px;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+    }
+    .filter_box p {
+      margin: 4px 18px;
+      font-size: 14px;
+      color: #c0b8ff;
+    }
+
     .filter_box .cat_btns input[type="button"] {
       color: #c0b8ff;
     }
 
     .filter_box .cat_btns input[type="button"].active,
-    .filter_box .cont_filter input[type="button"],
+    .filter_box .cont_filter button,
     .filter_box .token_filter > button {
       background: #5847c7;
       color: white;
