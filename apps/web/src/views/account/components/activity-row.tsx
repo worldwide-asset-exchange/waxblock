@@ -212,9 +212,10 @@ function CompactTimestamp({
   datesInUtc: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [mountedAt] = useState(() => new Date());
   const sameYear =
     formatTimestamp(value, "yyyy", datesInUtc) ===
-    formatTimestamp(new Date(), "yyyy", datesInUtc);
+    formatTimestamp(mountedAt, "yyyy", datesInUtc);
   const shortDate = formatTimestamp(
     value,
     sameYear ? "MMM d HH:mm" : "MMM d yyyy HH:mm",

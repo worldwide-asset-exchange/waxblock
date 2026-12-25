@@ -17,7 +17,7 @@ const SocketContextProvider = ({ children }: { children: React.ReactNode }) => {
       : createRoundRobin(config.socket.urls ?? []).order(),
   );
   const [index, setIndex] = useState(0);
-  const stalls = useRef(0);
+  const stallsRef = useRef(0);
   const socket = React.useMemo(
     () =>
       providers.length
@@ -51,10 +51,10 @@ const SocketContextProvider = ({ children }: { children: React.ReactNode }) => {
     const watch = () => {
       stop();
       // Slow down after a full round of stalled providers (e.g. a chain halt).
-      const rounds = Math.floor(stalls.current / providers.length);
+      const rounds = Math.floor(stallsRef.current / providers.length);
       timer = setTimeout(
         () => {
-          stalls.current++;
+          stallsRef.current++;
           rotate();
         },
         HEAD_TIMEOUT_MS * 2 ** Math.min(rounds, 2),
@@ -69,7 +69,7 @@ const SocketContextProvider = ({ children }: { children: React.ReactNode }) => {
       const next = advancingHead(head, height);
       if (next === null) return;
       // A lone cached snapshot after connecting doesn't prove recovery.
-      if (height > 0) stalls.current = 0;
+      if (height > 0) stallsRef.current = 0;
       height = next;
       watch();
     };

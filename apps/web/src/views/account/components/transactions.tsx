@@ -44,7 +44,7 @@ const getPageFromSearchParams = (searchParams: URLSearchParams) => {
 };
 
 const Transactions = ({ balances, compact }) => {
-  const filterDialog = React.useRef<HTMLDialogElement>(null);
+  const filterDialogRef = React.useRef<HTMLDialogElement>(null);
   const historyStartRef = React.useRef<HTMLDivElement>(null);
   const params = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -273,7 +273,7 @@ const Transactions = ({ balances, compact }) => {
               type="button"
               aria-haspopup="dialog"
               aria-controls="activity-filters"
-              onClick={() => filterDialog.current?.showModal()}
+              onClick={() => filterDialogRef.current?.showModal()}
             >
               <Icon name="filter" /> Filters ({filterCount})
             </button>
@@ -293,7 +293,7 @@ const Transactions = ({ balances, compact }) => {
         </div>
         {compact ? (
           <dialog
-            ref={filterDialog}
+            ref={filterDialogRef}
             id="activity-filters"
             aria-label="Transaction filters"
           >
@@ -302,7 +302,7 @@ const Transactions = ({ balances, compact }) => {
               {resetButton}
               <button
                 type="button"
-                onClick={() => filterDialog.current?.close()}
+                onClick={() => filterDialogRef.current?.close()}
               >
                 Done
               </button>
