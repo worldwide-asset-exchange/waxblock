@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import config from "../../app/config";
+import type { HyperionActionsResponse } from "../../app/types/blockchain";
 import Account from "./account";
 
 const getActions = vi.hoisted(() => vi.fn());
@@ -365,4 +366,208 @@ test("clipboard denial leaves a selectable full transaction ID", async () => {
   expect(find(".activity-id [role=status]").textContent).toContain(
     "Copy unavailable",
   );
+});
+
+function pendingHistory() {
+  let resolve!: (response: HyperionActionsResponse) => void;
+  const promise = new Promise<HyperionActionsResponse>((finish) => {
+    resolve = finish;
+  });
+  return { promise, resolve };
+}
+
+const enterText = async (selector: string, value: string) => {
+  const input = find(selector);
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await flush();
+};
+
+test("desktop narrows multiple categories and clears only the contract constraint", async () => {
+  await render(false);
+  await click('.cat_btns input[value="Account"]');
+  await click('.cat_btns input[value="Vote"]');
+  const union = getActions.mock.lastCall[1].filter;
+  expect(union).toContain("eosio.msig:approve");
+  expect(union).toContain("eosio:voteproducer");
+  await enterText('[name="contract_code"]', " EOSIO.MSIG ");
+  await enterText('[name="contract_action"]', " APPROVE ");
+  await click('.cont_filter button[type="submit"]');
+  expect(getActions.mock.lastCall[1].filter).toBe("eosio.msig:approve");
+  await enterText('[name="contract_action"]', "transfer");
+  const calls = getActions.mock.calls.length;
+  await click('.cont_filter button[type="submit"]');
+  expect(getActions).toHaveBeenCalledTimes(calls);
+  expect(find(".activity-results").textContent).toContain("cannot match");
+  await click('[aria-label="Clear contract and action"]');
+  expect(getActions.mock.lastCall[1].filter).toBe(union);
+});
+
+test("mobile Done narrows transfers and reset clears page, drafts and picker", async () => {
+  await render();
+  const toggle = ".activity-controls [aria-controls]";
+  await click(toggle);
+  await click('.cat_btns input[value="Send Token"]');
+  await enterText('[name="contract_code"]', " EOSIO.TOKEN ");
+  await click("#activity-filters .activity-controls button:last-child");
+  expect(getActions.mock.lastCall[1]).toMatchObject({
+    filter: "eosio.token:transfer",
+    "transfer.from": "eosio.token",
+  });
+  await click('[aria-label="Next page"]');
+  expect(router.state.location.hash).toBe("#transactions");
+  await click(toggle);
+  await click(".search_token_btn");
+  await enterText("#tokenInput", "wax");
+  await click(".wb-date-range-trigger");
+  await click('[aria-label="Reset filters"]');
+  expect(router.state.location.search).toBe("?nodeUrl=local");
+  expect(find(".wb-date-range-popup")).toBeNull();
+  expect(find("#tokenInput")).toBeNull();
+  expect((find('[name="contract_code"]') as HTMLInputElement).value).toBe("");
+  expect(getActions.mock.lastCall[1]).toEqual({
+    limit: 100,
+    skip: 0,
+    track: true,
+    sort: "desc",
+  });
+});
+
+test("token symbols and search narrow the current page without losing navigation", async () => {
+  getActions.mockResolvedValue({
+    actions: [
+      {
+        ...transfer,
+        act: { ...transfer.act, data: { ...transfer.act.data, symbol: "" } },
+      },
+      {
+        ...transfer,
+        global_sequence: 1,
+        act: {
+          account: "eosio.token",
+          name: "open",
+          data: { symbol: "8,WAX" },
+        },
+      },
+      {
+        ...transfer,
+        global_sequence: 2,
+        act: {
+          ...transfer.act,
+          data: { ...transfer.act.data, quantity: "5 OTHER" },
+        },
+      },
+    ],
+    total: { value: 204 },
+  });
+  await render(false);
+  await click(".search_token_btn");
+  await click(".autocomplete-items button:nth-child(2)");
+  expect(getActions.mock.lastCall[1].filter).toBe("eosio.token:*");
+  expect(container.querySelectorAll(".activity-results tbody tr")).toHaveLength(
+    2,
+  );
+  await click('[aria-label="Next page"]');
+  const calls = getActions.mock.calls.length;
+  await enterText('[aria-label="Search this page"]', "missing");
+  expect(find(".activity-results").textContent).toContain("hidden by filters");
+  expect(router.state.location.search).toContain("page=2");
+  expect(getActions).toHaveBeenCalledTimes(calls);
+  await click('[aria-label="Reset filters"]');
+  expect(router.state.location.search).toBe("?nodeUrl=local");
+});
+
+test("late responses cannot change the new filter total and refresh reads a fresh count", async () => {
+  const pending = pendingHistory();
+  getActions
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ actions: [transfer], total: { value: 201 } });
+  await render(false);
+  await click('.cat_btns input[value="Vote"]');
+  await act(async () => pending.resolve({ actions: [], total: { value: 1 } }));
+  await flush();
+  await click('[aria-label="Next page"]');
+  expect(getActions.mock.lastCall[1].skip).toBe(100);
+  getActions.mockResolvedValueOnce({
+    actions: [transfer],
+    total: { value: 101 },
+  });
+  await click('[aria-label="Refresh actions"]');
+  expect((find('[aria-label="Next page"]') as HTMLButtonElement).disabled).toBe(
+    true,
+  );
+});
+
+test("invalid history payloads are errors and a successful retry can be empty", async () => {
+  getActions
+    .mockResolvedValueOnce({ error: "unavailable" })
+    .mockResolvedValueOnce({ actions: [] });
+  await render();
+  expect(find(".activity-results [role=alert]")).not.toBeNull();
+  expect(find(".activity-results [role=status]")).toBeNull();
+  await click('[aria-label="Refresh actions"]');
+  expect(find(".activity-results [role=status]").textContent).toBe(
+    "No actions found.",
+  );
+});
+
+test("account navigation drops old filters and ignores a late result", async () => {
+  await render();
+  const pending = pendingHistory();
+  getActions
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ actions: [], total: { value: 0 } });
+  await click(".activity-controls [aria-controls]");
+  await click('.cat_btns input[value="Vote"]');
+  await act(async () => {
+    await router.navigate("/account/bob?nodeUrl=local#transactions");
+  });
+  await flush();
+  await flush();
+  expect(getActions).toHaveBeenLastCalledWith("bob", {
+    sort: "desc",
+    track: true,
+    limit: 100,
+    skip: 0,
+  });
+  await act(async () =>
+    pending.resolve({ actions: [transfer], total: { value: 301 } }),
+  );
+  await flush();
+  expect(find(".activity-list")).toBeNull();
+  expect(find(".activity-pages")).toBeNull();
+  expect(find(".activity-results [role=status]").textContent).toBe(
+    "No actions found.",
+  );
+});
+
+test("deep links use sequence windows for lower-bound totals and retain first-page navigation", async () => {
+  await router.navigate(
+    "/account/eosio.token?nodeUrl=local&page=101#transactions",
+  );
+  getActions
+    .mockResolvedValueOnce({
+      actions: [transfer],
+      total: { value: 10000, relation: "gte" },
+    })
+    .mockResolvedValueOnce({
+      actions: [{ global_sequence: "9007199254740994" }],
+    })
+    .mockResolvedValueOnce({ actions: [], total: { value: 0 } });
+  await render();
+  expect(getActions.mock.calls[1][1]).toMatchObject({ skip: 9999, limit: 1 });
+  expect(getActions.mock.lastCall[1]).toMatchObject({
+    global_sequence: "0-9007199254740993",
+    skip: 0,
+    limit: 100,
+  });
+  expect(find('[aria-label="Last page"]')).toBeNull();
+  await click('[aria-label="First page"]');
+  expect(router.state.location.search).toBe("?nodeUrl=local");
+  expect(router.state.location.hash).toBe("#transactions");
 });

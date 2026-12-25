@@ -54,11 +54,11 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
         )}`
       : "";
 
+  const start = startTime && localDateTimeToISO(startDate, startTime);
+  const end = endTime && localDateTimeToISO(endDate || startDate, endTime);
+  const reversed = start && end && start >= end;
   const apply = () => {
-    onChange({
-      start: localDateTimeToISO(startDate, startTime),
-      end: localDateTimeToISO(endDate || startDate, endTime),
-    });
+    onChange({ start, end });
     setOpen(false);
   };
 
@@ -120,11 +120,16 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
               />
             </label>
           </div>
+          {reversed && <p role="alert">End time must be after start time.</p>}
           <div className="wb-date-range-actions">
             <button type="button" onClick={clear}>
               Clear
             </button>
-            <button type="button" onClick={apply} disabled={!startDate}>
+            <button
+              type="button"
+              onClick={apply}
+              disabled={!start || !end || !!reversed}
+            >
               Apply
             </button>
           </div>

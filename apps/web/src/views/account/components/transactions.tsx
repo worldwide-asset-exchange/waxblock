@@ -5,9 +5,9 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Skeleton from "react-loading-skeleton";
-import { useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 
 import { TableHead } from "../../../app/components/table-parts";
 import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
@@ -22,6 +22,7 @@ import {
   getContractUpdateAccount,
   getV2ActionSearchText,
   getV2ActionsPageRequest,
+  HYPERION_RESULT_WINDOW,
   HYPERION_WINDOW_BOUNDARY_SKIP,
   isV2ActionAllowedBySpamFilter,
   isV2SmallIncomingTransfer,
@@ -29,26 +30,98 @@ import {
 import { unixSeconds } from "../../../app/utilities/date";
 import ActivityRow from "./activity-row";
 
-const getActionsQueryKey = (accountName, filters) =>
-  JSON.stringify({
-    accountName,
-    actions: filters.actions,
-    contract: filters.contract,
-    date: filters.date,
-    token: filters.token,
-  });
+const itemsPerPage = 100;
+function historyRequest(params, filters) {
+  const queryParams: Record<string, string> = {};
+  if (filters.date.start) {
+    queryParams.after = filters.date.start;
+  }
+  if (filters.date.end) {
+    queryParams.before = filters.date.end;
+  }
 
-const getPageFromSearchParams = (searchParams: URLSearchParams) => {
-  const queryPage = Number.parseInt(searchParams.get("page") || "1", 10);
-  return Number.isInteger(queryPage) && queryPage > 0 ? queryPage - 1 : 0;
-};
+  const actionFilters = [];
 
+  if (filters.actions.receive_token) {
+    queryParams["transfer.to"] = params.account;
+  }
+  if (filters.actions.send_token) {
+    queryParams["transfer.from"] = params.account;
+  }
+  if (filters.actions.contract) {
+    actionFilters.push(CONTRACT_UPDATE_FILTER);
+  }
+  if (filters.actions.account) {
+    actionFilters.push(
+      "eosio:newaccount,eosio.msig:approve,eosio.msig:propose,eosio.msig:cancel,eosio.msig:exec,eosio:linkauth,eosio:unlinkauth,eosio:updateauth,eosio:deleteauth",
+    );
+  }
+  if (filters.actions.resource) {
+    actionFilters.push(
+      "eosio:delegatebw,eosio:undelegatebw,eosio:buyrambytes,eosio:sellrambytes,eosio:sellram,eosio:buyram",
+    );
+  }
+  if (filters.actions.producer) {
+    actionFilters.push("eosio:claimrewards,eosio:regproducer,eosio:unregprod");
+  }
+  if (filters.actions.vote) {
+    actionFilters.push("eosio:voteproducer,eosio:vote,eosio:unvote");
+  }
+
+  const direction = filters.actions.receive_token || filters.actions.send_token;
+  const code = filters.contract.code || filters.token;
+  const name = filters.contract.action || (direction ? "transfer" : null);
+  if (
+    (filters.token && code !== filters.token) ||
+    (direction && name !== "transfer")
+  )
+    return null;
+  // Hyperion ORs pairs. Narrow the category union before sending it.
+  if (actionFilters.length) {
+    const pairs = actionFilters
+      .join(",")
+      .split(",")
+      .filter((pair) => {
+        const [contract, action] = pair.split(":");
+        return (!code || code === contract) && (!name || name === action);
+      });
+    if (!pairs.length) return null;
+    queryParams.filter = pairs.join(",");
+    if (
+      filters.actions.contract &&
+      pairs.length === 1 &&
+      CONTRACT_UPDATE_FILTER.split(",").includes(pairs[0])
+    )
+      queryParams["act.authorization.actor"] = params.account;
+  } else if (code || name)
+    queryParams.filter = [code || "*", name || "*"].join(":");
+  return queryParams;
+}
+
+function useHistoryPage() {
+  const { search, hash } = useLocation();
+  const navigate = useNavigate();
+  const searchParams = new URLSearchParams(search);
+  const pageNumber = Number(searchParams.get("page"));
+  const page =
+    Number.isSafeInteger(pageNumber * itemsPerPage) &&
+    Number.isInteger(pageNumber) &&
+    pageNumber > 0
+      ? pageNumber - 1
+      : 0;
+  const updatePageSearchParam = (nextPage: number) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextPage <= 0) nextParams.delete("page");
+    else nextParams.set("page", String(nextPage + 1));
+    navigate({ search: nextParams.toString(), hash });
+  };
+
+  return { page, updatePageSearchParam };
+}
 const Transactions = ({ balances, compact }) => {
   const filterDialogRef = React.useRef<HTMLDialogElement>(null);
   const historyStartRef = React.useRef<HTMLDivElement>(null);
   const params = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
-
   const initialFilters = {
     hideSmallTransfers: false,
     hideSpam: true,
@@ -82,77 +155,55 @@ const Transactions = ({ balances, compact }) => {
 
   const [settings, setSettings] = useState(initialSettings);
 
-  //const [currentItems, setCurrentItems] = useState([]);
-  const totalForQueryRef = React.useRef(0);
-  const [stableTotalItems, setStableTotalItems] = useState(0);
-
-  const itemsPerPage = 100;
-  const pageFromSearchParams = getPageFromSearchParams(searchParams);
-  const page = pageFromSearchParams;
-  const actionWindowCacheRef = React.useRef({
-    queryKey: "",
-    upperBounds: new Map(),
-  });
-  const searchParamsRef = React.useRef(searchParams);
-  //const [itemOffset, setItemOffset] = useState(0);
-
-  useEffect(() => {
-    searchParamsRef.current = searchParams;
-  }, [searchParams]);
-
-  const updatePageSearchParam = React.useCallback(
-    (nextPage) => {
-      const nextParams = new URLSearchParams(searchParamsRef.current);
-
-      if (nextPage <= 0) {
-        nextParams.delete("page");
-      } else {
-        nextParams.set("page", String(nextPage + 1));
-      }
-
-      setSearchParams(nextParams);
-    },
-    [setSearchParams],
+  const [resetVersion, setResetVersion] = useState(0);
+  const { page, updatePageSearchParam } = useHistoryPage();
+  const request = historyRequest(params, filters);
+  const {
+    data: actions,
+    isPending,
+    isFetching,
+    refetch,
+    isError,
+  } = useActionHistory(
+    params.account,
+    request,
+    page,
+    filters.token_balance?.currency,
   );
+  const pageCount = Math.ceil((actions?.totalValue ?? 0) / itemsPerPage);
 
   const changeFilters = (
     change: React.SetStateAction<typeof initialFilters>,
   ) => {
     const next = typeof change === "function" ? change(filters) : change;
     setFilters(next);
-    if (getActionsQueryKey(params.account, next) === actionsQueryKey) return;
-    totalForQueryRef.current = 0;
-    setStableTotalItems(0);
-    updatePageSearchParam(0);
-    actionWindowCacheRef.current = { queryKey: "", upperBounds: new Map() };
+    if (
+      page &&
+      ["actions", "contract", "date", "token_balance"].some(
+        (key) => next[key] !== filters[key],
+      )
+    )
+      updatePageSearchParam(0);
   };
 
-  const {
-    actions,
-    pageCount,
-    isPending,
-    isFetching,
-    refetch,
-    isError,
-    actionsQueryKey,
-  } = useActionHistory({
-    params,
-    filters,
-    actionWindowCacheRef,
-    page,
-    totalForQueryRef,
-    itemsPerPage,
-    stableTotalItems,
-    setStableTotalItems,
-  });
-
-  const { sortAction, filterAction } = historyFilters({
-    filters,
-    params,
-    settings,
-  });
+  const code = contractInput.trim().replace(/^\*$/, "");
+  const actionName = actionInput.trim().replace(/^\*$/, "");
+  const invalidName = [code, actionName].some(
+    (name) => !/^[a-z1-5.]{0,12}[a-j1-5.]?$/.test(name),
+  );
+  const dirty =
+    code !== (filters.contract.code || "") ||
+    actionName !== (filters.contract.action || "");
+  const applyContract = () => {
+    if (invalidName) return;
+    setContractInput(code);
+    setActionInput(actionName);
+    if (dirty)
+      changeFilters({ ...filters, contract: { code, action: actionName } });
+  };
   const resetFilters = () => {
     changeFilters(initialFilters);
+    setResetVersion((v) => v + 1);
     setSettings(initialSettings);
     setContractInput("");
     setActionInput("");
@@ -163,10 +214,10 @@ const Transactions = ({ balances, compact }) => {
     ...Object.values(filters.actions),
     filters.contract.code || filters.contract.action,
     filters.date.start || filters.date.end,
-    filters.token && filters.token !== "all",
+    filters.token,
     filters.hideSmallTransfers,
     filters.hideSpam,
-    filters.search,
+    filters.search.trim(),
   ].filter(Boolean).length;
 
   const changePage = (next: number) => {
@@ -174,7 +225,7 @@ const Transactions = ({ balances, compact }) => {
     historyStartRef.current?.scrollIntoView?.({ block: "start" });
   };
 
-  const pagination = (
+  const pagination = request && (
     <HistoryPagination
       pageCount={pageCount}
       page={page}
@@ -184,40 +235,7 @@ const Transactions = ({ balances, compact }) => {
       changePage={changePage}
     />
   );
-  const visibleActions =
-    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
-  const finality = useBlockFinality(
-    visibleActions.map((action) => action.trx_id && action.block_num),
-  );
-  const rows = visibleActions.map((action, index) => (
-    <ActivityRow
-      key={[
-        action.trx_id,
-        action.global_sequence ?? action.action_ordinal,
-        action.global_sequence == null ? index : "",
-      ].join("-")}
-      action={action}
-      accountName={params.account}
-      datesInUtc={settings.datesInUtc}
-      compact={compact}
-      status={
-        finality[index] !== "Irreversible" &&
-        finality[index] !== "Checking finality" ? (
-          <HelpButton
-            label="Transaction finality"
-            description={finality[index]}
-          >
-            {finality[index] === "Pending irreversibility" ? (
-              <Icon name="clock" color="#ffa724" />
-            ) : (
-              <Icon name="help" />
-            )}
-          </HelpButton>
-        ) : null
-      }
-    />
-  ));
-
+  const rows = useActivityRows({ actions, params, filters, settings, compact });
   const resetButton = (
     <button type="button" aria-label="Reset filters" onClick={resetFilters}>
       <Icon name="x" /> Reset
@@ -227,6 +245,10 @@ const Transactions = ({ balances, compact }) => {
     <div className="filter_row">
       <ActionFilters filters={filters} changeFilters={changeFilters} />
       <ContractFilter
+        invalidName={invalidName}
+        dirty={dirty}
+        applyContract={applyContract}
+        applied={filters.contract}
         contractInput={contractInput}
         setContractInput={setContractInput}
         actionInput={actionInput}
@@ -237,7 +259,7 @@ const Transactions = ({ balances, compact }) => {
         <h4>Date Filter</h4>
         <div className="date_filter">
           <DateRangeFilter
-            key={[filters.date.start, filters.date.end].join("/")}
+            key={[resetVersion, filters.date.start, filters.date.end].join("/")}
             value={filters.date}
             onChange={(date) =>
               changeFilters((filters) => ({
@@ -285,7 +307,7 @@ const Transactions = ({ balances, compact }) => {
             type="button"
             aria-label="Refresh actions"
             aria-busy={isFetching}
-            disabled={isFetching}
+            disabled={isFetching || !request}
             onClick={() => void refetch()}
           >
             <Icon name="refresh" /> Refresh
@@ -302,7 +324,11 @@ const Transactions = ({ balances, compact }) => {
               {resetButton}
               <button
                 type="button"
-                onClick={() => filterDialogRef.current?.close()}
+                disabled={invalidName}
+                onClick={() => {
+                  applyContract();
+                  filterDialogRef.current?.close();
+                }}
               >
                 Done
               </button>
@@ -321,7 +347,9 @@ const Transactions = ({ balances, compact }) => {
         page={page}
         pagination={pagination}
         isError={isError}
-        isPending={isPending}
+        isPending={isPending && !!request}
+        conflict={!request}
+        hiddenRows={!!actions?.actions.length}
         rows={rows}
       />
     </>
@@ -330,6 +358,48 @@ const Transactions = ({ balances, compact }) => {
 
 export default Transactions;
 
+function useActivityRows({ actions, params, filters, settings, compact }) {
+  const { sortAction, filterAction } = historyFilters({
+    filters,
+    params,
+    settings,
+  });
+  const visibleActions =
+    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
+  const finality = useBlockFinality(
+    visibleActions.map((action) => action.trx_id && action.block_num),
+  );
+  const rows = visibleActions.map((action, index) => (
+    <ActivityRow
+      key={[
+        action.trx_id,
+        action.global_sequence ?? action.action_ordinal,
+        action.global_sequence == null ? index : "",
+      ].join("-")}
+      action={action}
+      accountName={params.account}
+      datesInUtc={settings.datesInUtc}
+      compact={compact}
+      status={
+        finality[index] !== "Irreversible" &&
+        finality[index] !== "Checking finality" ? (
+          <HelpButton
+            label="Transaction finality"
+            description={finality[index]}
+          >
+            {finality[index] === "Pending irreversibility" ? (
+              <Icon name="clock" color="#ffa724" />
+            ) : (
+              <Icon name="help" />
+            )}
+          </HelpButton>
+        ) : null
+      }
+    />
+  ));
+
+  return rows;
+}
 function ActionFilters({ filters, changeFilters }) {
   return (
     <div className="filter_box">
@@ -386,12 +456,20 @@ function TokenFilter({
   return (
     <div className="filter_box">
       <h4>Token Filter</h4>
+      {filters.token && (
+        <p>
+          Pages count contract actions. Symbol matching happens on this page.
+        </p>
+      )}
       <div className="token_filter">
         <button
           type="button"
           className="search_token_btn"
           aria-expanded={tokenFilterOpen}
-          onClick={() => setTokenFilterOpen((open) => !open)}
+          onClick={() => {
+            setTokenFilterOpen((open) => !open);
+            changeFilters({ ...filters, token_search: "" });
+          }}
         >
           <Icon name="filter" />
           {!filters.token_balance
@@ -421,7 +499,8 @@ function TokenFilter({
                   onClick={() => {
                     changeFilters((filters) => ({
                       ...filters,
-                      token: "all",
+                      token: null,
+                      token_search: "",
                       token_balance: null,
                     }));
                     setTokenFilterOpen(false);
@@ -453,6 +532,7 @@ function TokenFilter({
                           changeFilters((filters) => ({
                             ...filters,
                             token: balance.contract,
+                            token_search: "",
                             token_balance: balance,
                           }));
                           setTokenFilterOpen(false);
@@ -507,7 +587,7 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
               }}
             />
             <label className="check_label" htmlFor="hide-small-balances">
-              Hide Small Balances
+              Hide incoming transfers below 0.001
             </label>
           </div>
           <div className="checkbox">
@@ -548,252 +628,109 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
     </>
   );
 }
-function useActionHistory({
-  params,
-  filters,
-  actionWindowCacheRef,
-  page,
-  totalForQueryRef,
-  itemsPerPage,
-  stableTotalItems,
-  setStableTotalItems,
-}) {
-  const actionsQueryKey = getActionsQueryKey(params.account, filters);
-
-  const buildActionQueryParams = (
-    baseParams: Record<string, string | number | boolean>,
-  ) => {
-    const queryParams: Record<string, string | number | boolean> = {
-      sort: "desc",
-      track: true,
-      ...baseParams,
-    };
-
-    if (filters.date.start) {
-      queryParams.after = filters.date.start;
-    }
-    if (filters.date.end) {
-      queryParams.before = filters.date.end;
-    }
-
-    const actionFilters = [];
-
-    if (filters.actions.receive_token) {
-      queryParams["transfer.to"] = params.account;
-    }
-    if (filters.actions.send_token) {
-      queryParams["transfer.from"] = params.account;
-    }
-    if (filters.actions.contract) {
-      actionFilters.push(CONTRACT_UPDATE_FILTER);
-    }
-    if (filters.actions.account) {
-      actionFilters.push(
-        "eosio:newaccount,eosio.msig:approve,eosio.msig:propose,eosio.msig:cancel,eosio.msig:exec,eosio:linkauth,eosio:unlinkauth,eosio:updateauth,eosio:deleteauth",
-      );
-    }
-    if (filters.actions.resource) {
-      actionFilters.push(
-        "eosio:delegatebw,eosio:undelegatebw,eosio:buyrambytes,eosio:sellrambytes,eosio:sellram,eosio:buyram",
-      );
-    }
-    if (filters.actions.producer) {
-      actionFilters.push(
-        "eosio:claimrewards,eosio:regproducer,eosio:unregprod",
-      );
-    }
-    if (filters.actions.vote) {
-      actionFilters.push("eosio:voteproducer,eosio:vote,eosio:unvote");
-    }
-    if (filters.token && filters.token !== "all") {
-      actionFilters.push(`${filters.token}:*`);
-    }
-    if (filters.contract.code || filters.contract.action) {
-      actionFilters.push(
-        `${filters.contract.code || "*"}:${filters.contract.action || "*"}`,
-      );
-    }
-
-    if (actionFilters.length > 0) {
-      queryParams.filter = actionFilters.join(",");
-    }
-
-    return queryParams;
-  };
-
-  const getActionWindowUpperBound = async (targetWindow: number) => {
-    if (targetWindow <= 0) {
-      return null;
-    }
-
-    if (actionWindowCacheRef.current.queryKey !== actionsQueryKey) {
-      actionWindowCacheRef.current = {
-        queryKey: actionsQueryKey,
-        upperBounds: new Map(),
+function useActionHistory(
+  account: string,
+  request: Record<string, string> | null,
+  page: number,
+  currency?: string,
+) {
+  const boundsRef = React.useRef({
+    key: "",
+    values: new Map<number, string>(),
+  });
+  const query = useQuery({
+    queryKey: ["actions", account, request, currency, page],
+    enabled: !!request,
+    queryFn: async ({ signal }) => {
+      const key = JSON.stringify([account, request, currency]);
+      if (boundsRef.current.key !== key)
+        boundsRef.current = { key, values: new Map() };
+      const windows = boundsRef.current.values;
+      const load = async (params) => {
+        signal.throwIfAborted();
+        const result = await BlockchainApiManager.getV2Actions(account, {
+          sort: "desc",
+          track: true,
+          ...request,
+          ...params,
+        });
+        signal.throwIfAborted();
+        if (!Array.isArray(result?.actions) || result.error)
+          throw new Error("Invalid history response");
+        const total = result.total;
+        const value = typeof total === "number" ? total : total?.value;
+        return {
+          actions: result.actions,
+          totalValue:
+            Number.isSafeInteger(value) &&
+            value >= 0 &&
+            total?.relation !== "gte"
+              ? value
+              : null,
+        };
       };
-    }
 
-    for (let window = 1; window <= targetWindow; window += 1) {
-      if (actionWindowCacheRef.current.upperBounds.has(window)) {
-        continue;
-      }
-
-      const previousUpperBound =
-        window === 1
-          ? null
-          : actionWindowCacheRef.current.upperBounds.get(window - 1);
-
-      if (window > 1 && !previousUpperBound) {
-        return null;
-      }
-
-      const queryParams = buildActionQueryParams({
-        limit: 1,
-        skip: HYPERION_WINDOW_BOUNDARY_SKIP,
-        track: true,
-      });
-
-      if (previousUpperBound) {
-        queryParams.global_sequence = `0-${previousUpperBound}`;
-      }
-
-      const results = await BlockchainApiManager.getV2Actions(
-        params.account,
-        queryParams,
-      );
-      const boundaryAction = results.actions?.[0];
-      if (!boundaryAction) {
-        return null;
-      }
-
-      const nextUpperBound = decrementDecimalString(
-        String(boundaryAction.global_sequence),
-      );
-      if (!nextUpperBound) {
-        return null;
-      }
-
-      actionWindowCacheRef.current.upperBounds.set(window, nextUpperBound);
-    }
-
-    return actionWindowCacheRef.current.upperBounds.get(targetWindow) || null;
-  };
-
-  const {
-    refetch,
-    isPending,
-    isFetching,
-    isError,
-    data: actions,
-  } = useQuery({
-    queryKey: [
-      `actions`,
-      params.account,
-      filters.actions,
-      filters.contract,
-      filters.date,
-      filters.token,
-      page,
-    ],
-
-    queryFn: async () => {
-      let resolvedTotal = totalForQueryRef.current || null;
-
-      if (resolvedTotal === null && page > 0) {
-        const totalResults = await BlockchainApiManager.getV2Actions(
-          params.account,
-          buildActionQueryParams({
-            limit: 1,
-            skip: 0,
-            track: true,
-          }),
-        );
-
-        resolvedTotal = totalResults.total?.value ?? null;
-        totalForQueryRef.current = resolvedTotal;
-      }
-
-      const pageRequest = getV2ActionsPageRequest({
+      // Only deep pages need a total in advance to choose the ascending tail.
+      const totalValue =
+        page * itemsPerPage >= HYPERION_RESULT_WINDOW
+          ? (await load({ limit: 1, skip: 0 })).totalValue
+          : null;
+      const plan = getV2ActionsPageRequest({
         page,
         itemsPerPage,
-        totalResults: resolvedTotal,
-        after: filters.date.start,
-        before: filters.date.end,
+        totalResults: totalValue,
+        after: request.after,
+        before: request.before,
       });
+      if (!plan) return { actions: [], totalValue };
 
-      if (!pageRequest) {
-        return {
-          actions: [],
-          total: { value: resolvedTotal || totalForQueryRef.current },
-          totalValue: resolvedTotal,
-          readsFullTotal: true,
-        };
-      }
-
-      const queryParams = buildActionQueryParams({
-        limit: pageRequest.limit,
-        skip: pageRequest.skip,
-        sort: pageRequest.sort,
-        track: true,
-      });
-
-      if (pageRequest.after) {
-        queryParams.after = pageRequest.after;
-      }
-
-      if (pageRequest.kind === "window") {
-        const globalSequenceMax = await getActionWindowUpperBound(
-          pageRequest.windowIndex || 0,
-        );
-
-        if (!globalSequenceMax) {
-          return {
-            actions: [],
-            total: { value: resolvedTotal || totalForQueryRef.current },
-            totalValue: resolvedTotal,
-            readsFullTotal: false,
-          };
+      let upper: string | undefined;
+      for (let index = 1; index <= (plan.windowIndex ?? 0); index++) {
+        const cached = windows.get(index);
+        if (cached) {
+          upper = cached;
+          continue;
         }
-
-        queryParams.global_sequence = `0-${globalSequenceMax}`;
+        const boundary = await load({
+          limit: 1,
+          skip: HYPERION_WINDOW_BOUNDARY_SKIP,
+          ...(upper && { global_sequence: "0-" + upper }),
+        });
+        if (!boundary.actions.length) return { actions: [], totalValue };
+        const sequence = boundary.actions[0].global_sequence;
+        if (
+          !/^\d+$/.test(String(sequence)) ||
+          (typeof sequence === "number" && !Number.isSafeInteger(sequence))
+        )
+          throw new Error("Invalid history boundary");
+        upper = decrementDecimalString(String(sequence));
+        if (!upper) return { actions: [], totalValue };
+        windows.set(index, upper);
       }
-
-      const results = await BlockchainApiManager.getV2Actions(
-        params.account,
-        queryParams,
-      );
-
-      const totalValue = resolvedTotal ?? results.total?.value;
-      if (typeof totalValue === "number") {
-        totalForQueryRef.current = totalValue;
-      }
-
+      const result = await load({
+        limit: plan.limit,
+        skip: plan.skip,
+        sort: plan.sort,
+        ...(plan.after && { after: plan.after }),
+        ...(upper && { global_sequence: "0-" + upper }),
+      });
       return {
-        ...results,
-        actions: pageRequest.reverseResults
-          ? [...(results.actions || [])].reverse()
-          : results.actions || [],
-        totalValue,
-        readsFullTotal: pageRequest.readsFullTotal,
+        actions: plan.reverseResults
+          ? [...result.actions].reverse()
+          : result.actions,
+        totalValue: plan.readsFullTotal
+          ? (result.totalValue ?? totalValue)
+          : totalValue,
       };
     },
   });
-
-  const totalCount = actions?.totalValue ?? actions?.total?.value;
-  if (typeof totalCount === "number" && totalCount !== stableTotalItems) {
-    setStableTotalItems(totalCount);
-  }
-  const totalItems =
-    typeof totalCount === "number" ? totalCount : stableTotalItems;
-  const pageCount = Math.ceil(totalItems / itemsPerPage);
   return {
-    actions,
-    pageCount,
-    isPending,
-    isFetching,
-    refetch,
-    isError,
-    actionsQueryKey,
+    ...query,
+    data: query.isError ? undefined : query.data,
+    refetch: () => {
+      boundsRef.current.values.clear();
+      return query.refetch();
+    },
   };
 }
 
@@ -812,7 +749,7 @@ function HistoryPagination({
     : page >= pageCount - 1;
   const pagination =
     (pageCount > 1 || unknownTotal || page > 0) &&
-    (compact || unknownTotal ? (
+    (compact || unknownTotal || page >= pageCount ? (
       <nav className="activity-pages" aria-label="Transaction pages">
         <button
           type="button"
@@ -831,7 +768,9 @@ function HistoryPagination({
           <ChevronLeft aria-hidden="true" />
         </button>
         <span aria-live="polite">
-          {pageCount ? page + 1 + " of " + pageCount : "Page " + (page + 1)}
+          {pageCount > page
+            ? page + 1 + " of " + pageCount
+            : "Page " + (page + 1)}
         </span>
         <button
           type="button"
@@ -867,16 +806,40 @@ function historyFilters({ filters, params, settings }) {
   };
 
   const filterAction = (action) => {
+    if (
+      filters.actions.receive_token &&
+      action.act?.data?.to !== params.account
+    )
+      return false;
+    if (filters.actions.send_token && action.act?.data?.from !== params.account)
+      return false;
     if (filters.actions.contract) {
       const target = getContractUpdateAccount(action.act);
       if (target && target !== params.account) return false;
     }
 
+    if (filters.token_balance) {
+      const data = action.act?.data;
+      const symbol =
+        String(data?.symbol ?? "")
+          .trim()
+          .replace(/^\d+,/, "") ||
+        String(data?.quantity ?? "")
+          .trim()
+          .split(/\s+/)[1];
+      if (
+        action.act?.account !== filters.token ||
+        symbol !== filters.token_balance.currency
+      )
+        return false;
+    }
     //Search
     if (filters.search) {
       const text = getV2ActionSearchText(action);
 
-      if (text.toLowerCase().indexOf(filters.search.toLowerCase()) === -1) {
+      if (
+        text.toLowerCase().indexOf(filters.search.trim().toLowerCase()) === -1
+      ) {
         return false;
       }
     }
@@ -910,6 +873,15 @@ function historyFilters({ filters, params, settings }) {
   return { sortAction, filterAction };
 }
 
+function EmptyHistory({ conflict, hiddenRows, page }) {
+  return conflict
+    ? "These filters cannot match together. Change a category, token or contract."
+    : hiddenRows
+      ? "All actions on this page are hidden by filters. Try another page or reset filters."
+      : page
+        ? "No actions on this page. Try the first page."
+        : "No actions found.";
+}
 function HistoryResults({
   historyStartRef,
   isFetching,
@@ -918,6 +890,8 @@ function HistoryResults({
   pagination,
   isError,
   isPending,
+  conflict,
+  hiddenRows,
   rows,
 }) {
   return (
@@ -950,7 +924,11 @@ function HistoryResults({
       ) : (
         !isError && (
           <p role="status">
-            No actions found. Check filters or try another page.
+            <EmptyHistory
+              conflict={conflict}
+              hiddenRows={hiddenRows}
+              page={page}
+            />
           </p>
         )
       )}
@@ -960,6 +938,10 @@ function HistoryResults({
 }
 
 function ContractFilter({
+  invalidName,
+  dirty,
+  applyContract,
+  applied,
   contractInput,
   setContractInput,
   actionInput,
@@ -969,7 +951,13 @@ function ContractFilter({
   return (
     <div className="filter_box">
       <h4>Contract/Action Filter</h4>
-      <div className="cont_filter">
+      <form
+        className="cont_filter"
+        onSubmit={(event) => {
+          event.preventDefault();
+          applyContract();
+        }}
+      >
         <input
           type="text"
           name="contract_code"
@@ -990,21 +978,40 @@ function ContractFilter({
             setActionInput(el.target.value.toLowerCase());
           }}
         />
-        <input
-          type="button"
-          value="Filter"
-          onClick={() => {
-            changeFilters((filters) => ({
-              ...filters,
-              contract: {
-                ...filters.contract,
-                code: contractInput,
-                action: actionInput,
-              },
-            }));
-          }}
-        />
-      </div>
+        <button type="submit" disabled={invalidName}>
+          Filter
+        </button>
+        {(dirty || applied.code || applied.action) && (
+          <button
+            type="button"
+            aria-label="Clear contract and action"
+            onClick={() => {
+              setContractInput("");
+              setActionInput("");
+              if (applied.code || applied.action)
+                changeFilters((previous) => ({
+                  ...previous,
+                  contract: { code: null, action: null },
+                }));
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </form>
+      {invalidName ? (
+        <p role="alert">
+          Use up to 13 characters (a-z, 1-5 or dots). The 13th character must be
+          a-j, 1-5 or a dot.
+        </p>
+      ) : (
+        dirty && (
+          <p role="status">
+            Unapplied changes. Current filter: {applied.code || "*"}:
+            {applied.action || "*"}
+          </p>
+        )
+      )}
     </div>
   );
 }
