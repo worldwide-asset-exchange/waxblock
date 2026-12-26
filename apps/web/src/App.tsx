@@ -47,6 +47,9 @@ const ProtocolFeatures = lazyPage(() => import("./views/protocol-features"));
 const Network = lazyPage(() => import("./views/settings/network"));
 const TokensDetail = lazyPage(() => import("./views/tokens/detail"));
 const TokensList = lazyPage(() => import("./views/tokens/list"));
+const Transactions = lazyPage(
+  () => import("./views/transactions/transactions"),
+);
 const Transaction = lazyPage(() => import("./views/transaction"));
 const Wallet = lazyPage(() => import("./views/wallet"));
 const Bidnames = lazyPage(() => import("./views/wallet/bidnames"));
@@ -104,7 +107,23 @@ function App() {
       <ScrollToTop />
       <Routes location={location}>
         <Route path="/" element={<DefaultLayout />}>
-          <Route index element={<Home />} />
+          <Route
+            index
+            element={
+              location.hash === "#transactions" &&
+              config.network_type !== "localnet" ? (
+                <Navigate
+                  replace
+                  to={{ pathname: "/transactions", search: location.search }}
+                />
+              ) : (
+                <Home />
+              )
+            }
+          />
+          {config.network_type !== "localnet" && (
+            <Route path="transactions" element={<Transactions />} />
+          )}
           <Route path="api-health" element={<ApiHealth />} />
           <Route path="block" element={<Block />} />
           <Route path="block/:id" element={<Block />} />

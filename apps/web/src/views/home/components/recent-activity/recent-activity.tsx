@@ -12,15 +12,9 @@ const Multisigs = lazy(() => import("./multisigs"));
 const Namebids = lazy(() => import("./namebids"));
 const Proxies = lazy(() => import("./proxies"));
 const Richlist = lazy(() => import("./richlist"));
-const Transactions = lazy(() => import("./transactions"));
 
 const tabs = [
   { id: "producers", label: "Guilds" },
-  {
-    id: "transactions",
-    label: "Transactions",
-    hidden: config.network_type === "localnet",
-  },
   {
     id: "proxies",
     label: "Proxies",
@@ -74,7 +68,6 @@ const RecentActivity = memo(function RecentActivity({
         >
           <Suspense fallback={<Skeleton height={38} count={5} />}>
             {active.id === "producers" && <Producers producer={producer} />}
-            {active.id === "transactions" && <Transactions />}
             {active.id === "proxies" && <Proxies />}
             {active.id === "richlist" && <Richlist />}
             {active.id === "namebids" && <Namebids />}

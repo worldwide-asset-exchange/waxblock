@@ -1,12 +1,13 @@
 ﻿// @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router";
 import io, { Socket } from "socket.io-client";
 import { afterEach, expect, test, vi } from "vitest";
 
 import config from "../../app/config";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
-import Transactions from "./components/recent-activity/transactions";
+import { TransactionFeed } from "../transactions/transactions";
 import { useNetworkActivity } from "./use-network-activity";
 
 vi.mock("socket.io-client", async (importOriginal) => {
@@ -72,7 +73,9 @@ async function mount(providers = ["https://a.test", "https://b.test"]) {
     root.render(
       <SocketContextProvider>
         <Probe />
-        <Transactions />
+        <MemoryRouter>
+          <TransactionFeed />
+        </MemoryRouter>
       </SocketContextProvider>,
     ),
   );

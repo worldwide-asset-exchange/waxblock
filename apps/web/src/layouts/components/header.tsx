@@ -29,6 +29,9 @@ const moreMenuGroups = [
     title: "Statistics",
     links: [
       { label: "Chain", to: "/chain" },
+      ...(config.network_type === "localnet"
+        ? []
+        : [{ label: "Transactions", to: "/transactions" }]),
       { label: "Protocol Features", to: "/protocol-features" },
     ],
   },
