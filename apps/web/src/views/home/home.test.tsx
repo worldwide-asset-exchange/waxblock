@@ -191,11 +191,9 @@ test("loads the contract chart only when its section approaches the viewport", a
   }
 });
 
-test("ends loading when no provider connects and joins the optional transactions tab only while playing", async () => {
+test("ends loading when no provider connects and omits the transactions tab", async () => {
   vi.useFakeTimers();
   const { container, render, cleanup } = await mountHome(null);
-  const socket = io({ autoConnect: false });
-  const emit = vi.spyOn(socket, "emit").mockReturnValue(socket);
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       await render(io({ autoConnect: false }));
@@ -207,35 +205,9 @@ test("ends loading when no provider connects and joins the optional transactions
     await render(io({ autoConnect: false }));
     expect(container.textContent).toContain("Disconnected");
     expect(container.querySelector(".react-loading-skeleton")).toBeNull();
-    await act(async () =>
-      container
-        .querySelector<HTMLAnchorElement>('a[href$="#transactions"]')
-        .click(),
-    );
-    await act(async () => vi.dynamicImportSettled());
-    socket.connected = true;
-    await render(socket);
-    expect(emit).toHaveBeenCalledExactlyOnceWith("join", "transactions");
-    await act(async () =>
-      container
-        .querySelector<HTMLButtonElement>("#transactions button")
-        .click(),
-    );
-    expect(emit).toHaveBeenLastCalledWith("leave", "transactions");
-    expect(socket.listeners("transactions")).toHaveLength(0);
-    await act(async () =>
-      socket.listeners("connect").forEach((listener) => listener()),
-    );
-    expect(emit).toHaveBeenCalledTimes(2);
-    await act(async () =>
-      container
-        .querySelector<HTMLButtonElement>("#transactions button")
-        .click(),
-    );
-    expect(emit).toHaveBeenLastCalledWith("join", "transactions");
+    expect(container.querySelector('a[href$="#transactions"]')).toBeNull();
   } finally {
     await cleanup();
-    emit.mockRestore();
   }
 });
 

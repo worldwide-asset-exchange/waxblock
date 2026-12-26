@@ -5,6 +5,7 @@ export function getHeaderActiveMenu(pathname: string) {
   if (pathname.startsWith("/tokens")) return "tokens";
   if (pathname.startsWith("/settings")) return "settings";
   if (
+    pathname.startsWith("/transactions") ||
     pathname.startsWith("/chain") ||
     pathname.startsWith("/protocol-features") ||
     pathname.startsWith("/vote") ||

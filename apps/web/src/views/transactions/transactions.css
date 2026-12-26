@@ -1,0 +1,92 @@
+.body_cont .cont_sec.live-transactions {
+  padding: 22px clamp(14px, 2vw, 30px);
+  color: white;
+}
+
+.feed-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.feed-heading h1 {
+  font-size: 22px;
+}
+.feed-controls {
+  display: flex;
+  gap: 8px;
+}
+.feed-controls button {
+  padding: 8px 16px;
+  background: #5147bd;
+  color: white;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.feed-controls button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.feed-filters {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 14px;
+  margin: 20px 0 12px;
+}
+.feed-filters label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.feed-filters input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  background: #151536;
+  color: white;
+  border: 1px solid #52527c;
+  border-radius: 5px;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 400;
+  font-family: inherit;
+}
+.live-transactions :focus-visible {
+  outline: 2px solid #ffb84d;
+  outline-offset: 2px;
+}
+.feed-table {
+  overflow-x: auto;
+  margin-top: 24px;
+}
+.body_cont .live-transactions .feed-table table {
+  width: 100%;
+  min-width: 850px;
+  margin: 0;
+}
+.body_cont .live-transactions .feed-table :is(th, td) {
+  padding: 12px 12px 12px 0;
+  text-align: left;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.feed-table th:first-child {
+  width: 100px;
+}
+.feed-table th:nth-child(2),
+.feed-table th:nth-child(3) {
+  width: 135px;
+}
+.feed-table th:nth-child(4) {
+  width: 200px;
+}
+.feed-authorization {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.feed-authorization + .feed-authorization {
+  margin-top: 5px;
+}
