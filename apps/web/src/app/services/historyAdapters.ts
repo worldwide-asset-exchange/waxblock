@@ -2,6 +2,7 @@ import {
   type ChainAction,
   chainInteger,
   HyperionAction,
+  HyperionActionsResponse,
   HyperionTransactionResponse,
   toNumeric,
 } from "../types/blockchain";
@@ -187,6 +188,20 @@ export const buildV2ActionsQuery = (
 
   return searchParams.toString();
 };
+
+export function readHistoryPage(result: HyperionActionsResponse) {
+  if (!Array.isArray(result?.actions) || result.error)
+    throw new Error("Invalid history response");
+  const { total, actions } = result;
+  const value = typeof total === "number" ? total : total?.value;
+  const minimum = Number.isSafeInteger(value) && value >= 0 ? value : null;
+  const relation = typeof total === "object" ? total?.relation : undefined;
+  return {
+    actions,
+    minimum,
+    totalValue: !relation || relation === "eq" ? minimum : null,
+  };
+}
 
 export const HYPERION_RESULT_WINDOW = 10000;
 export const HYPERION_WINDOW_BOUNDARY_SKIP = HYPERION_RESULT_WINDOW - 1;

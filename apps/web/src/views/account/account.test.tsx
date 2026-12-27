@@ -17,6 +17,10 @@ const { getActions, getAbi, getRows, submitTransaction } = vi.hoisted(() => ({
   getRows: vi.fn(),
   submitTransaction: vi.fn(),
 }));
+const health = vi.hoisted(() => vi.fn());
+vi.mock("../../app/services/endpointHealth", () => ({
+  checkEndpointHealth: health,
+}));
 vi.mock("react-helmet-async", () => ({ Helmet: () => null }));
 vi.mock("../../app/contexts/wallet-context", async () => {
   const { createContext } = await import("react");
@@ -88,6 +92,9 @@ const click = async (selector: string) => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  health
+    .mockReset()
+    .mockResolvedValue({ coverage: "full", blocksBehind: 0, ping: 1 });
   getAbi.mockReset().mockResolvedValue({ abi: {} });
   getRows.mockReset().mockResolvedValue({ rows: [] });
   submitTransaction.mockReset();
@@ -367,8 +374,16 @@ test.each([
   expect(find(".activity-data .action-memo").textContent).toContain("gift");
 });
 
-test("WAX CSV uses the existing transfer query and accepts alternate provider fields", async () => {
-  await render();
+test("the WAX preset skips history filters, search and dates and keeps the transfer CSV", async () => {
+  await render(false);
+  await click('.cat_btns input[value="Vote"]');
+  await enterText('[aria-label="Search this page"]', "unmatched");
+  await click('.activity-controls button[aria-haspopup="dialog"]');
+  await enterText(".export-dates label:first-child input", "2025-01-01T12:00");
+  await click('.export-presets input[value="wax"]');
+  expect((find(".export-dates input") as HTMLInputElement).value).toBe("");
+  expect(find(".export-formats")).toBeNull();
+  expect(find(".export-buttons").textContent).not.toContain("JSON");
   getActions.mockResolvedValueOnce({
     actions: [
       {
@@ -388,17 +403,203 @@ test("WAX CSV uses the existing transfer query and accepts alternate provider fi
     .spyOn(URL, "createObjectURL")
     .mockReturnValue("blob:download");
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-  await click(".activity-toolbar .activity-export button");
-  expect(getActions).toHaveBeenLastCalledWith("eosio.token", {
-    limit: 500,
-    skip: 0,
-    sort: "desc",
-    filter: "eosio.token:transfer",
-  });
+  await click(".export-buttons button:last-child");
+  expect(getActions).toHaveBeenLastCalledWith(
+    "eosio.token",
+    {
+      limit: 500,
+      skip: 0,
+      sort: "desc",
+      filter: "eosio.token:transfer",
+    },
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  );
+  expect(find(".history-export [role=alert]").textContent).toContain(
+    "could not be confirmed",
+  );
+  expect(blobUrl).not.toHaveBeenCalled();
+  await click(".history-export > .export-buttons button:last-child");
   const csv = await (blobUrl.mock.calls[0][0] as Blob).text();
+  expect(csv.split("\r\n")[0]).toBe(
+    '"Datetime","Sender","Receiver","WAX Amount","Memo"',
+  );
   expect(csv).toContain('"\' =1+1"');
   expect(csv).toContain(
     '"2020-01-01T12:34:56","alice","bob","2.00000000","a ""quoted"" memo"',
+  );
+});
+
+test("filtered export starts on the first page and applies local dates, token and search across pages", async () => {
+  await render(false);
+  await click(".search_token_btn");
+  await click(".autocomplete-items button:nth-child(2)");
+  await click('[aria-label="Next page"]');
+  await enterText('[aria-label="Search this page"]', "lunch");
+  await click('.activity-controls button[aria-haspopup="dialog"]');
+  await click('.export-formats input[value="json"]');
+  const start = "2024-02-03T12:30";
+  const end = "2024-02-04T12:30";
+  await enterText(".export-dates label:first-child input", end);
+  await enterText(".export-dates label:last-child input", start);
+  expect(
+    (find(".export-buttons button:last-child") as HTMLButtonElement).disabled,
+  ).toBe(true);
+  await enterText(".export-dates label:first-child input", start);
+  await enterText(".export-dates label:last-child input", end);
+  const pending = pendingResponse();
+  getActions
+    .mockResolvedValueOnce({
+      actions: Array.from({ length: 500 }, (_, index) => ({
+        ...transfer,
+        global_sequence: 509 - index,
+      })),
+      total: { value: 500, relation: "gte" },
+    })
+    .mockReturnValueOnce(pending.promise);
+  const url = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:export");
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  await click(".export-buttons button:last-child");
+  expect(find(".history-export [role=status]").textContent).toContain(
+    "Actions checked 500 · Matches 0",
+  );
+  for (const [index, [, params]] of getActions.mock.calls.slice(-2).entries()) {
+    expect(params).toMatchObject({
+      skip: 0,
+      ...(index && { global_sequence: "0-9" }),
+      limit: 500,
+      filter: "eosio.token:*",
+      after: new Date(start).toISOString(),
+      before: new Date(end).toISOString(),
+    });
+  }
+  await act(async () =>
+    pending.resolve({
+      actions: ["OTHER", "WAX"].map((symbol, index) => ({
+        ...transfer,
+        global_sequence: index + 1,
+        executed: false,
+        act: {
+          ...transfer.act,
+          data: {
+            ...transfer.act.data,
+            memo: "Lunch",
+            quantity: "2.00000000 " + symbol,
+          },
+        },
+      })),
+      total: 2,
+    }),
+  );
+  expect(url).not.toHaveBeenCalled();
+  expect(find(".export-preview").textContent).toContain("2.00000000 WAX");
+  expect(find(".history-export [role=status]").textContent).toContain(
+    "Unique transaction IDs 1",
+  );
+  const calls = getActions.mock.calls.length;
+  await click(".history-export > .export-buttons button:last-child");
+  expect(getActions).toHaveBeenCalledTimes(calls);
+  const file = JSON.parse(await (url.mock.calls[0][0] as Blob).text());
+  expect(file.complete).toBe(true);
+  expect(file.actions).toHaveLength(1);
+  expect(file.actions[0]).toMatchObject({
+    trx_id: id,
+    status: "not_executed",
+    act: { data: { quantity: "2.00000000 WAX" } },
+  });
+  expect(router.state.location.search).toContain("page=2");
+});
+
+test("cancellation and account navigation abort pending downloads and ignore late pages", async () => {
+  await render();
+  const pending = pendingResponse();
+  const url = vi.spyOn(URL, "createObjectURL");
+  getActions
+    .mockReturnValueOnce(pending.promise)
+    .mockReturnValueOnce(pending.promise);
+  await click('.activity-controls button[aria-haspopup="dialog"]:last-of-type');
+  await click(".export-buttons button:nth-child(2)");
+  const first = getActions.mock.lastCall[2].signal;
+  await click(".export-buttons button");
+  expect(first.aborted).toBe(true);
+  expect(find(".history-export [role=status]").textContent).toContain(
+    "cancelled",
+  );
+  await click(".export-buttons button:nth-child(2)");
+  const second = getActions.mock.lastCall[2].signal;
+  await act(async () => {
+    await router.navigate("/account/bob#transactions");
+  });
+  await flush();
+  expect(second.aborted).toBe(true);
+  await act(async () => pending.resolve({ actions: [transfer] }));
+  expect(url).not.toHaveBeenCalled();
+});
+
+test("short history and failures never present a successful complete download", async () => {
+  await render(false);
+  const link = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
+  getActions
+    .mockResolvedValueOnce({ actions: [transfer], total: 900 })
+    .mockResolvedValueOnce({ error: "unavailable" })
+    .mockResolvedValueOnce({ actions: [], total: 0 });
+  await click('.activity-controls button[aria-haspopup="dialog"]');
+  await click(".export-buttons button:nth-child(2)");
+  expect(find(".history-export [role=alert]").textContent).toContain(
+    "Incomplete results",
+  );
+  expect(link).not.toHaveBeenCalled();
+  await click(".history-export > .export-buttons button:last-child");
+  await click(".history-export > .export-buttons button:nth-child(2)");
+  expect((link.mock.instances[0] as HTMLAnchorElement).download).toBe(
+    "eosio.token_transactions_incomplete.csv",
+  );
+  await click(".export-buttons button:nth-child(2)");
+  expect(find(".history-export [role=alert]").textContent).toContain(
+    "Could not prepare",
+  );
+  await click(".export-buttons button:nth-child(2)");
+  expect(find(".history-export [role=status]").textContent).toContain(
+    "No matches",
+  );
+  expect(link).toHaveBeenCalledTimes(1);
+});
+
+test("bookkeeping preview warns about provider coverage and uses local calendar shortcuts", async () => {
+  vi.setSystemTime(new Date(2024, 2, 15, 12));
+  health.mockResolvedValue({
+    coverage: "partial",
+    dataSince: Date.parse("2023-01-01T00:00:00Z"),
+    blocksBehind: 125,
+  });
+  await render(false);
+  await click('.activity-controls button[aria-haspopup="dialog"]');
+  expect(find(".export-provider").textContent).toContain("Partial history");
+  expect(find(".export-provider").textContent).toContain("125 blocks behind");
+  await click('.export-presets input[value="bookkeeping"]');
+  await click(".export-shortcuts button:nth-child(2)");
+  getActions.mockResolvedValueOnce({
+    actions: [
+      {
+        ...transfer,
+        act: {
+          ...transfer.act,
+          data: { ...transfer.act.data, from: "eosio.token" },
+        },
+      },
+    ],
+    total: 1,
+  });
+  await click(".export-buttons button[type=submit]");
+  expect(getActions.mock.lastCall[1]).toMatchObject({
+    filter: "*:transfer",
+    after: new Date(2024, 1, 1).toISOString(),
+    before: new Date(new Date(2024, 2, 1).getTime() - 1).toISOString(),
+  });
+  expect(find(".export-preview").textContent).toContain("-2.00000000 WAX");
+  expect(find(".history-export > p[role=alert]").textContent).toContain(
+    "could not be confirmed",
   );
 });
 
@@ -473,6 +674,15 @@ test("desktop narrows multiple categories and clears only the contract constrain
   await click('.cont_filter button[type="submit"]');
   expect(getActions).toHaveBeenCalledTimes(calls);
   expect(find(".activity-results").textContent).toContain("cannot match");
+  await click('.activity-controls button[aria-haspopup="dialog"]');
+  expect(
+    (find('.export-presets input[value="history"]') as HTMLInputElement)
+      .disabled,
+  ).toBe(true);
+  expect(
+    (find('.export-presets input[value="wax"]') as HTMLInputElement).checked,
+  ).toBe(true);
+  await click(".export-buttons button:first-child");
   await click('[aria-label="Clear contract and action"]');
   expect(getActions.mock.lastCall[1].filter).toBe(union);
 });

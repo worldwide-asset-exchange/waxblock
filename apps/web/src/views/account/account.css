@@ -120,7 +120,6 @@
   .activity-toolbar,
   .activity-controls,
   .activity-meta,
-  .activity-export,
   .activity-id,
   .activity-pages {
     display: flex;
@@ -134,8 +133,7 @@
     padding: 0;
   }
 
-  :is(.activity-toolbar, .activity-controls, .activity-pages, .activity-id)
-    button {
+  :is(.activity-controls, .activity-pages, .activity-id) button {
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -507,7 +505,7 @@
   .body_cont .account-activity.tab_sec {
     padding: 8px 12px;
 
-    :is(.activity-toolbar, .activity-controls, .activity-id) button {
+    :is(.activity-controls, .activity-id) button {
       background: none;
       border: 0;
       padding: 0;
@@ -525,8 +523,7 @@
     }
 
     .activity-pages button,
-    .activity-controls button,
-    .activity-export button {
+    .activity-controls button {
       min-height: 42px;
       min-width: 40px;
     }
@@ -633,5 +630,226 @@
         gap: 0;
       }
     }
+  }
+}
+
+html:has(.history-export:modal) {
+  overflow: hidden;
+}
+
+.body_cont .account-activity.tab_sec {
+  .filter_sec dialog.history-export {
+    box-sizing: border-box;
+    margin: auto;
+    padding: 18px;
+    width: min(660px, calc(100% - 24px));
+    max-width: none;
+    max-height: 90dvh;
+    border: 1px solid #38386a;
+    border-radius: 14px;
+    color: white;
+    color-scheme: dark;
+    background: #10102f;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+
+    &::backdrop {
+      background: rgb(4 4 22 / 75%);
+    }
+
+    h3 {
+      margin: 0;
+      padding: 0;
+      font-size: 18px;
+    }
+
+    p {
+      margin: 12px 0;
+      line-height: 1.5;
+      color: #c2c2df;
+    }
+
+    fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    .export-provider,
+    small {
+      display: block;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #c2c2df;
+    }
+
+    .export-provider span {
+      display: block;
+    }
+
+    .export-shortcuts,
+    .export-formats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    @media (max-width: 480px) {
+      .export-shortcuts {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        button:last-child {
+          grid-column: 3;
+          grid-row: 1 / 3;
+        }
+      }
+    }
+
+    .export-shortcuts button {
+      color: #c3baff;
+      min-height: 34px;
+      padding: 0 8px;
+    }
+
+    .export-formats label {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      gap: 6px;
+      padding-right: 12px;
+      cursor: pointer;
+    }
+
+    .export-preview {
+      margin-top: 8px;
+      max-height: 38dvh;
+      overflow: auto;
+      border: 1px solid #38386a;
+      border-radius: 7px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+
+      ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      li {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr 1fr;
+        gap: 6px 14px;
+        padding: 12px;
+        line-height: 1.5;
+        background: #19193e;
+
+        & + li {
+          border-top: 1px solid #38386a;
+        }
+      }
+
+      .export-memo {
+        grid-column: 1 / -1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+        color: #c2c2df;
+      }
+
+      @media (max-width: 700px) {
+        li {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        li > div {
+          display: flex;
+          justify-content: space-between;
+          gap: 4px;
+          flex-wrap: wrap;
+        }
+      }
+    }
+
+    &:has(.export-preview) {
+      width: min(800px, calc(100% - 24px));
+    }
+
+    .export-presets {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-height: 42px;
+        padding: 0 12px;
+        border: 1px solid #505086;
+        border-radius: 7px;
+        cursor: pointer;
+
+        &:has(:checked) {
+          background: #332f70;
+          border-color: #aa9eff;
+        }
+
+        &:has(:disabled) {
+          opacity: 0.6;
+          cursor: default;
+        }
+      }
+
+      input {
+        margin: 0;
+        accent-color: #aa9eff;
+      }
+    }
+
+    .export-dates {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+      gap: 12px;
+      margin: 10px 0 6px;
+    }
+
+    .export-dates input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 42px;
+      padding: 6px;
+      margin-top: 4px;
+      border: 1px solid #505086;
+      border-radius: 7px;
+      background: #19193e;
+      color: white;
+    }
+
+    .export-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+
+      @media (max-width: 390px) {
+        flex-direction: column;
+      }
+
+      button:first-child:not(:only-child) {
+        margin-right: auto;
+      }
+      button:not(:first-child) {
+        padding: 0 10px;
+        background: #5847c7;
+        color: white;
+      }
+    }
+  }
+
+  .filter_sec .history-export [role="alert"] {
+    color: #ffa724;
   }
 }

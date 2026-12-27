@@ -45,7 +45,8 @@ export type HyperionTransactionResponse = {
 
 export type HyperionActionsResponse = {
   actions?: HyperionAction[];
-  total?: { value?: number };
+  error?: unknown;
+  total?: number | { value?: number; relation?: string };
 };
 
 export type ChainAction = {

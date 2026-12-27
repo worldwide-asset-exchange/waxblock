@@ -1,5 +1,5 @@
 import config from "../config";
-import FetchManager from "./fetchManager";
+import FetchManager, { type FetchParams } from "./fetchManager";
 import {
   buildV2ActionsQuery,
   normalizeLightApiKeyAccounts,
@@ -359,11 +359,16 @@ const BlockchainApiManager = {
     });
   },
   /////////////////////V2 Calls Start//////////////////
-  getV2Actions(account_name, params) {
+  getV2Actions(
+    account_name,
+    params,
+    options?: Pick<FetchParams, "signal" | "parseJson">,
+  ) {
     const queryString = buildV2ActionsQuery(account_name, params);
 
     return FetchManager.get(config.endpoints.historyV2, {
       path: `/v2/history/get_actions?${queryString}`,
+      ...options,
     });
   },
   getV2Creator(account_name) {
