@@ -21,8 +21,9 @@ export function FieldEditor({ field, path, value, onChange }: Props) {
     <>
       {field.name}{" "}
       <span>
-        {field.type}
-        {field.optional && " (optional)"}
+        {field.optional
+          ? t("account.optionalType", { type: field.type })
+          : field.type}
       </span>
     </>
   );
@@ -114,8 +115,8 @@ function ScalarInput({ field, path, value, onChange }: Props) {
         <option value="">
           {field.optional ? t("account.omit") : t("account.chooseAValue")}
         </option>
-        <option value="true">true</option>
-        <option value="false">false</option>
+        <option value="true">{t("account.booleanTrue")}</option>
+        <option value="false">{t("account.booleanFalse")}</option>
       </select>
     );
   if (field.kind === "json")

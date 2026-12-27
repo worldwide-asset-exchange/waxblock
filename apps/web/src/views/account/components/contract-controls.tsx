@@ -25,18 +25,18 @@ export function CopyButton({
 }) {
   const { t } = useTranslation();
 
-  const [status, setStatus] = useState("");
+  const [copied, setCopied] = useState<boolean | null>(null);
   const feedback =
-    status && t(status === "Copied" ? "common.copied" : "account.copyFailed");
-  const Icon = status === "Copied" ? Check : link ? Link2 : Copy;
+    copied === null ? "" : t(copied ? "common.copied" : "account.copyFailed");
+  const Icon = copied ? Check : link ? Link2 : Copy;
   return (
     <>
       <button
         type="button"
         title={label}
         aria-label={label}
-        onBlur={() => setStatus("")}
-        onClick={async () => setStatus(await copyText(text))}
+        onBlur={() => setCopied(null)}
+        onClick={async () => setCopied(await copyText(text))}
       >
         <Icon size={15} aria-hidden="true" />
         {feedback || label}

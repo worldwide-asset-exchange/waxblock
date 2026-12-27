@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { useTranslation, translate } from "../../../app/i18n";
+import { useTranslation } from "../../../app/i18n";
 import { copyText } from "../../../app/utilities/clipboard";
+import { numberFormat } from "../../../app/utilities/format";
 import { CopyButton } from "./contract-controls";
 
 type Row = Record<string, unknown>;
@@ -55,15 +56,12 @@ export default function ContractRows({
     [columns, hidden],
   );
   const [menu] = useState(() => Menu.createHandle<number>());
-  const [notice, setNotice] = useState<{ message: string } | null>(null);
-  const copy = useCallback(async (text: string, label: string) => {
-    const result = await copyText(text);
-    setNotice({
-      message:
-        result === "Copied"
-          ? translate("account.copiedValue", { label })
-          : translate("account.copyFailed"),
-    });
+  const [notice, setNotice] = useState<{
+    copied: boolean;
+    label: string | number;
+  } | null>(null);
+  const copy = useCallback(async (text: string, label: string | number) => {
+    setNotice({ copied: await copyText(text), label });
   }, []);
   useEffect(() => {
     if (!notice) return;
@@ -76,7 +74,7 @@ export default function ContractRows({
         <h3>
           {t("account.tableRows")}{" "}
           <small aria-live="polite">
-            {t("account.rowsLoaded", { total: rows.length })}
+            {t("account.rowsLoaded", { total: numberFormat(rows.length) })}
           </small>
           {columns.length > 0 && (
             <small> {t("account.selectAValueToCopy")}</small>
@@ -145,7 +143,12 @@ export default function ContractRows({
         </div>
       )}
       <span role="status" className="copy-message">
-        {notice?.message}
+        {notice &&
+          (!notice.copied
+            ? t("account.copyFailed")
+            : typeof notice.label === "number"
+              ? t("account.copiedRow", { number: numberFormat(notice.label) })
+              : t("account.copiedValue", { label: notice.label }))}
       </span>
       <RowMenu menu={menu} rows={rows} table={table} copy={copy} />
       {!rows.length ? (
@@ -196,7 +199,7 @@ export default function ContractRows({
 
 type RowControls = {
   menu: Menu.Handle<number>;
-  copy: (text: string, label: string) => void;
+  copy: (text: string, label: string | number) => void;
 };
 
 const ResultRow = memo(function ResultRow({
@@ -219,9 +222,9 @@ const ResultRow = memo(function ResultRow({
           handle={menu}
           payload={number}
           className="row-menu-trigger"
-          aria-label={t("account.rowActions", { number: number })}
+          aria-label={t("account.rowActions", { number: numberFormat(number) })}
         >
-          {number}
+          {numberFormat(number)}
           <Ellipsis size={17} aria-hidden="true" />
         </Menu.Trigger>
       </td>
@@ -287,22 +290,20 @@ function RowMenu({
               >
                 <Menu.Popup
                   className="contract-popup contract-row-menu"
-                  aria-label={t("account.rowActions", { number: payload })}
+                  aria-label={t("account.rowActions", {
+                    number: numberFormat(payload),
+                  })}
                 >
-                  <Menu.Item
-                    onClick={() =>
-                      copy(
-                        rowJson(payload),
-                        t("account.rowJson", { number: payload }),
-                      )
-                    }
-                  >
+                  <Menu.Item onClick={() => copy(rowJson(payload), payload)}>
                     <Copy size={16} aria-hidden="true" />{" "}
                     {t("account.copyRowJson")}
                   </Menu.Item>
                   <Menu.Item
                     onClick={() =>
-                      setSelected({ number: payload, json: rowJson(payload) })
+                      setSelected({
+                        number: numberFormat(payload),
+                        json: rowJson(payload),
+                      })
                     }
                   >
                     <Braces size={16} aria-hidden="true" />{" "}
@@ -320,7 +321,7 @@ function RowMenu({
           ref={openRowDialog}
           aria-label={t("account.tableRowJson", {
             table,
-            number: selected.number,
+            number: numberFormat(selected.number),
           })}
           onClose={() => {
             setSelected(null);
@@ -328,7 +329,12 @@ function RowMenu({
           }}
         >
           <div className="contract-row-tools">
-            <h3>{t("account.tableRow", { table, number: selected.number })}</h3>
+            <h3>
+              {t("account.tableRow", {
+                table,
+                number: numberFormat(selected.number),
+              })}
+            </h3>
             <div className="contract-buttons">
               <CopyButton
                 label={t("account.copyRowJson")}

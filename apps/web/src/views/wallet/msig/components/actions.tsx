@@ -60,7 +60,9 @@ function ActionDataFields({ action, updateData }) {
           <input
             id={`msig-${action.rowId}-data-${key}`}
             type="text"
-            placeholder={action.data[key] == null ? "Omitted" : undefined}
+            placeholder={
+              action.data[key] == null ? t("msig.omitted") : undefined
+            }
             value={
               action.data[key] == null
                 ? ""
@@ -138,8 +140,11 @@ function ActionRow({ actionIndex, formData, setFormData }) {
         }}
       >
         <label className="s_no">
-          {t("common.action")} {actionIndex + 1} - {action.account}::
-          {action.name}
+          {t("msig.actionHeading", {
+            number: actionIndex + 1,
+            account: action.account,
+            name: action.name,
+          })}
           <input
             type="button"
             className="delete_act"

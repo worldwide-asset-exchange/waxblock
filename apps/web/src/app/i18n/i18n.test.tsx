@@ -2,6 +2,7 @@
 import { de } from "date-fns/locale/de";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { amount, percent, usd } from "../../views/tokens/market";
 import { formatTimestamp } from "../utilities/date";
 import { tokenFormat, tokenInputFormat } from "../utilities/format";
 import {
@@ -51,6 +52,14 @@ test("loads only the selected language and preserves canonical amounts", async (
   expect(tokenFormat("1234.5678", 4)).toBe("1.234,5678");
   expect(tokenInputFormat("1234.5678", 4)).toBe("1234.5678");
   expect(format.format(1234)).toBe("1.234,00");
+  expect(usd(1234)).toBe("1.234,00\u00a0$");
+  expect(usd(0.000000013)).toBe("0,000000013\u00a0$");
+  expect(percent(8.16)).toBe("8,16\u00a0%");
+  expect(percent(0.0003, true)).toBe("+0,0003\u00a0%");
+  expect(percent(0, true)).toBe("0,00\u00a0%");
+  expect(amount("1000000000.00000001", "WAX")).toBe(
+    "1.000.000.000,00000001 WAX",
+  );
   expect(localStorage.getItem("waxblock.language")).toBe("de");
   await selectLanguage("en");
   expect(format.format(1234)).toBe("1,234.00");

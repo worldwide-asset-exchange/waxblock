@@ -1,4 +1,4 @@
-import { translate, useTranslation } from "../../i18n";
+import { numberLocale, translate, useTranslation } from "../../i18n";
 
 type PaginationProps = {
   page: number;
@@ -83,7 +83,7 @@ const Pagination = ({
             aria-current={pageNumber === page ? "page" : undefined}
             onClick={() => onPageChange(pageNumber)}
           >
-            {pageNumber + 1}
+            {(pageNumber + 1).toLocaleString(numberLocale)}
           </button>
         </li>
       ))}

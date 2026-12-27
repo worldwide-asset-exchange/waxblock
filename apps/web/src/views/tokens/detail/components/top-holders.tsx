@@ -149,11 +149,11 @@ function HolderTable({
                   .slice(offset, offset + pageSize)
                   .map(({ account, balance, raw, rank }) => (
                     <tr key={account}>
-                      <td>{rank}</td>
+                      <td>{amount(rank)}</td>
                       <td>
                         <Link to={`/account/${account}`}>{account}</Link>
                       </td>
-                      <td data-label={`${t("tokens.owned", { symbol })}`}>
+                      <td data-label={t("tokens.owned", { symbol })}>
                         {amount(raw)}
                       </td>
                       <td data-label={t("tokens.estValueUsd")}>

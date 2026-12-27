@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import config from "../../app/config";
+import { i18n } from "../../app/i18n";
 import type { HyperionActionsResponse } from "../../app/types/blockchain";
 import Account from "./account";
 
@@ -953,4 +954,37 @@ test("opens a linked ABI struct and searches by field without losing account par
   await enterText('[aria-label="Search definitions"]', "symbol");
   expect(container.querySelectorAll(".abi-definition")).toHaveLength(1);
   expect(find(".abi-definition strong").textContent).toBe("close");
+});
+
+test("translates ABI labels while retaining the selected definition and type link", async () => {
+  getAbi.mockResolvedValue({ abi: tokenAbi });
+  await router.navigate(
+    "/account/eosio.token?definition=actions%3Atransfer#contract-abi",
+  );
+  await render();
+  i18n.addResourceBundle("de", "translation", {
+    account: { abiActions: "Aktionen", type: "<type/> als Typ" },
+  });
+  try {
+    await act(async () => {
+      await i18n.changeLanguage("de");
+    });
+    const section = find(".abi-tools select") as HTMLSelectElement;
+    expect(section.value).toBe("actions");
+    expect(section.options[section.selectedIndex].textContent).toContain(
+      "Aktionen",
+    );
+    expect(find(".abi-definition small").textContent).toBe("Aktionen");
+    expect(find(".abi-body p").textContent).toBe("transfer als Typ");
+    await click('.abi-body p a[href$="#contract-abi"]');
+    expect(
+      new URLSearchParams(router.state.location.search).get("definition"),
+    ).toBe("structs:transfer");
+    expect(find(".abi-body dl").textContent).toContain("quantity");
+  } finally {
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+    i18n.removeResourceBundle("de", "translation");
+  }
 });

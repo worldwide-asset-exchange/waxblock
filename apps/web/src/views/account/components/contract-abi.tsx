@@ -4,38 +4,45 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import JsonViewer from "../../../app/components/ui/JsonViewer";
-import { useTranslation } from "../../../app/i18n";
+import { Trans, useTranslation } from "../../../app/i18n";
+import { numberFormat } from "../../../app/utilities/format";
 import { contractItemLocation } from "../../../app/utilities/route-tabs";
 import { CopyButton } from "./contract-controls";
 
+const sectionLabels = {
+  actions: "account.abiActions",
+  tables: "account.abiTables",
+  structs: "account.abiStructs",
+  types: "account.abiTypes",
+  variants: "account.abiVariants",
+  action_results: "account.abiActionResults",
+} as const;
+type Section = keyof typeof sectionLabels;
+
 type Definition = {
   name: string;
-  section: string;
-  entry: Record<string, unknown>;
+  section: Section;
+  entry: ABI.Def[Section][number];
   fields: ABI.Field[];
 };
 
 function definitions(abi: Partial<ABI.Def>) {
   const list: Definition[] = [];
-  for (const section of [
-    "actions",
-    "tables",
-    "structs",
-    "types",
-    "variants",
-    "action_results",
-  ]) {
+  for (const section of Object.keys(sectionLabels) as Section[]) {
     const entries = abi[section];
     if (!Array.isArray(entries)) continue;
     for (const entry of entries) {
-      const name = entry?.name ?? entry?.new_type_name;
+      if (!entry || typeof entry !== "object") continue;
+      const name = "name" in entry ? entry.name : entry.new_type_name;
       if (typeof name !== "string") continue;
-      const fields = Array.isArray(entry.fields)
-        ? entry.fields.filter(
-            (field) =>
-              typeof field?.name === "string" && typeof field.type === "string",
-          )
-        : [];
+      const fields =
+        "fields" in entry && Array.isArray(entry.fields)
+          ? entry.fields.filter(
+              (field) =>
+                typeof field?.name === "string" &&
+                typeof field.type === "string",
+            )
+          : [];
       list.push({ name, section, entry, fields });
     }
   }
@@ -79,7 +86,7 @@ export default function ContractAbi({
       (section === "all" || section === item.section) &&
       [
         item.name,
-        item.entry.type,
+        "type" in item.entry ? item.entry.type : undefined,
         ...item.fields.flatMap((f) => [f.name, f.type]),
       ].some(
         (value) =>
@@ -110,11 +117,16 @@ export default function ContractAbi({
           onChange={(event) => setSection(event.target.value)}
         >
           <option value="all">
-            {t("account.allDefinitions", { total: list.length })}
+            {t("account.allDefinitions", { total: numberFormat(list.length) })}
           </option>
           {sections.map((key) => (
             <option key={key} value={key}>
-              {key} ({list.filter((item) => item.section === key).length})
+              {t("account.sectionCount", {
+                section: t(sectionLabels[key]),
+                total: numberFormat(
+                  list.filter((item) => item.section === key).length,
+                ),
+              })}
             </option>
           ))}
           <option value="raw">{t("account.fullAbiJson")}</option>
@@ -175,9 +187,9 @@ function AbiDefinition({
       <summary>
         <ChevronRight size={16} />
         <strong>{name}</strong>
-        <small>{section}</small>
+        <small>{t(sectionLabels[section])}</small>
         <code>
-          {typeof entry.type === "string"
+          {"type" in entry && typeof entry.type === "string"
             ? entry.type
             : fields.length
               ? t("account.fieldCount", { count: fields.length })
@@ -220,14 +232,20 @@ function DefinitionBody({
   };
   return (
     <div className="abi-body">
-      {typeof entry.type === "string" && (
+      {"type" in entry && typeof entry.type === "string" && (
         <p>
-          {t("account.type")} {typeLink(entry.type)}
+          <Trans
+            i18nKey="account.type"
+            components={{ type: typeLink(entry.type) }}
+          />
         </p>
       )}
-      {typeof entry.base === "string" && entry.base && (
+      {"base" in entry && typeof entry.base === "string" && entry.base && (
         <p>
-          {t("account.extends")} {typeLink(entry.base)}
+          <Trans
+            i18nKey="account.extends"
+            components={{ type: typeLink(entry.base) }}
+          />
         </p>
       )}
       {fields.length > 0 ? (

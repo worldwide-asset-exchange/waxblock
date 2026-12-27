@@ -43,7 +43,11 @@ const WalletTransactionAlert = () => {
   const content = alert && (
     <>
       <strong>{t(titles[alert.stage ?? alert.type])}</strong>
-      <p>{alert.message}</p>
+      <p>
+        {typeof alert.message === "string"
+          ? alert.message
+          : t(alert.message.key, { block: alert.message.block })}
+      </p>
       {canDismiss && wallet.transactionPending && (
         <p>{t("wallet.unlockWallet")}</p>
       )}

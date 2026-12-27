@@ -108,9 +108,9 @@ export default function TokenPools({
             columns={[
               "#",
               t("tokens.pool"),
-              "TVL",
+              t("tokens.tvl"),
               t("tokens.volume24h"),
-              "APR",
+              t("tokens.apr"),
             ]}
           />
           <tbody>
@@ -125,11 +125,11 @@ export default function TokenPools({
                       getLogoCandidates={getLogoCandidates}
                     />
                   </td>
-                  <td data-label="TVL">{usd(pool.tvl, true)}</td>
+                  <td data-label={t("tokens.tvl")}>{usd(pool.tvl, true)}</td>
                   <td data-label={t("tokens.volume24h")}>
                     {usd(pool.volume, true)}
                   </td>
-                  <td data-label="APR">
+                  <td data-label={t("tokens.apr")}>
                     <span className={pool.apr > 0 ? "token-gain" : undefined}>
                       {percent(pool.apr)}
                     </span>

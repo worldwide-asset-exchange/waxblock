@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useTranslation } from "../../../app/i18n";
+import { numberFormat } from "../../../app/utilities/format";
 import ContractAbi from "./contract-abi";
 import ContractActions from "./contract-actions";
 import { ActionBrowser } from "./contract-controls";
@@ -180,7 +181,7 @@ function ContractHeading({
       Icon: Terminal,
       names: actions,
     },
-    { id: "contract-abi", title: "ABI", Icon: Braces, names: null },
+    { id: "contract-abi", title: t("account.abi"), Icon: Braces, names: null },
   ];
   return (
     <div className="contract-heading">
@@ -193,7 +194,7 @@ function ContractHeading({
           >
             <Icon size={16} aria-hidden="true" />
             {title}
-            {names && <small>{names.length}</small>}
+            {names && <small>{numberFormat(names.length)}</small>}
           </Link>
         ))}
       </nav>

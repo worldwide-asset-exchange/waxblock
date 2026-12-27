@@ -1,7 +1,6 @@
 import type { Session } from "@wharfkit/session";
 
 import config from "../config";
-import { translate } from "../i18n";
 import {
   chainInteger,
   type TransactionAlert,
@@ -28,7 +27,7 @@ const failedReceipts = new Set([
 const unknownStatus = (transactionId?: string): TransactionAlert => ({
   stage: "unknown",
   type: "warning",
-  message: translate("wallet.checkHistory"),
+  message: { key: "wallet.checkHistory" },
   transactionId,
 });
 
@@ -83,7 +82,7 @@ function transactionError(
   return {
     stage: "failed",
     type: "error",
-    message: message || translate("wallet.walletFailure"),
+    message: message || { key: "wallet.walletFailure" },
     transactionId,
   };
 }
@@ -97,7 +96,7 @@ export async function sendWalletTransaction(
   report({
     type: "info",
     stage: "signing",
-    message: translate("wallet.waitingForApproval"),
+    message: { key: "wallet.waitingForApproval" },
   });
   let candidateBlock: number | undefined;
   let transactionId: string | undefined;
@@ -123,8 +122,14 @@ export async function sendWalletTransaction(
     );
     if (signal.aborted) return;
     const signedTransaction = result.resolved?.transaction;
-    if (!signedTransaction)
-      throw new Error(translate("wallet.missingTransaction"));
+    if (!signedTransaction) {
+      report({
+        stage: "failed",
+        type: "error",
+        message: { key: "wallet.missingTransaction" },
+      });
+      return;
+    }
     if (!result.signatures.length) {
       report(unknownStatus());
       return;
@@ -133,7 +138,7 @@ export async function sendWalletTransaction(
     report({
       stage: "broadcasting",
       type: "info",
-      message: translate("wallet.sending"),
+      message: { key: "wallet.sending" },
       transactionId,
     });
     const response = await session.client.v1.chain.send_transaction2({
@@ -150,7 +155,7 @@ export async function sendWalletTransaction(
         stage: "failed",
         type: "error",
         transactionId,
-        message: translate("wallet.executionFailed"),
+        message: { key: "wallet.executionFailed" },
       });
       return;
     } else {
@@ -159,7 +164,7 @@ export async function sendWalletTransaction(
       report({
         type: "info",
         stage: "submitted",
-        message: translate("wallet.waitingForConfirmation"),
+        message: { key: "wallet.waitingForConfirmation" },
         transactionId,
       });
     }
@@ -204,7 +209,7 @@ function trackTransaction(
             stage: "finalityUnknown",
             type: "warning",
             transactionId,
-            message: translate("wallet.unverifiedBlock", { block }),
+            message: { key: "wallet.unverifiedBlock", block },
           }
         : unknownStatus(transactionId),
     );
@@ -217,7 +222,7 @@ function trackTransaction(
         stage: "failed",
         type: "error",
         transactionId,
-        message: translate("wallet.notExecuted"),
+        message: { key: "wallet.notExecuted" },
       });
       return;
     }
@@ -260,7 +265,7 @@ function trackTransaction(
       stage: "confirmed",
       type: "success",
       transactionId,
-      message: translate("wallet.waitingForFinality", { block: height }),
+      message: { key: "wallet.waitingForFinality", block: height },
     });
   }
 
@@ -313,7 +318,7 @@ function trackTransaction(
         stage: "irreversible",
         type: "success",
         transactionId,
-        message: translate("wallet.finalBlock", { block }),
+        message: { key: "wallet.finalBlock", block },
       });
     } catch {
       // Indexing lag and unavailable providers aren't execution failures.

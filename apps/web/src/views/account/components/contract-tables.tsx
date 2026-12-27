@@ -236,8 +236,11 @@ function TableQuery({
           onClick={() => setBounds(!bounds)}
         >
           <SlidersHorizontal size={15} />
-          {t("account.bounds")}
-          {(draft.lower_bound || draft.upper_bound) && " (set)"}
+          {t(
+            draft.lower_bound || draft.upper_bound
+              ? "account.boundsSet"
+              : "account.bounds",
+          )}
         </button>
         <button
           type="button"

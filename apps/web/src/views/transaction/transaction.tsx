@@ -20,6 +20,7 @@ import {
   isTransactionId,
   TransactionLookupError,
 } from "../../app/services/transactionLookup";
+import { numberFormat } from "../../app/utilities/format";
 import TransactionActions from "./components/transaction-actions";
 import TransactionTraces from "./components/transaction-traces";
 
@@ -108,16 +109,25 @@ const Transaction = () => {
         metrics={
           <>
             <Fact label={t("common.cpuUsage")}>
-              {cpu_usage_us != null ? `${cpu_usage_us} µs` : null}
+              {cpu_usage_us != null
+                ? t("transaction.microseconds", {
+                    amount: numberFormat(cpu_usage_us),
+                  })
+                : null}
             </Fact>
             <Fact label={t("common.netUsage")}>
               {net_usage_words != null
-                ? t("transaction.bytes", { bytes: net_usage_words * 8 })
+                ? t("transaction.bytes", {
+                    count: net_usage_words * 8,
+                    amount: numberFormat(net_usage_words * 8),
+                  })
                 : null}
             </Fact>
-            <Fact label={t("common.actions")}>{actions.length}</Fact>
+            <Fact label={t("common.actions")}>
+              {numberFormat(actions.length)}
+            </Fact>
             <Fact label={t("transaction.traces")}>
-              {transactionTraces.length}
+              {numberFormat(transactionTraces.length)}
             </Fact>
           </>
         }
@@ -228,10 +238,15 @@ function RamDeltas({ activeTab, ramDeltas }) {
               <tr key={delta.account}>
                 <td>{delta.account}</td>
                 <td>
-                  {delta.delta > 0
-                    ? t("transaction.consumed")
-                    : t("transaction.released")}{" "}
-                  {Math.abs(delta.delta)} {t("common.bytes")}
+                  {t(
+                    delta.delta > 0
+                      ? "transaction.consumed"
+                      : "transaction.released",
+                    {
+                      count: Math.abs(delta.delta),
+                      amount: numberFormat(Math.abs(delta.delta)),
+                    },
+                  )}
                 </td>
               </tr>
             ))}

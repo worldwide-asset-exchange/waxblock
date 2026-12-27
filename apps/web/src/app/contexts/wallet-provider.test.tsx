@@ -356,6 +356,22 @@ test("locks immediately, distinguishes rejection from failure and allows retry",
   });
   expect(transact).toHaveBeenCalledOnce();
   expect(status()).toContain("Waiting for wallet");
+  i18n.addResourceBundle("de", "translation", {
+    wallet: { signing: "Signieren", waitingForApproval: "Warte auf Freigabe" },
+  });
+  try {
+    await act(async () => {
+      await i18n.changeLanguage("de");
+    });
+    expect(status()).toContain("Signieren");
+    expect(status()).toContain("Warte auf Freigabe");
+    expect(transact).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => {
+      await i18n.changeLanguage("en");
+    });
+    i18n.removeResourceBundle("de", "translation");
+  }
   expect(dismiss()).toBeNull();
   await act(async () =>
     request.reject(

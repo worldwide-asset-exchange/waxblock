@@ -226,7 +226,7 @@ function TokenSections({
               {tab.count !== null && (
                 <>
                   {" "}
-                  <span>{tab.count}</span>
+                  <span>{amount(tab.count)}</span>
                 </>
               )}
             </Link>
@@ -376,7 +376,7 @@ function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
               pair.exchange === "Alcor" && pair.quote?.price === 0;
             return (
               <tr key={`${pair.exchange}:${pair.id ?? pair.pair_quote}`}>
-                <td>{index + 1}</td>
+                <td>{amount(index + 1)}</td>
                 <td>
                   {pair.exchange === "Alcor" ? (
                     <span className="asset_img">

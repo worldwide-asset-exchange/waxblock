@@ -33,5 +33,7 @@
   "show": "Show",
   "reviewFields": "Review fields",
   "propose": "PROPOSE",
-  "missingProposal": "The MSIG Proposal {{name}} by {{scope}} has already been executed/cancelled or does not exist"
+  "missingProposal": "The MSIG Proposal {{name}} by {{scope}} has already been executed/cancelled or does not exist",
+  "omitted": "Omitted",
+  "actionHeading": "Action {{number}} - {{account}}::{{name}}"
 }

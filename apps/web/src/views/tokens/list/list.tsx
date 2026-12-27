@@ -177,8 +177,11 @@ function MainnetTokens() {
             {rows.length > 0 && (
               <span role="status">
                 {filteredTokens.length === rows.length
-                  ? rows.length
-                  : `${filteredTokens.length} / ${rows.length}`}
+                  ? amount(rows.length)
+                  : t("tokens.filteredCount", {
+                      shown: amount(filteredTokens.length),
+                      total: amount(rows.length),
+                    })}
               </span>
             )}
           </h2>
@@ -220,7 +223,7 @@ function MainnetTokens() {
               )}
               {currentItems.map(({ token, market }, index) => (
                 <tr key={token.key}>
-                  <td>{offset + index + 1}</td>
+                  <td>{amount(offset + index + 1)}</td>
                   <td>
                     <Link
                       className="token-identity"
