@@ -15,6 +15,7 @@ import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import { numberLocale, useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
+import { getNftInventoryPrices } from "../../../app/services/nftInventoryPrices";
 import {
   formatUsdBalance,
   positivePrice,
@@ -260,8 +261,7 @@ function InventoryValue({
   const price = positivePrice(use(WalletContext)?.tokenPrice);
   const { data, isError } = useQuery({
     queryKey: ["nftInventoryPrices", config.network, account],
-    queryFn: ({ signal }) =>
-      BlockchainApiManager.getNftInventoryPrices(account!, signal),
+    queryFn: ({ signal }) => getNftInventoryPrices(account!, signal),
     retry: false,
     staleTime: 60_000,
   });
