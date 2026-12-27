@@ -13,6 +13,10 @@ import Home from "./home";
 
 const loadExplorer = vi.hoisted(() => vi.fn());
 
+vi.mock("./components/price-chart", () => ({
+  default: () => <div aria-label="WAX / USD price history" />,
+}));
+
 vi.mock("./components/activity-chart", () => {
   loadExplorer();
   return {
@@ -171,6 +175,11 @@ test("loads the contract chart only when its section approaches the viewport", a
     expect(loadExplorer).not.toHaveBeenCalled();
     const toggle = container.querySelector<HTMLButtonElement>(".home-toggle");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(
+      container
+        .querySelector("#home-charts")
+        .nextElementSibling.getAttribute("aria-label"),
+    ).toBe("WAX / USD price history");
     await act(async () => toggle.click());
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     await act(async () => {

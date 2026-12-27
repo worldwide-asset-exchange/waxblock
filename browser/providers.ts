@@ -8,6 +8,7 @@ import type {
 
 export const transactionId = "0123456789abcdef".repeat(4);
 const timestamp = "2026-01-15T12:00:00.000";
+const now = new Date(timestamp + "Z");
 const head = {
   chain_id: "1064487b3cd1a897ce03ae5b6a865651747e2e152090f99c1d19d44e01aea5a4",
   head_block_time: timestamp,
@@ -78,6 +79,15 @@ const responses = new Map<string, unknown>([
   ["/api/balances/wax/alice", { balances: [balance] }],
   ["/api/accinfo/wax/alice", { linkauth: [] }],
   ["/api/v3/simple/price", { wax: { usd: 0.05 } }],
+  [
+    "/api/v3/coins/wax/market_chart",
+    {
+      prices: Array.from({ length: 289 }, (_, i) => [
+        now.getTime() - (288 - i) * 5 * 60_000,
+        0.05,
+      ]),
+    },
+  ],
   ["/api/v1/producers", { producers: [{ owner: "testguild", rank: 1 }] }],
   ["/api/v1/tokens", []],
   ["/v1/tokens/_list", []],
@@ -89,7 +99,7 @@ export const test = base.extend({
   page: async ({ page, context, baseURL }, use) => {
     const unexpected: string[] = [];
     page.on("pageerror", (error) => unexpected.push(error.message));
-    await page.clock.setFixedTime(new Date(timestamp + "Z"));
+    await page.clock.setFixedTime(now);
     await context.route("**/*", async (route, request) => {
       const { origin, hostname, pathname, searchParams } = new URL(
         request.url(),

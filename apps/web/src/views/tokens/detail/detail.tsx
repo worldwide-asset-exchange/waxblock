@@ -203,8 +203,8 @@ function TokenSections({
   const { pairs, volumes, totalVolume, market, issued } = metrics;
   const { pools } = market;
   const tabs = [
-    { hash: "#markets", label: t("tokens.markets"), count: pairs.length },
     { hash: "#pools", label: t("tokens.pools"), count: pools.length },
+    { hash: "#markets", label: t("tokens.markets"), count: pairs.length },
     { hash: "#topHolders", label: t("tokens.holders"), count: null },
   ].filter((tab) => tab.count !== 0);
   const current = tabs.find((tab) => tab.hash === hash) ?? tabs[0];
