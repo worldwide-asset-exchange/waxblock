@@ -47,6 +47,9 @@ const MsigDetail = lazyPage(() => import("./views/msig"));
 const Namebids = lazyPage(() => import("./views/namebids/namebids"));
 const Nft = lazyPage(() => import("./views/nft"));
 const ProtocolFeatures = lazyPage(() => import("./views/protocol-features"));
+const ResourceCalculator = lazyPage(
+  () => import("./views/resources/calculator"),
+);
 const Network = lazyPage(() => import("./views/settings/network"));
 const TokensDetail = lazyPage(() => import("./views/tokens/detail"));
 const TokensList = lazyPage(() => import("./views/tokens/list"));
@@ -194,6 +197,7 @@ function App() {
             <Route index element={<TokensList />} />
             <Route path=":key" element={<TokensDetail />} />
           </Route>
+          <Route path="resources" element={<ResourceCalculator />} />
           <Route path="chain" element={<Chain />} />
           <Route path="protocol-features" element={<ProtocolFeatures />} />
           <Route path="vote/*" element={<LegacyVoteRedirect />} />
