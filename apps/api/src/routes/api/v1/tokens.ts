@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 
+import tokenHelper from "../../../helpers/token.js";
 import BlockchainApiManager from "../../../services/blockchainApiManager.js";
 import { state } from "../../../state.js";
 
@@ -14,28 +15,8 @@ export default function tokensRoutes(app: FastifyInstance) {
   app.get("/tokens", (_request, reply) => reply.send(state.cacheData.tokens));
 
   app.get("/tokens/stats", (_request, reply) => {
-    const { cacheData } = state;
-    const marketData = cacheData.statistics.market_data;
-    const tokens = cacheData.tokens;
-
-    const stats = {
-      token_price_usd: marketData ? marketData.current_price.usd : 0,
-      market_cap_usd: marketData ? marketData.market_cap.usd : 0,
-      tokens_market_cap_usd: 0,
-      token_tokens_market_cap_usd: 0,
-    };
-
-    stats.tokens_market_cap_usd = tokens.reduce(function (
-      totalMarketCap,
-      token,
-    ) {
-      return totalMarketCap + token.marketdata.marketcap_usd;
-    }, 0);
-
-    stats.token_tokens_market_cap_usd =
-      stats.market_cap_usd + stats.tokens_market_cap_usd;
-
-    return reply.send(stats);
+    const { tokens, statistics } = state.cacheData;
+    return reply.send(tokenHelper.tokenStats(tokens, statistics.market_data));
   });
 
   app.get<HolderRoute>("/tokens/topHolders/:key?", async (request, reply) => {

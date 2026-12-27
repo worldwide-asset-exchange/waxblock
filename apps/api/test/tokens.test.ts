@@ -5,6 +5,9 @@ import { afterAll, beforeAll, beforeEach, describe, it, vi } from "vitest";
 
 import app from "../src/app.js";
 import config from "../src/config/config.js";
+import tokenHelper from "../src/helpers/token.js";
+import blockchain from "../src/services/blockchainApiManager.js";
+import FetchManager from "../src/services/fetchManager.js";
 import { resetPools } from "../src/services/roundRobin.js";
 import { close, listen } from "./http.js";
 
@@ -78,6 +81,24 @@ describe("token holder routes", () => {
     assert.deepEqual(hits, []);
   });
 
+  it("does not count WAX twice or fail on missing market data", async () => {
+    getCacheData.mockReturnValue({
+      statistics: { market_data: { market_cap: { usd: 100 } } },
+      tokens: [
+        { key: "WAX-wax-eosio.token", marketdata: { marketcap_usd: 95 } },
+        { key: "TEST-wax-test.token", marketdata: { marketcap_usd: 20 } },
+        { marketdata: null },
+      ],
+    });
+    const res = await app.inject("/api/v1/tokens/stats");
+    assert.deepEqual(res.json(), {
+      token_price_usd: 0,
+      market_cap_usd: 100,
+      tokens_market_cap_usd: 20,
+      token_tokens_market_cap_usd: 120,
+    });
+  });
+
   for (const { route, path, success, failure } of [
     {
       route: "topHolders",
@@ -132,4 +153,90 @@ describe("token holder routes", () => {
       ]);
     });
   }
+});
+
+describe("token market refresh", () => {
+  const market = {
+    chain: "wax",
+    base_token: { str: "WAX@eosio.token" },
+    quote_token: {
+      contract: "test.token",
+      symbol: { name: "TEST", precision: 4 },
+    },
+    last_price: 0.125,
+    change24: 0,
+    volume24: 8000,
+    target_volume: 8000,
+    base_volume: 65000,
+  };
+  const metadata = [
+    {
+      chain: "wax",
+      account: "eosio.token",
+      symbol: "WAX",
+      name: "WAX",
+      logo: "wax.png",
+    },
+    {
+      chain: "wax",
+      account: "other.token",
+      symbol: "WAX",
+      name: "Other",
+      logo: "other.png",
+    },
+  ];
+
+  it.each([0.004, null])(
+    "uses token units and WAX turnover with a %s USD quote",
+    async (waxUsd) => {
+      const fetch = vi
+        .spyOn(FetchManager, "get")
+        .mockResolvedValueOnce(
+          waxUsd
+            ? {
+                market_data: {
+                  current_price: { usd: waxUsd },
+                  market_cap: { usd: 10 },
+                },
+              }
+            : null,
+        )
+        .mockResolvedValueOnce([market])
+        .mockResolvedValueOnce(metadata);
+      const chain = vi
+        .spyOn(blockchain, "getTableRows")
+        .mockResolvedValueOnce({
+          rows: [
+            { supply: "100000.0000 TEST", max_supply: "200000.0000 TEST" },
+          ],
+        })
+        .mockResolvedValue({ rows: [] });
+      try {
+        const tokens = await tokenHelper.generateTokensRank();
+        const token = tokens.find((entry) => entry.symbol === "TEST")!;
+        assert.deepEqual(token.marketdata, {
+          price: 0.125,
+          price_usd: waxUsd ? 0.0005 : null,
+          marketcap_usd: waxUsd ? 50 : null,
+          change_24hr: 0,
+          volume_24hr: 65000,
+          volume_24hr_usd: waxUsd ? 32 : null,
+        });
+        assert.deepEqual(token.pairs[0].quote, {
+          price: 0.125,
+          price_usd: waxUsd ? 0.0005 : null,
+          volume_base_24hr: 65000,
+          volume_quote_24hr: 8000,
+          volume_base_24hr_usd: waxUsd ? 32 : null,
+        });
+        if (waxUsd) assert.equal(token.rank, 1);
+        const other = tokens.find((entry) => entry.account === "other.token")!;
+        assert.equal(other.marketdata.price_usd, null);
+        assert.equal(other.supply.circulating, null);
+      } finally {
+        fetch.mockRestore();
+        chain.mockRestore();
+      }
+    },
+  );
 });

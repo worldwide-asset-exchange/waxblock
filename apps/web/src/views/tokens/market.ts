@@ -1,3 +1,4 @@
+/// <reference lib="es2023.intl" />
 import ApiManager from "../../app/services/apiManager";
 import { positivePrice } from "../../app/utilities/account-prices";
 import { shortNumberFormat } from "../../app/utilities/format";
@@ -17,20 +18,26 @@ export function numeric(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+export function nonnegative(value: unknown) {
+  const n = numeric(value);
+  return n !== null && n >= 0 ? n : null;
+}
+
 const twoDecimals = new Intl.NumberFormat(undefined, {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const small = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 5 });
+const small = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 8 });
 const quantity = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 18,
 });
 
 export function amount(value: unknown, unit = "") {
-  const n = numeric(value);
+  const n = nonnegative(value);
   return n === null
     ? unavailable
-    : quantity.format(n) + (unit ? " " + unit : "");
+    : quantity.format(typeof value === "string" ? (value as `${number}`) : n) +
+        (unit ? " " + unit : "");
 }
 
 export function price(value: unknown, unit = "USD") {
@@ -55,9 +62,23 @@ export function percent(value: number | null) {
   );
 }
 
-type MarketToken = {
+type Pair = {
+  exchange?: string;
+  id?: string;
+  pair_quote?: string;
+  quote?: {
+    price?: number;
+    price_usd?: number;
+    volume_base_24hr?: number;
+    volume_quote_24hr?: number;
+    volume_base_24hr_usd?: number;
+  };
+};
+
+export type MarketToken = {
   account: string;
   symbol: string;
+  supply?: { circulating?: number; max?: number; precision?: number };
   marketdata?: {
     price_usd?: number;
     price?: number;
@@ -66,7 +87,7 @@ type MarketToken = {
     volume_24hr?: number;
     change_24hr?: number;
   };
-  pairs?: unknown[];
+  pairs?: Pair[];
 };
 
 type WaxStats = { token_price_usd?: number; market_cap_usd?: number };
@@ -74,28 +95,77 @@ type WaxStats = { token_price_usd?: number; market_cap_usd?: number };
 export function marketFor(token?: MarketToken, stats?: WaxStats) {
   const system = !!token && isSystemToken(token.account, token.symbol);
   const data = token?.marketdata;
+  const pairs = Array.isArray(token?.pairs) ? token.pairs.filter(Boolean) : [];
   const noPairs = token?.pairs?.length === 0;
-  // Legacy providers zero-fill metadata-only listings and don't track WAX volume.
+  // Older providers filled all fields with zeros on metadata-only listings.
   const unpriced =
     noPairs &&
-    data?.price_usd === 0 &&
-    data.marketcap_usd === 0 &&
-    data.price === 0;
+    numeric(data?.price_usd) === 0 &&
+    numeric(data?.marketcap_usd) === 0 &&
+    numeric(data?.price) === 0;
   const quote = unpriced ? undefined : data;
-  const volume =
-    system && noPairs && data?.volume_24hr_usd === 0
-      ? null
-      : numeric(quote?.volume_24hr_usd);
+  const pair = pairs[0];
+  const alcor =
+    pairs.length === 1 &&
+    pair.exchange === "Alcor" &&
+    pair.pair_quote === "WAX";
+  // Alcor reports a zero last price until a pair trades.
+  const noTrade = alcor && numeric(quote?.price) === 0;
+  const priceWax = noTrade ? null : nonnegative(quote?.price);
+  // A positive WAX price cannot convert to exactly zero USD.
+  const conversionMissing = priceWax > 0 && numeric(quote?.price_usd) === 0;
+  const usdQuote = conversionMissing ? undefined : quote;
+  let volume = nonnegative(usdQuote?.volume_24hr_usd);
+  let units = nonnegative(quote?.volume_24hr);
+  if (system && noPairs) {
+    if (volume === 0) volume = null;
+    if (units === 0) units = null;
+  }
+
+  // Legacy Alcor listings put WAX volume in the token field and token units
+  // in the pair's quote field. Recover the USD rate from the same snapshot.
+  const legacy =
+    alcor &&
+    pair.quote?.volume_base_24hr === undefined &&
+    nonnegative(pair.quote?.volume_quote_24hr) !== null &&
+    units !== null;
+  let markets = pairs;
+  if (legacy) {
+    const waxVolume = units;
+    units = nonnegative(pair.quote.volume_quote_24hr);
+    const priceUsd = positivePrice(usdQuote?.price_usd);
+    volume =
+      priceWax > 0 && priceUsd
+        ? nonnegative(waxVolume * (priceUsd / priceWax))
+        : null;
+    markets = [
+      {
+        ...pair,
+        quote: {
+          ...pair.quote,
+          volume_base_24hr: units,
+          volume_quote_24hr: waxVolume,
+          volume_base_24hr_usd: volume,
+        },
+      },
+    ];
+  }
+  // Older refreshes stored two zeros when the chain stat lookup failed.
+  const missingSupply =
+    numeric(token?.supply?.max) === 0 &&
+    numeric(token?.supply?.circulating) === 0;
   // Statistics refresh every five minutes, listings every six hours.
-  // Providers use zero for missing WAX quotes in both responses.
   const cap = system
     ? (positivePrice(stats?.market_cap_usd) ??
       positivePrice(data?.marketcap_usd) ??
       null)
-    : numeric(quote?.marketcap_usd);
+    : noTrade || missingSupply
+      ? null
+      : nonnegative(usdQuote?.marketcap_usd);
   let excluded: string | null = null;
-  if (!system) {
-    if (volume === null || volume < 0) excluded = "Volume unavailable";
+  if (system && cap === null) excluded = "Market cap unavailable";
+  else if (!system) {
+    if (volume === null) excluded = "Volume unavailable";
     else if (volume < minimumVolume) excluded = "Low volume";
     else if (cap === null || cap <= 0) excluded = "No positive market cap";
   }
@@ -106,14 +176,16 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
       ? (positivePrice(stats?.token_price_usd) ??
         positivePrice(data?.price_usd) ??
         null)
-      : numeric(quote?.price_usd),
-    priceWax: numeric(quote?.price),
-    change: numeric(quote?.change_24hr),
-    volume,
-    units:
-      system && noPairs && data?.volume_24hr === 0
+      : noTrade
         ? null
-        : numeric(quote?.volume_24hr),
+        : nonnegative(usdQuote?.price_usd),
+    issued: missingSupply ? null : nonnegative(token?.supply?.circulating),
+    max: missingSupply ? null : nonnegative(token?.supply?.max),
+    priceWax,
+    pairs: markets,
+    change: noTrade ? null : numeric(quote?.change_24hr),
+    volume,
+    units,
     cap,
     excluded,
   };

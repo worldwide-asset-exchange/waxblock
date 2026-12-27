@@ -25,7 +25,7 @@ interface AlcorMarket {
   last_price: number;
   change24: number;
   volume24: number;
-  quote_volume: number;
+  target_volume?: number;
   base_volume: number;
 }
 
@@ -42,37 +42,68 @@ interface TokenSupplyRow {
   max_supply: string;
 }
 
-interface TokenPair {
-  id: string | null;
-  exchange: string | null;
-  pair_base: string | null;
-  pair_quote: string | null;
-  quote: {
-    price: number;
-    price_usd: number;
-    volume_base_24hr: number;
-    volume_quote_24hr: number;
-    volume_base_24hr_usd: number;
+interface Token {
+  chain: string;
+  account: string;
+  symbol: string;
+  key: string;
+  metadata: { name: string; logo: string | null };
+  supply: {
+    circulating: number | null;
+    max: number | null;
+    precision: number | null;
   };
+  marketdata: {
+    price: number | null;
+    price_usd: number | null;
+    marketcap_usd: number | null;
+    volume_24hr: number | null;
+    volume_24hr_usd: number | null;
+    change_24hr: number | null;
+  };
+  pairs: {
+    id: string;
+    exchange: string;
+    pair_base: string;
+    pair_quote: string;
+    quote: {
+      price: number | null;
+      price_usd: number | null;
+      volume_base_24hr: number | null;
+      volume_quote_24hr: number | null;
+      volume_base_24hr_usd: number | null;
+    };
+  }[];
+  rank?: number;
 }
 
-interface Token {
-  chain: string | null;
-  account: string | null;
-  symbol: string | null;
-  key: string | null;
-  metadata: { name: string | null; logo: string | null };
-  supply: { circulating: number; max: number; precision: number };
-  marketdata: {
-    price: number;
-    price_usd: number;
-    marketcap_usd: number;
-    volume_24hr: number;
-    volume_24hr_usd: number;
-    change_24hr: number;
+function nonnegative(value: number | null | undefined) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+function usdValue(amount: number | null, price: number | null) {
+  return amount === null || price === null ? null : nonnegative(amount * price);
+}
+
+async function getSupply(
+  account: string,
+  symbol: string,
+  precision: number | null,
+) {
+  const stats = await BlockchainApiManager.getTableRows<TokenSupplyRow>({
+    code: account,
+    scope: symbol,
+    table: "stat",
+  }).catch(() => undefined);
+  const row = stats?.rows?.[0];
+  const issued = row?.supply?.split(" ")[0];
+  return {
+    circulating: nonnegative(Number(issued)),
+    max: nonnegative(Number(row?.max_supply?.split(" ")[0])),
+    precision: issued ? (issued.split(".")[1]?.length ?? 0) : precision,
   };
-  pairs: TokenPair[];
-  rank?: number;
 }
 
 const getTokenPrice = async () => {
@@ -102,215 +133,132 @@ const getMarketData = async () => {
   return response?.market_data ?? null;
 };
 
+function tokenStats(tokens: Token[], marketData: MarketData | null) {
+  const waxCap = marketData?.market_cap?.usd ?? 0;
+  const otherCap = tokens.reduce((total, token) => {
+    if (token.key === "WAX-wax-eosio.token") return total;
+    return total + (nonnegative(token.marketdata?.marketcap_usd) ?? 0);
+  }, 0);
+  return {
+    token_price_usd: marketData?.current_price?.usd ?? 0,
+    market_cap_usd: waxCap,
+    tokens_market_cap_usd: otherCap,
+    token_tokens_market_cap_usd: waxCap + otherCap,
+  };
+}
+
 const generateTokensRank = async () => {
   try {
     const marketData = await getMarketData();
-    const token_usd_value = marketData ? marketData.current_price.usd : 0;
-
-    const alcorMarketsResponse = await fetch(
-      "https://wax.alcor.exchange/api/markets",
-    );
-    const alcorMarketsResults =
-      (await alcorMarketsResponse.json()) as AlcorMarket[];
-
-    const eoscafeResponse = await fetch(
-      "https://raw.githubusercontent.com/eoscafe/eos-airdrops/master/tokens.json",
-    );
-    const eoscafeResults = (await eoscafeResponse.json()) as TokenMetadata[];
-
+    const waxUsd = nonnegative(marketData?.current_price?.usd) || null;
+    const [markets, metadata] = await Promise.all([
+      FetchManager.get<AlcorMarket[]>("https://wax.alcor.exchange/api/markets"),
+      FetchManager.get<TokenMetadata[]>(
+        "https://raw.githubusercontent.com/eoscafe/eos-airdrops/master/tokens.json",
+      ),
+    ]);
     const tokens: Token[] = [];
+    const listings = new Map(
+      metadata
+        .filter((entry) => entry.chain === "wax")
+        .map((entry) => [`${entry.symbol}-wax-${entry.account}`, entry]),
+    );
 
-    const newPair: TokenPair = {
-      id: null,
-      exchange: null,
-      pair_base: null,
-      pair_quote: null,
-      quote: {
-        price: 0,
-        price_usd: 0,
-        volume_base_24hr: 0,
-        volume_quote_24hr: 0,
-        volume_base_24hr_usd: 0,
-      },
-    };
-
-    const newToken: Token = {
-      chain: null,
-      account: null,
-      symbol: null,
-      key: null,
-      metadata: {
-        name: null,
-        logo: null,
-      },
-      supply: {
-        circulating: 0,
-        max: 0,
-        precision: 0,
-      },
-      marketdata: {
-        price: 0,
-        price_usd: 0,
-        marketcap_usd: 0,
-        volume_24hr: 0,
-        volume_24hr_usd: 0,
-        change_24hr: 0,
-      },
-      pairs: [],
-    };
-
-    for (const alcorMarketsResult of alcorMarketsResults) {
+    for (const market of markets) {
       try {
-        if (alcorMarketsResult.base_token.str != `WAX@eosio.token`) {
+        if (
+          market.chain !== "wax" ||
+          market.base_token.str !== "WAX@eosio.token"
+        )
           continue;
-        }
-
-        const token = structuredClone(newToken);
-        token.chain = alcorMarketsResult.chain;
-        token.account = alcorMarketsResult.quote_token.contract;
-        token.symbol = alcorMarketsResult.quote_token.symbol.name;
-        token.key = `${token.symbol}-${token.chain}-${token.account}`;
-        token.supply.precision =
-          alcorMarketsResult.quote_token.symbol.precision;
-        token.metadata.name = alcorMarketsResult.quote_token.symbol.name;
-
-        const eoscafeResult = eoscafeResults.find(
-          (eoscafeResult) =>
-            eoscafeResult.account == token.account &&
-            eoscafeResult.symbol == token.symbol &&
-            eoscafeResult.chain === token.chain,
+        const account = market.quote_token.contract;
+        const symbol = market.quote_token.symbol.name;
+        const key = `${symbol}-wax-${account}`;
+        const entry = listings.get(key);
+        const supply = await getSupply(
+          account,
+          symbol,
+          market.quote_token.symbol.precision,
         );
-        if (eoscafeResult) {
-          token.metadata.name = eoscafeResult.name;
-          token.metadata.logo = eoscafeResult.logo;
-        }
-
-        const stats = await BlockchainApiManager.getTableRows<TokenSupplyRow>({
-          code: token.account,
-          scope: token.symbol,
-          table: "stat",
-        }).catch(() => undefined);
-        token.supply.circulating =
-          (stats &&
-            stats.rows &&
-            stats.rows[0] &&
-            parseFloat(stats.rows[0].supply)) ||
-          0;
-        token.supply.max =
-          (stats &&
-            stats.rows &&
-            stats.rows[0] &&
-            parseFloat(stats.rows[0].max_supply)) ||
-          0;
-
-        token.marketdata.price = alcorMarketsResult.last_price;
-        token.marketdata.price_usd = token.marketdata.price * token_usd_value;
-        token.marketdata.marketcap_usd =
-          token.supply.circulating * token.marketdata.price_usd;
-        token.marketdata.change_24hr = alcorMarketsResult.change24;
-        token.marketdata.volume_24hr = alcorMarketsResult.volume24;
-        token.marketdata.volume_24hr_usd =
-          token.marketdata.volume_24hr * token.marketdata.price_usd;
-
-        const pair = structuredClone(newPair);
-        pair.id = `${token.symbol}-${token.account}_WAX-eosio.token`;
-        pair.exchange = "Alcor";
-        pair.pair_base = token.symbol;
-        pair.pair_quote = "WAX";
-        pair.quote.price = alcorMarketsResult.last_price;
-        pair.quote.price_usd = pair.quote.price * token_usd_value;
-        pair.quote.volume_base_24hr = alcorMarketsResult.quote_volume;
-        pair.quote.volume_quote_24hr = alcorMarketsResult.base_volume;
-        pair.quote.volume_base_24hr_usd =
-          pair.quote.volume_base_24hr * pair.quote.price_usd;
-
-        token.pairs.push(pair);
-        tokens.push(token);
+        const price = nonnegative(market.last_price) || null;
+        const priceUsd = usdValue(price, waxUsd);
+        // Alcor tickers are TOKEN_WAX. volume24 is in WAX, not token units.
+        const volume = nonnegative(market.base_volume);
+        const waxVolume = nonnegative(market.target_volume ?? market.volume24);
+        const volumeUsd = usdValue(waxVolume, waxUsd);
+        tokens.push({
+          chain: market.chain,
+          account,
+          symbol,
+          key,
+          supply,
+          metadata: { name: entry?.name ?? symbol, logo: entry?.logo ?? null },
+          marketdata: {
+            price,
+            price_usd: priceUsd,
+            marketcap_usd: usdValue(supply.circulating, priceUsd),
+            change_24hr:
+              price !== null && Number.isFinite(market.change24)
+                ? market.change24
+                : null,
+            volume_24hr: volume,
+            volume_24hr_usd: volumeUsd,
+          },
+          pairs: [
+            {
+              id: `${symbol}-${account}_WAX-eosio.token`,
+              exchange: "Alcor",
+              pair_base: symbol,
+              pair_quote: "WAX",
+              quote: {
+                price,
+                price_usd: priceUsd,
+                volume_base_24hr: volume,
+                volume_quote_24hr: waxVolume,
+                volume_base_24hr_usd: volumeUsd,
+              },
+            },
+          ],
+        });
+        listings.delete(key);
       } catch (err) {
         logger.warn({ err }, "Skipping Alcor market after refresh error");
       }
     }
 
-    //Add extra tokens
-    for (const eoscafeResult of eoscafeResults) {
-      try {
-        if (eoscafeResult.chain != `wax`) {
-          continue;
-        }
-
-        const tokenExists = tokens.find(
-          (token) =>
-            token.account == eoscafeResult.account &&
-            token.symbol == eoscafeResult.symbol &&
-            token.chain == eoscafeResult.chain,
-        );
-        if (tokenExists) {
-          continue;
-        }
-
-        const token = structuredClone(newToken);
-        token.chain = eoscafeResult.chain;
-        token.account = eoscafeResult.account;
-        token.symbol = eoscafeResult.symbol;
-        token.key = `${token.symbol}-${token.chain}-${token.account}`;
-        if (token.key === "WAX-wax-eosio.token") {
-          token.supply.precision = 8;
-        }
-
-        token.metadata.name = eoscafeResult.name;
-        token.metadata.logo = eoscafeResult.logo;
-
-        const stats = await BlockchainApiManager.getTableRows<TokenSupplyRow>({
-          code: token.account,
-          scope: token.symbol,
-          table: "stat",
-        }).catch(() => undefined);
-        token.supply.circulating =
-          (stats &&
-            stats.rows &&
-            stats.rows[0] &&
-            parseFloat(stats.rows[0].supply)) ||
-          0;
-        token.supply.max =
-          (stats &&
-            stats.rows &&
-            stats.rows[0] &&
-            parseFloat(stats.rows[0].max_supply)) ||
-          0;
-
-        if (token.symbol === "WAX") {
-          token.marketdata.price = 0;
-          token.marketdata.price_usd = marketData
-            ? marketData.current_price.usd
-            : 0;
-          token.marketdata.marketcap_usd = marketData
-            ? marketData.market_cap.usd
-            : 0;
-          token.marketdata.change_24hr = marketData
-            ? marketData.price_change_percentage_24h
-            : 0;
-          token.marketdata.volume_24hr = 0;
-          token.marketdata.volume_24hr_usd = 0;
-        }
-        tokens.push(token);
-      } catch (err) {
-        logger.warn({ err }, "Skipping EOS Cafe token after refresh error");
-      }
+    for (const [key, { chain, account, symbol, name, logo }] of listings) {
+      const system = key === "WAX-wax-eosio.token";
+      const supply = await getSupply(account, symbol, system ? 8 : null);
+      tokens.push({
+        chain,
+        account,
+        symbol,
+        key,
+        supply,
+        metadata: { name, logo },
+        marketdata: {
+          price: null,
+          price_usd: system ? waxUsd : null,
+          marketcap_usd: system
+            ? nonnegative(marketData?.market_cap?.usd) || null
+            : null,
+          change_24hr: system
+            ? (marketData?.price_change_percentage_24h ?? null)
+            : null,
+          volume_24hr: null,
+          volume_24hr_usd: null,
+        },
+        pairs: [],
+      });
     }
 
-    // Sorting logic to prioritize tokens with logos and higher market cap
-    tokens.sort((a, b) => {
-      // First, prioritize tokens that have a logo
-      if (a.metadata.logo && !b.metadata.logo) return -1;
-      if (!a.metadata.logo && b.metadata.logo) return 1;
-
-      // If both have logos or both don't have logos, sort by marketcap_usd
-      return a.marketdata.marketcap_usd < b.marketdata.marketcap_usd ? 1 : -1;
-    });
-
-    tokens.map((token, index) => {
+    tokens.sort(
+      (a, b) =>
+        (b.marketdata.marketcap_usd ?? -1) -
+          (a.marketdata.marketcap_usd ?? -1) || a.key.localeCompare(b.key),
+    );
+    tokens.forEach((token, index) => {
       token.rank = index + 1;
-      return token;
     });
 
     return tokens;
@@ -325,4 +273,5 @@ export default {
   getTokenMarketPrice,
   getMarketData,
   generateTokensRank,
+  tokenStats,
 };
