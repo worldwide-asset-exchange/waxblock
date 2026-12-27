@@ -1,5 +1,6 @@
 import type producerHelper from "../helpers/producer.js";
 import type tokenHelper from "../helpers/token.js";
+import type { Catalog, Token } from "../helpers/token.js";
 import type { ChainInfo } from "./chain.js";
 
 type ProducerData = Awaited<
@@ -27,7 +28,11 @@ export interface CacheData {
   producers: ProducerData["producers"];
   producer_metadata: Omit<ProducerData, "producers">;
   proxies: unknown[];
-  tokens: Awaited<ReturnType<typeof tokenHelper.generateTokensRank>>;
+  tokens: Token[];
+  tokenCatalog?: Catalog;
+  tokensUpdatedAt?: number;
+  marketDataUpdatedAt?: number;
+  supplyRefreshAt?: Record<string, number>;
 }
 
 export interface DappActivity {

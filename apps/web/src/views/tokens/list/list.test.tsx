@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import config from "../../../app/config";
 import TokensList from "./list";
 
 vi.mock("../../../app/hooks/useTokenLogos", () => ({
@@ -104,7 +105,9 @@ test("puts the low-volume system token first before pagination without mutating 
   ).toHaveLength(1);
   expect(client.getQueryData(["tokens"])).toBe(tokens);
   expect(tokens[tokens.length - 1]).toBe(systemToken);
-  for (const image of container.querySelectorAll(".token_sec .asset_img img")) {
+  for (const image of container.querySelectorAll(
+    ".token_sec .token-identity img",
+  )) {
     expect(image.getAttribute("width")).toBe("30");
     expect(image.getAttribute("height")).toBe("30");
   }
@@ -196,7 +199,7 @@ test("derives totals from the whole list across legacy and corrected provider sn
     expect(container.querySelector(".token-summary .token-note")).toBeNull();
   }
 
-  const [system, other, unknown, lowVolume] = rows();
+  const [system, other, lowVolume, unknown] = rows();
   expect(system.cells[3].textContent).toBe(summary()[0]);
   expect(system.cells[5].textContent).toBe("—");
   expect(other.cells[3].textContent).toBe("$0.00");
@@ -204,8 +207,26 @@ test("derives totals from the whole list across legacy and corrected provider sn
   expect(other.cells[4].querySelector(".token-gain, .token-loss")).toBeNull();
   expect(unknown.cells[3].textContent).toBe("—");
   expect(unknown.cells[4].textContent).toBe("—");
-  expect(lowVolume.cells[2].textContent).toContain("Low volume");
+  expect(lowVolume.cells[2].querySelector(".token-warning")).toBeNull();
   expect(lowVolume.cells[3].textContent).toBe("$0.000000013");
+
+  await select("Sort tokens by", "cap");
+  expect(rows().map((row) => row.cells[7].textContent)).toEqual([
+    "contract1",
+    "eosio.token",
+    "contract0",
+    "contract2",
+  ]);
+  await select("Filter tokens", "included");
+  expect(rows().map((row) => row.cells[7].textContent)).toEqual([
+    "eosio.token",
+    "contract0",
+  ]);
+  await select("Filter tokens", "excluded");
+  expect(rows().map((row) => row.cells[7].textContent)).toEqual([
+    "contract1",
+    "contract2",
+  ]);
 
   await act(async () => {
     client.setQueryData(["tokens_stats"], {
@@ -214,7 +235,7 @@ test("derives totals from the whole list across legacy and corrected provider sn
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  expect(summary()).toEqual(["$0.0030436", "$100.00", "$20.00", "$120.00"]);
+  expect(summary()).toEqual(["$0.00304364", "$100.00", "$20.00", "$120.00"]);
   await act(async () => {
     client.setQueryData(
       ["tokens"],
@@ -232,4 +253,99 @@ test("derives totals from the whole list across legacy and corrected provider sn
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(summary()).toEqual(["—", "$80.00", "$20.00", "$100.00"]);
+});
+
+async function select(label: string, value: string) {
+  const select = container.querySelector<HTMLSelectElement>(
+    `select[aria-label="${label}"]`,
+  )!;
+  await act(async () => {
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+test("sorts raw sub-cent quotes across pages, keeps missing values last and filters without changing totals", async () => {
+  const listings = otherTokens.map((token, index) => ({
+    ...token,
+    marketdata: {
+      ...token.marketdata,
+      marketcap_usd: index + 1,
+      price_usd: index === 0 ? null : index === 1 ? 0 : index * 1e-10,
+    },
+  }));
+  await act(async () => {
+    client.setQueryData(["tokens"], listings);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(rows()[0].cells[7].textContent).toBe("contract100");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Next page"]')!
+      .click(),
+  );
+  await select("Sort tokens by", "priceUsd");
+  expect(rows()).toHaveLength(100);
+  expect(rows()[0].cells[3].textContent).toBe("$0.00000001");
+  expect(rows()[99].cells[3].textContent).toBe("$0.00");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Sort ascending"]')!
+      .click(),
+  );
+  expect(rows()[0].cells[3].textContent).toBe("$0.00");
+  expect(rows()[1].cells[3].textContent).toBe("$0.0000000002");
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Next page"]')!
+      .click(),
+  );
+  expect(rows()[0].cells[3].textContent).toBe("—");
+  await select("Filter tokens", "unpriced");
+  expect(rows()).toHaveLength(1);
+  expect(rows()[0].cells[7].textContent).toBe("contract0");
+  expect(
+    container.querySelector(".token-summary div:last-child dd")?.textContent,
+  ).toBe("$5,152.00");
+  await select("Filter tokens", "priced");
+  expect(rows()).toHaveLength(100);
+  expect(rows()[0].cells[3].textContent).toBe("$0.00");
+});
+
+test("does not show cached mainnet listings or statistics on testnet", async () => {
+  const original = config.network_type;
+  try {
+    config.network_type = "testnet";
+    await act(async () => root.render(<TokensList />));
+    expect(container.textContent).toContain("unavailable on testnet");
+    expect(container.querySelector(".token-summary, table, input")).toBeNull();
+  } finally {
+    config.network_type = original;
+  }
+});
+
+test("ranks active excluded tokens above idle caps and toggles column sorts independently", async () => {
+  const idle = {
+    ...otherTokens[0],
+    marketdata: { marketcap_usd: 1e12, volume_24hr_usd: 0 },
+  };
+  const active = {
+    ...otherTokens[1],
+    marketdata: { marketcap_usd: 20, volume_24hr_usd: 40 },
+  };
+  await act(async () => {
+    client.setQueryData(["tokens"], [idle, active, systemToken]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  const contracts = () => rows().map((row) => row.cells[7].textContent);
+  expect(contracts()).toEqual(["eosio.token", "contract1", "contract0"]);
+  const cap = container.querySelector<HTMLButtonElement>(
+    'th button[aria-label="Market cap"]',
+  )!;
+  await act(async () => cap.click());
+  expect(contracts()).toEqual(["contract0", "contract1", "eosio.token"]);
+  expect(cap.parentElement?.getAttribute("aria-sort")).toBe("descending");
+  await act(async () => cap.click());
+  expect(contracts()).toEqual(["eosio.token", "contract1", "contract0"]);
+  expect(cap.parentElement?.getAttribute("aria-sort")).toBe("ascending");
 });
