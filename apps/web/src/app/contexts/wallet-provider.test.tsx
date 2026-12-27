@@ -1,13 +1,14 @@
 // @vitest-environment happy-dom
 import { act, use } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Link } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import Wallet from "../../views/wallet/wallet";
 import WalletLoadAlert from "../components/wallet-load-alert";
 import WalletTransactionAlert from "../components/wallet-transaction-alert";
 import config from "../config";
+import { normalizeV2Transaction } from "../services/historyAdapters";
 import { WalletContext } from "./wallet-context";
 import { WalletContextProvider } from "./wallet-provider";
 
@@ -16,6 +17,15 @@ const kit = vi.hoisted(() => ({
   getSessions: vi.fn(),
   login: vi.fn(),
   restore: vi.fn(),
+  logout: vi.fn(),
+  getAccount: vi.fn(async () => null),
+  getTransaction:
+    vi.fn<
+      typeof import("../services/blockchainApiManager").default.getTransaction
+    >(),
+  getInfo: vi.fn(),
+  getBlock: vi.fn(),
+  broadcast: vi.fn(),
 }));
 
 vi.mock("../config", async () => import("../config_mainnet"));
@@ -28,6 +38,7 @@ vi.mock("@wharfkit/session", () => ({
     getSessions = kit.getSessions;
     login = kit.login;
     restore = kit.restore;
+    logout = kit.logout;
   },
 }));
 vi.mock("@wharfkit/web-ui", () => ({ WebUI: class {} }));
@@ -43,7 +54,10 @@ vi.mock("@wharfkit/wallet-plugin-cleos", () => ({
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: null }) }));
 vi.mock("../services/blockchainApiManager", () => ({
   default: {
-    getAccount: async () => null,
+    getAccount: kit.getAccount,
+    getTransaction: kit.getTransaction,
+    getInfo: kit.getInfo,
+    getBlock: kit.getBlock,
     getBalances: async () => ({}),
     getTableRows: async () => ({}),
     getAccInfo: async () => null,
@@ -58,6 +72,10 @@ let root: Root;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  kit.getTransaction.mockReset();
+  kit.getInfo.mockReset();
+  kit.getBlock.mockReset();
+  kit.broadcast.mockReset().mockResolvedValue({ transaction_id: id });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear();
   container = document.body.appendChild(document.createElement("div"));
@@ -69,6 +87,7 @@ afterEach(async () => {
   container.remove();
   localStorage.clear();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function WalletLogin() {
@@ -202,29 +221,69 @@ test("offers a reload when wallet initialization fails before login", async () =
   }
 });
 
-test("locks signing immediately, announces errors and unlocks for a successful retry", async () => {
-  const transact = vi.fn();
-  let reject: (reason: unknown) => void;
-  const pending = new Promise((_, rejectRequest) => {
-    reject = rejectRequest;
+const id = "abc12345";
+const executed = normalizeV2Transaction({
+  trx_id: id,
+  executed: true,
+  actions: [
+    { block_num: 101, act: { account: "eosio.token", name: "transfer" } },
+  ],
+});
+const chain = {
+  chain_id: config.chain_id,
+  head_block_num: 105,
+  last_irreversible_block_num: 101,
+};
+const status = () => container.querySelector('[role="status"]').textContent;
+const warning = () => container.querySelector('[role="alert"]').textContent;
+const link = () =>
+  container.querySelector("#transactionAlertBox a")?.getAttribute("href");
+const dismiss = () =>
+  container.querySelector<HTMLButtonElement>(
+    '[aria-label="Dismiss wallet message"]',
+  );
+const advance = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
   });
-  transact
-    .mockReturnValueOnce(pending)
-    .mockResolvedValueOnce({ response: { transaction: { id: "abc12345" } } });
+
+const signed = { resolved: { transaction: { id } }, signatures: ["mock"] };
+async function mountAction(
+  transact = vi.fn().mockResolvedValue(signed),
+  plugin = "anchor",
+) {
   kit.login.mockResolvedValue({
     session: {
       actor: "sender",
       permission: "active",
+      walletPlugin: { id: plugin },
+      ui: {
+        getTranslate: (namespace: string) => (key: string) =>
+          namespace === "anchor" && key === "error.cancelled"
+            ? "요청이 Anchor에서 취소되었습니다."
+            : key,
+      },
       setEndpoint: vi.fn(),
       transact,
+      client: { v1: { chain: { send_transaction2: kit.broadcast } } },
     },
   });
+  function Logout() {
+    const { logout } = use(WalletContext);
+    return (
+      <button id="logout" onClick={logout}>
+        Logout
+      </button>
+    );
+  }
   function MockAction() {
-    const { submitTransaction, session } = use(WalletContext);
+    const { submitTransaction, session, transactionPending } =
+      use(WalletContext);
     return (
       session && (
         <button
           id="send"
+          aria-busy={transactionPending}
           onClick={() =>
             submitTransaction({
               actions: [{ account: "eosio.token", name: "transfer", data: {} }],
@@ -242,6 +301,8 @@ test("locks signing immediately, announces errors and unlocks for a successful r
         <WalletContextProvider>
           <WalletLogin />
           <MockAction />
+          <Link to="/wallet/ram">Change page</Link>
+          <Logout />
           <WalletTransactionAlert />
         </WalletContextProvider>
       </MemoryRouter>,
@@ -251,31 +312,257 @@ test("locks signing immediately, announces errors and unlocks for a successful r
     container.querySelector("button").click();
     await vi.waitFor(() => expect(kit.login).toHaveBeenCalledOnce());
   });
-  const button = container.querySelector<HTMLButtonElement>("#send");
+  vi.useFakeTimers();
+  return container.querySelector<HTMLButtonElement>("#send");
+}
+
+function deferred<T>() {
+  let resolve: (value: T) => void;
+  let reject: (reason: unknown) => void;
+  const promise = new Promise<T>((accept, refuse) => {
+    resolve = accept;
+    reject = refuse;
+  });
+  return { promise, resolve, reject };
+}
+
+test("locks immediately, distinguishes rejection from failure and allows retry", async () => {
+  const request = deferred<never>();
+  const transact = vi
+    .fn()
+    .mockReturnValueOnce(request.promise)
+    .mockRejectedValueOnce(
+      new Error("Error: 요청이 Anchor에서 취소되었습니다."),
+    )
+    .mockRejectedValueOnce(new Error("Failed to fetch"))
+    .mockResolvedValueOnce(signed);
+  const button = await mountAction(transact);
   await act(async () => {
     button.click();
     button.click();
   });
   expect(transact).toHaveBeenCalledOnce();
-  expect(container.querySelector('[role="status"]').textContent).toContain(
-    "Waiting for wallet",
-  );
+  expect(status()).toContain("Waiting for wallet");
+  expect(dismiss()).toBeNull();
   await act(async () =>
-    reject({ code: 500, message: "Cancelled <b>prompt</b>" }),
+    request.reject(
+      new Error("AnchorRequestCancelledError: 취소 <b>prompt</b>"),
+    ),
   );
-  expect(container.querySelector('[role="alert"]').textContent).toContain(
-    "Cancelled <b>prompt</b>",
-  );
+  expect(warning()).toContain("Wallet request rejected");
+  expect(warning()).toContain("취소 <b>prompt</b>");
+  expect(warning()).not.toContain("AnchorRequestCancelledError");
   expect(container.querySelector("b")).toBeNull();
   await act(async () => button.click());
-  expect(transact).toHaveBeenCalledTimes(2);
-  expect(
-    container.querySelector('[role="status"] a').getAttribute("href"),
-  ).toBe("/transaction/abc12345");
+  expect(warning()).toContain("Wallet request rejected");
+  await act(async () => button.click());
+  expect(warning()).toContain("Transaction failed");
+  expect(warning()).toContain("Failed to fetch");
+  expect(kit.broadcast).not.toHaveBeenCalled();
+  expect(button.getAttribute("aria-busy")).toBe("false");
+  await act(async () => button.click());
+  expect(link()).toBe("/transaction/abc12345");
+  expect(status()).toContain("Transaction submitted");
+});
+
+test("keeps one signed transaction across broadcast, navigation, confirmation and finality", async () => {
+  const broadcast = deferred<unknown>();
+  kit.broadcast.mockReturnValueOnce(broadcast.promise);
+  const transact = vi.fn().mockResolvedValue(signed);
+  const button = await mountAction(transact);
+  kit.getTransaction
+    .mockRejectedValueOnce(new Error("not indexed"))
+    .mockResolvedValue(executed);
+  kit.getBlock.mockResolvedValueOnce(null).mockResolvedValue({
+    block_num: 101,
+    transactions: [{ status: "executed", trx: id }],
+  });
+  kit.getInfo
+    .mockResolvedValueOnce({ ...chain, last_irreversible_block_num: 100 })
+    .mockResolvedValueOnce({ ...chain, chain_id: "other" })
+    .mockResolvedValue(chain);
+  await act(async () => button.click());
+  expect(transact).toHaveBeenCalledWith(expect.anything(), {
+    broadcast: false,
+  });
+  expect(kit.broadcast).toHaveBeenCalledExactlyOnceWith({
+    id,
+    signatures: signed.signatures,
+  });
+  expect(status()).toContain("Broadcasting transaction");
+  expect(link()).toBe("/transaction/abc12345");
+  await act(async () => {
+    button.click();
+    broadcast.resolve({
+      transaction_id: " abc12345 ",
+      processed: { receipt: { status: "executed" }, block_num: 101 },
+    });
+  });
   await act(async () =>
-    container
-      .querySelector<HTMLButtonElement>('[aria-label="Dismiss wallet message"]')
-      .click(),
+    container.querySelector<HTMLAnchorElement>('a[href="/wallet/ram"]').click(),
   );
-  expect(container.querySelector('[role="status"]').textContent).toBe("");
+  await advance(1000);
+  expect(status()).toContain("Transaction submitted");
+  expect(kit.getAccount).toHaveBeenCalledOnce();
+  await act(async () => button.click());
+  await advance(2000);
+  expect(status()).toContain("Transaction confirmed");
+  expect(status()).toContain("block 101");
+  expect(kit.getAccount).toHaveBeenCalledTimes(2);
+  await act(async () => button.click());
+  await advance(5000);
+  expect(status()).toContain("Transaction confirmed");
+  expect(button.getAttribute("aria-busy")).toBe("true");
+  await advance(5000);
+  expect(status()).toContain("Transaction irreversible");
+  expect(link()).toBe("/transaction/abc12345");
+  expect(button.getAttribute("aria-busy")).toBe("false");
+  expect(transact).toHaveBeenCalledOnce();
+  await advance(10000);
+  expect(kit.getInfo).toHaveBeenCalledTimes(3);
+  await act(async () => dismiss().click());
+  expect(status()).toBe("");
+});
+
+test("keeps the signed ID on lost broadcast response and checks history without resending", async () => {
+  kit.broadcast.mockRejectedValueOnce(new Error("Failed to fetch"));
+  const button = await mountAction();
+  kit.getTransaction.mockResolvedValue(executed);
+  kit.getBlock.mockResolvedValue({
+    block_num: 101,
+    transactions: [{ status: "executed", trx: id }],
+  });
+  kit.getInfo.mockResolvedValue(chain);
+  await act(async () => button.click());
+  expect(warning()).toContain("Transaction status unknown");
+  expect(link()).toBe("/transaction/abc12345");
+  await act(async () => button.click());
+  await advance(1000);
+  expect(status()).toContain("Transaction irreversible");
+  expect(kit.broadcast).toHaveBeenCalledOnce();
+});
+
+test("stops after missing or mismatched evidence and requires dismissing the warning to retry", async () => {
+  const transact = vi.fn().mockResolvedValue(signed);
+  const button = await mountAction(transact);
+  kit.getTransaction
+    .mockResolvedValueOnce({ ...executed, id: "other" })
+    .mockRejectedValue(new Error("Unavailable"));
+  await act(async () => button.click());
+  await advance(60000);
+  expect(warning()).toContain("Transaction status unknown");
+  expect(warning()).toContain("Check your wallet history");
+  expect(kit.getAccount).toHaveBeenCalledTimes(2);
+  expect(link()).toBe("/transaction/abc12345");
+  expect(kit.getInfo).not.toHaveBeenCalled();
+  await act(async () => button.click());
+  expect(transact).toHaveBeenCalledOnce();
+  await act(async () => dismiss().click());
+  expect(button.getAttribute("aria-busy")).toBe("false");
+});
+
+test("closing the cleos prompt leaves external execution unknown and blocks resubmission", async () => {
+  const transact = vi
+    .fn()
+    .mockRejectedValue(new Error("Error: User cancelled"));
+  const button = await mountAction(transact, "cleos");
+  await act(async () => button.click());
+  expect(warning()).toContain("Transaction status unknown");
+  expect(link()).toBeUndefined();
+  await act(async () => button.click());
+  expect(transact).toHaveBeenCalledOnce();
+  expect(kit.broadcast).not.toHaveBeenCalled();
+});
+
+test("keeps the nodeos rejection detail and link without retrying", async () => {
+  kit.broadcast.mockRejectedValueOnce({
+    error: {
+      name: "tx_cpu_usage_exceeded",
+      code: 3080004,
+      details: [{ message: "billed CPU time exceeds the maximum" }],
+    },
+  });
+  const button = await mountAction();
+  await act(async () => button.click());
+  expect(warning()).toContain("Transaction failed");
+  expect(warning()).toContain("billed CPU time");
+  expect(link()).toBe("/transaction/abc12345");
+  expect(button.getAttribute("aria-busy")).toBe("false");
+  await advance(5000);
+  expect(kit.getTransaction).not.toHaveBeenCalled();
+});
+
+test("verifies the broadcast height against block receipts when history is offline", async () => {
+  kit.broadcast.mockResolvedValueOnce({
+    transaction_id: id,
+    processed: { receipt: { status: "executed" }, block_num: 101 },
+  });
+  kit.getTransaction.mockRejectedValue(new Error("Unavailable"));
+  kit.getBlock.mockResolvedValue({
+    block_num: 101,
+    transactions: [{ status: "executed", trx: { id } }],
+  });
+  kit.getInfo.mockResolvedValue(chain);
+  const button = await mountAction();
+  await act(async () => button.click());
+  await advance(1000);
+  expect(status()).toContain("Transaction irreversible");
+  expect(kit.broadcast).toHaveBeenCalledOnce();
+});
+
+test("rejects stale history at finality and follows the transaction to its new block", async () => {
+  kit.getTransaction
+    .mockResolvedValueOnce(executed)
+    .mockResolvedValueOnce(executed)
+    .mockResolvedValue({ ...executed, block_num: 103 });
+  kit.getBlock
+    .mockResolvedValueOnce({ block_num: 101, transactions: [] })
+    .mockResolvedValueOnce(null)
+    .mockResolvedValue({
+      block_num: 103,
+      transactions: [{ status: "executed", trx: id }],
+    });
+  kit.getInfo
+    .mockResolvedValueOnce(chain)
+    .mockResolvedValue({ ...chain, last_irreversible_block_num: 103 });
+  const button = await mountAction();
+  await act(async () => button.click());
+  await advance(3000);
+  expect(warning()).toContain("Transaction status unknown");
+  await advance(2000);
+  expect(status()).toContain("Executed in block 103");
+  await advance(5000);
+  expect(status()).toContain("Transaction irreversible");
+  expect(link()).toBe("/transaction/abc12345");
+});
+
+test("retains confirmation and stops polling if finality stays unavailable", async () => {
+  kit.getTransaction.mockResolvedValue(executed);
+  kit.getInfo.mockRejectedValue(new Error("Unavailable"));
+  const button = await mountAction();
+  await act(async () => button.click());
+  await advance(241000);
+  expect(warning()).toContain("Finality unknown");
+  expect(warning()).toContain("Confirmed in block 101");
+  expect(link()).toBe("/transaction/abc12345");
+  kit.getInfo.mockClear();
+  await advance(10000);
+  expect(kit.getInfo).not.toHaveBeenCalled();
+});
+
+test("logout aborts pending reads and ignores a late execution response", async () => {
+  const lookup = deferred<typeof executed>();
+  kit.getTransaction.mockReturnValue(lookup.promise);
+  const button = await mountAction();
+  await act(async () => button.click());
+  await advance(1000);
+  const { signal } = kit.getTransaction.mock.calls[0][1];
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>("#logout").click(),
+  );
+  expect(signal.aborted).toBe(true);
+  await act(async () => lookup.resolve(executed));
+  expect(status()).toBe("");
+  expect(kit.getInfo).not.toHaveBeenCalled();
+  expect(kit.getAccount).toHaveBeenCalledOnce();
 });

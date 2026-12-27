@@ -201,7 +201,7 @@ const Transfer = () => {
               }}
               value={
                 transactionPending
-                  ? "Waiting for wallet…"
+                  ? "Transaction pending…"
                   : quantity > 0 && symbol
                     ? `Transfer ${form.quantity} ${symbol}`
                     : "Transfer"

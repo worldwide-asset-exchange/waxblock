@@ -19,6 +19,7 @@ export interface WalletContextType {
   transactionPending: boolean;
   transactionAlert: TransactionAlert;
   setTransactionAlert: (value: TransactionAlert) => void;
+  dismissTransactionAlert: () => void;
   tokenPrice: number | null;
   multisig: MultisigState;
   setMultisig: (

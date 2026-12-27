@@ -8,8 +8,13 @@ import BlockchainApiManager from "../services/blockchainApiManager";
 import { ensureHealthyEndpoint } from "../services/endpointHealth";
 import FetchManager from "../services/fetchManager";
 import { fetchWalletRpc } from "../services/wallet-rpc";
+import {
+  sendWalletTransaction,
+  blocksSubmission,
+} from "../services/wallet-transaction";
 import type {
-  ChainAction,
+  TransactionAlert,
+  WalletTransaction,
   RammarketTableResponse,
   TableRowsResponse,
   WalletAccount,
@@ -75,9 +80,24 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     setRefresh,
   } = useSessionKit();
   const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
-  const signingRef = useRef(false);
-  const [transactionPending, setTransactionPending] = useState(false);
-  const [transactionAlert, setTransactionAlert] = useState(null);
+  const activeTransactionRef = useRef<AbortController | null>(null);
+  const [transactionAlert, setTransactionAlert] =
+    useState<TransactionAlert>(null);
+  const dismissTransactionAlert = useCallback(() => {
+    activeTransactionRef.current?.abort();
+    activeTransactionRef.current = null;
+    setTransactionAlert(null);
+  }, []);
+  useEffect(() => () => activeTransactionRef.current?.abort(), []);
+
+  // Form validation and route cleanup must not erase a transaction in progress.
+  const setNotice = useCallback((notice: TransactionAlert) => {
+    setTransactionAlert((current) =>
+      blocksSubmission(current) || (!notice && current?.stage)
+        ? current
+        : notice,
+    );
+  }, []);
   const [multisig, setMultisig] = useState({
     mode: false,
     walletTransaction: null,
@@ -99,6 +119,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const activateSession = useCallback(
     (newSession: Session | null | undefined) => {
       sessionVersionRef.current++;
+      dismissTransactionAlert();
       const activeSession = newSession ?? null;
       setSession(activeSession);
       setWalletAccount(emptyWalletAccount);
@@ -112,7 +133,13 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       );
       loadWalletAccount(activeSession);
     },
-    [sessionVersionRef, setSession, sessionKitRef, loadWalletAccount],
+    [
+      dismissTransactionAlert,
+      sessionVersionRef,
+      setSession,
+      sessionKitRef,
+      loadWalletAccount,
+    ],
   );
 
   const applyNetworkEndpoints = useCallback(
@@ -274,17 +301,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 
   const submitTransaction = useWalletTransactions({
     setTransactionAlert,
-    sessionVersionRef,
     setRefresh,
     session,
     loadWalletAccount,
-    signingRef,
+    activeTransactionRef,
     multisig,
     location,
     setMultisig,
     navigate,
     showWalletConnectModal,
-    setTransactionPending,
   });
   const { ramPrice, tokenPrice, priceUnavailable, rammarket } =
     useWalletPrices();
@@ -301,9 +326,10 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     showWalletConnectModal: showWalletConnectModal,
     connectWallet: connectWallet,
     submitTransaction: submitTransaction,
-    transactionPending,
+    transactionPending: blocksSubmission(transactionAlert),
+    dismissTransactionAlert,
     transactionAlert,
-    setTransactionAlert: setTransactionAlert,
+    setTransactionAlert: setNotice,
     multisig: multisig, //{ mode: false, walletTransaction: null }
     setMultisig: setMultisig,
     tokenPrice: priceUnavailable ? null : tokenPrice,
@@ -435,17 +461,15 @@ function useSessionKit() {
 
 function useWalletTransactions({
   setTransactionAlert,
-  sessionVersionRef,
   setRefresh,
   session,
   loadWalletAccount,
-  signingRef,
+  activeTransactionRef,
   multisig,
   location,
   setMultisig,
   navigate,
   showWalletConnectModal,
-  setTransactionPending,
 }: Pick<
   WalletContextType,
   | "session"
@@ -454,67 +478,15 @@ function useWalletTransactions({
   | "setMultisig"
   | "showWalletConnectModal"
 > & {
-  sessionVersionRef: React.RefObject<number>;
-  signingRef: React.RefObject<boolean>;
+  activeTransactionRef: React.RefObject<AbortController | null>;
   setRefresh: (time: string) => void;
-  setTransactionPending: (pending: boolean) => void;
   location: ReturnType<typeof useLocation>;
   navigate: ReturnType<typeof useNavigate>;
   loadWalletAccount: (session: Session) => void;
 }) {
-  const transactionSuccess = useCallback(
-    (tx, walletTransaction, version: number) => {
-      setTransactionAlert({
-        type: "success",
-        message: "Transaction submitted.",
-        transactionId: tx.transaction_id,
-        walletTransaction,
-      });
-      setTimeout(() => {
-        if (version !== sessionVersionRef.current) return;
-        setRefresh(new Date().toISOString());
-        if (session) {
-          loadWalletAccount(session);
-        }
-      }, 1000);
-    },
-    [
-      setTransactionAlert,
-      sessionVersionRef,
-      setRefresh,
-      loadWalletAccount,
-      session,
-    ],
-  );
-
-  const transactionError = useCallback(
-    (error, walletTransaction) => {
-      if (typeof error === "string") {
-        try {
-          error = JSON.parse(error);
-        } catch {
-          // Some wallets return plain text.
-        }
-      }
-      const detail =
-        error?.details?.[0]?.message ??
-        error?.error?.details?.[0]?.message ??
-        error?.message ??
-        (typeof error === "string" ? error : "");
-      setTransactionAlert({
-        type: "error",
-        message: detail
-          ? String(detail)
-          : "The transaction failed. Check your wallet before trying again.",
-        walletTransaction: walletTransaction,
-      });
-    },
-    [setTransactionAlert],
-  );
-
   const submitTransaction = useCallback(
-    async (walletTransaction) => {
-      if (signingRef.current) return;
+    async (walletTransaction: WalletTransaction) => {
+      if (activeTransactionRef.current) return;
       if (multisig.mode === true && location.pathname !== "/wallet/msig") {
         walletTransaction.type = "msig";
 
@@ -536,76 +508,34 @@ function useWalletTransactions({
         return;
       }
 
-      const version = sessionVersionRef.current;
-      signingRef.current = true;
-      setTransactionPending(true);
-      setTransactionAlert(null);
-      try {
-        walletTransaction.account = {
-          account: session.actor.toString(),
-          permission: session.permission.toString(),
-        };
-
-        // Prepare actions with authorization
-        const actions = walletTransaction.actions;
-        const account = walletTransaction.account;
-
-        const authorization = [
-          {
-            actor: account.account,
-            permission: account.permission,
-          },
-        ];
-
-        // Check if owner permission needed
-        actions.forEach((action: ChainAction) => {
-          if (
-            action.name === "updateauth" &&
-            action.data.permission === "owner"
-          ) {
-            authorization[0].permission = "owner";
+      const controller = new AbortController();
+      activeTransactionRef.current = controller;
+      await sendWalletTransaction(
+        session,
+        walletTransaction,
+        controller.signal,
+        (alert) => {
+          if (controller.signal.aborted) return;
+          setTransactionAlert({ ...alert, walletTransaction });
+          if (!blocksSubmission(alert)) activeTransactionRef.current = null;
+          if (alert.stage === "confirmed" || alert.stage === "unknown") {
+            setRefresh(new Date().toISOString());
+            loadWalletAccount(session);
           }
-          action.authorization = action.authorization || authorization;
-        });
-
-        // Execute transaction
-        const response = await session.transact({
-          actions: actions.map((action: ChainAction) => ({
-            account: action.account,
-            name: action.name,
-            authorization: action.authorization,
-            data: action.data,
-          })),
-        });
-
-        const apiResponse = response.response;
-
-        const tx = {
-          transaction_id: String(
-            apiResponse?.transaction_id || apiResponse?.transaction?.id || "",
-          ),
-        };
-        transactionSuccess(tx, walletTransaction, version);
-      } catch (error) {
-        transactionError(error, walletTransaction);
-      } finally {
-        signingRef.current = false;
-        setTransactionPending(false);
-      }
+        },
+      );
     },
     [
-      signingRef,
+      activeTransactionRef,
       setMultisig,
-      sessionVersionRef,
-      setTransactionPending,
+      setRefresh,
+      loadWalletAccount,
       setTransactionAlert,
       location,
       multisig,
       navigate,
       session,
       showWalletConnectModal,
-      transactionError,
-      transactionSuccess,
     ],
   );
   return submitTransaction;

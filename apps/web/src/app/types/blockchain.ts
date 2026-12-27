@@ -60,6 +60,16 @@ export type WalletTransaction = {
 
 export type TransactionAlert = {
   type: "success" | "error" | "warning" | "info";
+  stage?:
+    | "signing"
+    | "broadcasting"
+    | "submitted"
+    | "confirmed"
+    | "finalityUnknown"
+    | "irreversible"
+    | "rejected"
+    | "failed"
+    | "unknown";
   message: string;
   transactionId?: string;
   walletTransaction?: WalletTransaction | null;
