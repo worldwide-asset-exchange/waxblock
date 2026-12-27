@@ -83,6 +83,8 @@ Run these commands from the repository root:
 - `npm run check:homepage` checks the [initial JavaScript budgets](CONTRIBUTING.md#homepage-javascript-budgets) against the latest web build.
 - `npm run build`: compile the API into `apps/api/build` and build the frontend into `apps/web/build`.
 - `npm test` runs both apps' tests and the budget checker tests. Use `npm run test:web` or `npm run test:api` for one app.
+- `npm run test:browser` runs the [Playwright browser regressions](CONTRIBUTING.md#browser-regressions)
+  separately from `npm run verify`.
 - `npm run format`: apply the shared Prettier configuration.
 - `npm run format:check`: check formatting with the shared Prettier configuration.
 

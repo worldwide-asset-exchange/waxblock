@@ -8,6 +8,15 @@
         "value": "open sans",
         "createdAt": "2026-12-09T21:30:02.069Z",
         "reason": "Codex: Both gauge tooltips already use Open Sans in HEAD and match the font loaded by the shared WaxBlock stylesheet."
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "apps/web/cache/browser-build/index.html"
+        ],
+        "createdAt": "2026-12-27T07:44:11.006Z",
+        "reason": "Codex: This generated Playwright entry contains the React mount point and Vite asset references. Neither the HTML nor the app source contains a scrolling marquee."
       }
     ]
   }
