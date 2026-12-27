@@ -11,9 +11,13 @@ export const fetchWalletRpc: typeof fetch = (input, options) => {
     } catch (error) {
       return Promise.reject(error);
     }
+    const timeout = AbortSignal.timeout(30_000);
     return fetch(input.slice(0, -1), {
       ...options,
       body: JSON.stringify(transaction),
+      signal: options.signal
+        ? AbortSignal.any([options.signal, timeout])
+        : timeout,
     });
   }
   return fetch(input, options);

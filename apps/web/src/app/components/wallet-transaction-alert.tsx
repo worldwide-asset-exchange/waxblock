@@ -6,11 +6,22 @@ import { WalletContext } from "../contexts/wallet-context";
 import type { TransactionAlert } from "../types/blockchain";
 import { getShortTrxId } from "../utilities/transaction";
 
+import "../../views/wallet/wallet.css";
+
 const titles = {
   success: "Success",
   error: "Error",
   warning: "Warning",
   info: "Wallet",
+  signing: "Sign transaction",
+  broadcasting: "Broadcasting transaction",
+  submitted: "Transaction submitted",
+  confirmed: "Transaction confirmed",
+  finalityUnknown: "Finality unknown",
+  irreversible: "Transaction irreversible",
+  rejected: "Wallet request rejected",
+  failed: "Transaction failed",
+  unknown: "Transaction status unknown",
 };
 
 const WalletTransactionAlert = () => {
@@ -22,24 +33,58 @@ const WalletTransactionAlert = () => {
     return () => setTransactionAlert?.(null);
   }, [pathname, setTransactionAlert]);
 
-  const alert: TransactionAlert = wallet?.transactionPending
-    ? { type: "info" as const, message: "Waiting for wallet confirmation…" }
-    : wallet?.transactionAlert;
+  const alert = wallet?.transactionAlert;
+  const canDismiss = !["signing", "broadcasting", "submitted"].includes(
+    alert?.stage,
+  );
+  const urgent = alert?.type === "error" || alert?.type === "warning";
+  const content = alert && (
+    <>
+      <strong>{titles[alert.stage ?? alert.type]}</strong>
+      <p>{alert.message}</p>
+      {canDismiss && wallet.transactionPending && (
+        <p>Dismiss this message to unlock the wallet.</p>
+      )}
+      <TransactionLinks alert={alert} />
+    </>
+  );
+
+  return (
+    <div id="transactionAlertBox" data-type={alert?.type}>
+      <div role="status" aria-atomic="true">
+        {!urgent && content}
+      </div>
+      <div role="alert" aria-atomic="true">
+        {urgent && content}
+      </div>
+      {alert && canDismiss && (
+        <button
+          type="button"
+          aria-label="Dismiss wallet message"
+          onClick={wallet.dismissTransactionAlert}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+};
+
+export default WalletTransactionAlert;
+
+function TransactionLinks({ alert }: { alert: TransactionAlert }) {
   const action = alert?.walletTransaction?.actions?.[0];
   const proposal =
-    alert?.type === "success" &&
+    (alert?.type === "success" || alert?.stage === "finalityUnknown") &&
     action?.account === "eosio.msig" &&
     action.name === "propose"
       ? action.data
       : null;
-  const urgent = alert?.type === "error" || alert?.type === "warning";
-  const content = alert && (
+  return (
     <>
-      <strong>{titles[alert.type]}</strong>
-      <p>{alert.message}</p>
       {alert.transactionId && (
         <a
-          href={`/transaction/${alert.transactionId}`}
+          href={`/transaction/${encodeURIComponent(alert.transactionId)}`}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -57,26 +102,4 @@ const WalletTransactionAlert = () => {
       )}
     </>
   );
-
-  return (
-    <div id="transactionAlertBox" data-type={alert?.type}>
-      <div role="status" aria-atomic="true">
-        {!urgent && content}
-      </div>
-      <div role="alert" aria-atomic="true">
-        {urgent && content}
-      </div>
-      {alert && !wallet.transactionPending && (
-        <button
-          type="button"
-          aria-label="Dismiss wallet message"
-          onClick={() => setTransactionAlert(null)}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  );
-};
-
-export default WalletTransactionAlert;
+}

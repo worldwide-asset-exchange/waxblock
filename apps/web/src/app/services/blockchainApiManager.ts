@@ -6,16 +6,19 @@ import {
   normalizeV2Transaction,
 } from "./historyAdapters";
 
+type ReadOptions = { signal?: AbortSignal; timeout?: number; retries?: number };
+
 const BlockchainApiManager = {
-  getInfo() {
+  getInfo(options?: ReadOptions) {
     return FetchManager.get(
       { [config.endpoints.default]: 100 },
       {
         path: "/v1/chain/get_info",
+        ...options,
       },
     );
   },
-  async getBlock(blockId) {
+  async getBlock(blockId, options?: ReadOptions) {
     if (!blockId) {
       throw new Error("Block ID is required");
     }
@@ -23,11 +26,12 @@ const BlockchainApiManager = {
       { [config.endpoints.default]: 100 },
       {
         path: "/v1/chain/get_block",
+        ...options,
         data: { block_num_or_id: blockId },
       },
     );
   },
-  async getTransaction(txnId) {
+  async getTransaction(txnId, options?: ReadOptions) {
     if (!txnId) {
       throw new Error("Transaction ID is required");
     }
@@ -35,6 +39,7 @@ const BlockchainApiManager = {
       { ...config.endpoints.historyV2 },
       {
         path: `/v2/history/get_transaction?id=${encodeURIComponent(txnId)}`,
+        ...options,
       },
     );
 

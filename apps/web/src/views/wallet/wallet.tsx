@@ -2,11 +2,8 @@ import { ChevronDown, LayoutGrid, X } from "lucide-react";
 import { use, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 
-import { WalletContext } from "../../app/contexts/wallet-context";
-
-import "./wallet.css";
-
 import config from "../../app/config";
+import { WalletContext } from "../../app/contexts/wallet-context";
 import { getWalletActiveMenu } from "../../app/utilities/route-tabs";
 import AccountSummary from "./components/account-summary";
 
