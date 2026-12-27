@@ -65,7 +65,9 @@ test("log in, validate a transfer, recover from a wallet rejection and log out",
 
   const submit = page.getByRole("button", { name: "Transfer 1.25 WAX" });
   await submit.click();
-  await expect(page.getByText(/Waiting for wallet confirmation/)).toBeVisible();
+  await expect(
+    page.getByRole("status").getByText("Sign transaction", { exact: true }),
+  ).toBeVisible();
   await expect(quantity).toBeDisabled();
   review.resolve();
   await expect(page.getByRole("alert")).toContainText(
