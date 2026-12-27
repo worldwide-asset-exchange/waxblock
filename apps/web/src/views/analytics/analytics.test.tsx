@@ -61,6 +61,7 @@ test("shows only completed UTC intervals from the selected provider and isolates
     this.listeners("connect").forEach((fn) => fn());
     for (const listener of this.listeners("txsPerSecond")) {
       listener({ timestamp: "2026-05-03T02:14:56", data: 8 });
+      listener({ timestamp: "2026-05-03T02:14:58", data: 2 });
       listener({ timestamp: "2026-05-03T02:14:59", data: 0 });
     }
     return this;
@@ -132,7 +133,7 @@ test("shows only completed UTC intervals from the selected provider and isolates
     expect(values("tfoot td")).toEqual(["30", "60"]);
 
     expect(values("dd").slice(0, 3)).toEqual(["0", "4", "8"]);
-    expect(container.textContent).toContain("2 of 30 seconds sampled");
+    expect(container.textContent).toContain("3 of 30 seconds sampled");
     await act(async () =>
       container.querySelector<HTMLButtonElement>("[aria-pressed]")!.click(),
     );

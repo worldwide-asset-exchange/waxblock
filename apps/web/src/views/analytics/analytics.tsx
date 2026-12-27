@@ -7,7 +7,7 @@ import ChartBoundary from "../../app/components/chart-boundary";
 import config from "../../app/config";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import { WalletContext } from "../../app/contexts/wallet-context";
-import { numberFormatter, useTranslation } from "../../app/i18n";
+import { useTranslation } from "../../app/i18n";
 import { formatTimestamp } from "../../app/utilities/date";
 import { numberFormat } from "../../app/utilities/format";
 import { historySeconds } from "../home/activity-history";
@@ -26,8 +26,6 @@ import {
 import HistoryChart from "./history-chart";
 
 import "./analytics.css";
-
-const averageFormat = numberFormatter({ maximumFractionDigits: 2 });
 
 function SampleCoverage({
   activity,
@@ -61,7 +59,7 @@ function LiveSamples() {
       .slice(-historySeconds)
       .flatMap(([, value]) => (value == null ? [] : [value])) ?? [];
   const average = samples.length
-    ? samples.reduce((sum, value) => sum + value, 0) / samples.length
+    ? Math.ceil(samples.reduce((sum, value) => sum + value, 0) / samples.length)
     : null;
   const blocks = [
     ["home.headBlock", count(head?.head_block_num)],
@@ -91,7 +89,7 @@ function LiveSamples() {
         </div>
         <div>
           <dt>{t("analytics.average")}</dt>
-          <dd>{average == null ? "—" : averageFormat.format(average)}</dd>
+          <dd>{average == null ? "—" : numberFormat(average)}</dd>
         </div>
         <div>
           <dt>{t("analytics.peak")}</dt>
