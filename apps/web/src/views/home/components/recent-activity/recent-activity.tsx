@@ -11,7 +11,7 @@ import Producers from "./producers";
 
 const Multisigs = lazy(() => import("./multisigs"));
 const Namebids = lazy(() => import("./namebids"));
-const Proxies = lazy(() => import("./proxies"));
+const ProxyTable = lazy(() => import("../../../../app/components/proxy-table"));
 const Richlist = lazy(() => import("./richlist"));
 
 const tabs = [
@@ -85,7 +85,7 @@ const RecentActivity = memo(function RecentActivity({
         >
           <Suspense fallback={<Skeleton height={38} count={5} />}>
             {active.id === "guilds" && <Producers producer={producer} />}
-            {active.id === "proxies" && <Proxies />}
+            {active.id === "proxies" && <ProxyTable />}
             {active.id === "richlist" && <Richlist />}
             {active.id === "namebids" && <Namebids />}
             {active.id === "multisigs" && <Multisigs />}

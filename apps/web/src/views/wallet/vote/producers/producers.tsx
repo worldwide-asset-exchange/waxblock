@@ -14,17 +14,13 @@ import LocalnetManager from "../../../../app/services/localnetManager";
 import { calculateVotingPower } from "../../../../app/utilities/account";
 import { currencyFormat, tokenFormat } from "../../../../app/utilities/format";
 
-//import producersData from "../../../../dummy-data/producers.json";
-
 const Producers = () => {
   const { t } = useTranslation();
 
   const wallet = use(WalletContext);
   const { session, walletAccount, setTransactionAlert } = wallet;
-  //const [producers, setProducers] = useState(producersData);
   const { account } = walletAccount;
-  const savedVoteProducers =
-    wallet.walletAccount?.account?.voter_info?.producers || [];
+  const savedVoteProducers = account?.voter_info?.producers || [];
   const accountActor = session?.actor?.toString() ?? "";
   const [voteProducers, setVoteProducers] = useState(savedVoteProducers);
   const selected = new Set(voteProducers);
@@ -34,19 +30,12 @@ const Producers = () => {
     setVoteProducers(savedVoteProducers);
   }
 
-  const {
-    //  isLoading,
-    // error,
-    data: producers,
-    refetch,
-  } = useQuery({
-    queryKey: [`producers`],
-
+  const { data: producers, refetch } = useQuery({
+    queryKey: ["producers"],
     queryFn: () =>
       config.network_type === "localnet"
         ? LocalnetManager.getProducers()
         : ApiManager.getProducers(),
-
     enabled: false,
   });
 
@@ -76,9 +65,6 @@ const Producers = () => {
     changeSelection(voteProducers.filter((producer) => producer !== owner));
 
   const handleClick = () => {
-    const voteProducersSorted = [...voteProducers].sort();
-    console.log(voteProducersSorted);
-
     wallet.submitTransaction({
       type: "voteproducer",
       actions: [
@@ -86,9 +72,9 @@ const Producers = () => {
           account: "eosio",
           name: "voteproducer",
           data: {
-            voter: session ? session.actor.toString() : "",
+            voter: accountActor,
             proxy: "",
-            producers: voteProducersSorted,
+            producers: [...voteProducers].sort(),
           },
         },
       ],
@@ -110,7 +96,7 @@ const Producers = () => {
             type="button"
             className="side_btn"
             value={t("vote.vote")}
-            onClick={() => handleClick()}
+            onClick={handleClick}
           />
           <span className="select-ct">
             {t("vote.selectedCount", { count: voteProducers.length })}

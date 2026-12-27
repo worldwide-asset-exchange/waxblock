@@ -46,13 +46,6 @@ export function getHomeTabFromHash(hash: string) {
   return !hash || hash === "#producers" ? "guilds" : hash.slice(1);
 }
 
-export function getSettingsActiveMenu(pathname: string) {
-  if (pathname.startsWith("/settings/network") || pathname === "/settings") {
-    return "network";
-  }
-  return "network";
-}
-
 export function contractItemLocation(
   search: URLSearchParams,
   kind: "table" | "action",

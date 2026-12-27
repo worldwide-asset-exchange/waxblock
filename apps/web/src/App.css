@@ -578,10 +578,6 @@ header .header_actions {
   background-color: #dcdcdc;
   color: #000;
 }
-.body_cont .autocomplete-active {
-  background-color: #dcdcdc !important;
-  color: #000;
-}
 
 .autocomplete-positioner,
 .wb-combobox-positioner {
@@ -589,14 +585,9 @@ header .header_actions {
 }
 
 .autocomplete-items [data-highlighted],
-.autocomplete-items [data-highlighted] span,
-.wb-combobox-item[data-highlighted] {
+.autocomplete-items [data-highlighted] span {
   background-color: #dcdcdc !important;
   color: #000 !important;
-}
-
-.body_cont .mid_sec .form_sec .form_box .custom_tokens.active {
-  display: block;
 }
 
 .account-token-list {
@@ -1036,17 +1027,9 @@ header .header_actions {
 }
 
 @media only screen and (max-width: 767px) {
-  .body_cont .wallet_sec .acc_sec .util_box .util_chart .util_chart_box {
-    display: none;
-  }
-
   .body_cont .wallet_sec .acc_sec .util_box .util_block .util_chart {
     padding-top: 12px;
     padding-bottom: 12px;
-  }
-
-  .body_cont .wallet_sec .acc_sec .util_box .util_chart .util_legends {
-    padding-bottom: 0;
   }
 }
 
@@ -1067,49 +1050,6 @@ header .header_actions {
   .body_cont .wallet_tools_sheet {
     animation: none;
   }
-}
-
-.wb-combobox {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.wb-combobox-input {
-  width: 100%;
-}
-
-.wb-combobox-trigger {
-  position: absolute;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-}
-
-.wb-combobox-popup {
-  min-width: var(--anchor-width);
-  max-height: 260px;
-  overflow: auto;
-  background: #26264e;
-  border: 1px solid #7d70f6;
-  z-index: 10000;
-}
-
-.wb-combobox-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 15px;
-  color: #fff;
-  cursor: pointer;
 }
 
 .wb-switch {
@@ -1277,8 +1217,7 @@ header .header_actions {
   border-left: 1px solid rgba(125, 112, 246, 0.16);
 }
 
-.wb-json-label,
-.wb-json-label-clickable {
+.wb-json-label {
   color: #ffffff;
   font-weight: 700;
 }
