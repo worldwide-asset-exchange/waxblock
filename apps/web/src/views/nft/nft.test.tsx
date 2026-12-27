@@ -6,6 +6,10 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import config from "../../app/config";
+import {
+  WalletContext,
+  type WalletContextType,
+} from "../../app/contexts/wallet-context";
 import FetchManager from "../../app/services/fetchManager";
 import type { NftRow } from "../../app/utilities/nft";
 import NftAssets from "../account/components/nft-assets";
@@ -71,7 +75,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(path: string) {
+async function render(path: string, tokenPrice?: number) {
   router = createMemoryRouter(
     [
       { path: "/account/:account", element: <NftAssets /> },
@@ -83,7 +87,9 @@ async function render(path: string) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <RouterProvider router={router} />
+        <WalletContext value={{ tokenPrice } as WalletContextType}>
+          <RouterProvider router={router} />
+        </WalletContext>
       </QueryClientProvider>,
     ),
   );
@@ -128,9 +134,11 @@ test("pages without accumulating cards, combines collections and resets the page
   }));
   get
     .mockResolvedValueOnce({ data: rows })
-    .mockResolvedValueOnce({ results: [simple], extra: { total: 2 } });
+    .mockResolvedValueOnce({ results: [simple], extra: { total: 2 } })
+    .mockRejectedValueOnce(new Error("Pricing unavailable"));
   await render("/account/alice?nodeUrl=local#nft-assets");
   expect(cards()).toHaveLength(20);
+  expect(container.textContent).not.toContain("Estimated Value");
   expect(container.textContent).toContain("Loaded 22 of 23 NFTs");
   await click("Next page");
   expect(cards()).toHaveLength(2);
@@ -145,6 +153,10 @@ test("pages without accumulating cards, combines collections and resets the page
   expect(cards()[1].textContent).toContain("Author: bob");
   expect(options()).toHaveLength(0);
   await click("All collections");
+  expect(options().map((option) => option.textContent)).toEqual([
+    "passes (21)",
+    "Art & more (1)",
+  ]);
   await searchCollections("missing");
   expect(document.body.textContent).toContain("No matching collections.");
   await searchCollections("ART");
@@ -158,18 +170,70 @@ test("pages without accumulating cards, combines collections and resets the page
     hash: "#nft-assets",
     search: "?nodeUrl=local&nftCollection=Art+%26+more",
   });
-  expect(options()[1].textContent).toBe("passes (21)");
-  await act(async () => options()[1].click());
+  await act(async () => options()[0].click());
   expect(container.textContent).toContain("Showing 1–20 of 22 NFTs");
   expect(
     document.querySelectorAll('[role="option"][aria-selected="true"]'),
   ).toHaveLength(2);
-  await act(async () => options()[0].click());
+  await act(async () => options()[1].click());
   expect(router.state.location.search).toBe(
     "?nodeUrl=local&nftCollection=passes",
   );
   await click("Reset filters");
   expect(router.state.location.search).toBe("?nodeUrl=local");
+  expect(get).toHaveBeenCalledTimes(3);
+});
+
+test("estimates matching AtomicAssets once per collection across pages and sorts equal counts by name", async () => {
+  const holdings = Array.from({ length: 21 }, (_, i) => ({
+    ...atomic,
+    asset_id: String(i + 1),
+  }));
+  const price = {
+    token_contract: "eosio.token",
+    token_symbol: "WAX",
+    token_precision: 8,
+    suggested_median: "1250000000",
+  };
+  get
+    .mockResolvedValueOnce({
+      data: [
+        ...holdings,
+        {
+          ...atomic,
+          asset_id: "22",
+          collection: { collection_name: "posters" },
+        },
+        { ...atomic, asset_id: "23", collection: { collection_name: "art" } },
+      ],
+    })
+    .mockResolvedValueOnce({
+      data: {
+        collections: [
+          { collection: { collection_name: "passes" }, prices: [price] },
+          {
+            collection: { collection_name: "posters" },
+            prices: [{ ...price, suggested_median: "250000000" }],
+          },
+          {
+            collection: { collection_name: "art" },
+            prices: [{ ...price, token_contract: "other.token" }],
+          },
+        ],
+      },
+    });
+  await render("/account/alice#nft-assets", 0.1);
+  expect(container.textContent).toContain("15 WAX ($1.50)");
+  await click("All collections");
+  expect(options().map((option) => option.textContent)).toEqual([
+    "passes (21)",
+    "art (1)",
+    "posters (1)",
+  ]);
+  await act(async () => options()[0].click());
+  expect(container.textContent).toContain("12.5 WAX ($1.25)");
+  await act(async () => options()[2].click());
+  expect(container.textContent).toContain("15 WAX ($1.50)");
   expect(get).toHaveBeenCalledTimes(2);
 });
 

@@ -1,7 +1,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { use, useMemo, useRef } from "react";
 import {
   Link,
   useLocation,
@@ -12,8 +12,13 @@ import {
 
 import Pagination from "../../../app/components/ui/Pagination";
 import config from "../../../app/config";
-import { useTranslation } from "../../../app/i18n";
+import { WalletContext } from "../../../app/contexts/wallet-context";
+import { numberLocale, useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
+import {
+  formatUsdBalance,
+  positivePrice,
+} from "../../../app/utilities/account-prices";
 import { numberFormat } from "../../../app/utilities/format";
 import {
   getAssetInfo,
@@ -151,15 +156,22 @@ function CollectionFilters({
 }) {
   const { t } = useTranslation();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const { collections, counts } = useMemo(() => {
+  const { collections, counts, atomicCollections } = useMemo(() => {
     const counts = new Map<string, number>();
+    const atomicCollections = new Set<string>();
     for (const row of rows) {
       const name = getCollectionName(row);
-      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+      if (!name) continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+      if (row.contract === "atomicassets") atomicCollections.add(name);
     }
     return {
-      collections: [...counts.keys()].sort((a, b) => a.localeCompare(b)),
+      collections: [...counts.keys()].sort(
+        (a, b) =>
+          counts.get(b)! - counts.get(a)! || a.localeCompare(b, numberLocale),
+      ),
       counts,
+      atomicCollections,
     };
   }, [rows]);
 
@@ -228,6 +240,51 @@ function CollectionFilters({
           {t("account.resetFilters")}
         </button>
       )}
+      {config.network_type === "mainnet" && atomicCollections.size > 0 && (
+        <InventoryValue collections={atomicCollections} selected={selected} />
+      )}
+    </div>
+  );
+}
+
+function InventoryValue({
+  collections,
+  selected,
+}: {
+  collections: Set<string>;
+  selected: Set<string>;
+}) {
+  const { t } = useTranslation();
+  const { account } = useParams();
+  const price = positivePrice(use(WalletContext)?.tokenPrice);
+  const { data, isError } = useQuery({
+    queryKey: ["nftInventoryPrices", config.network, account],
+    queryFn: ({ signal }) =>
+      BlockchainApiManager.getNftInventoryPrices(account!, signal),
+    retry: false,
+    staleTime: 60_000,
+  });
+  if (!data || isError) return null;
+
+  let units = 0n;
+  for (const name of collections) {
+    if (!selected.size || selected.has(name)) units += data.get(name) ?? 0n;
+  }
+  const amount = Number(units) / 10 ** config.token_precision;
+  if (!amount || !Number.isFinite(amount)) return null;
+  const value = amount.toLocaleString(numberLocale, {
+    maximumFractionDigits:
+      amount >= 1000 ? 0 : amount < 0.01 ? config.token_precision : 2,
+  });
+  return (
+    <div className="nft-estimate" title={t("nft.estimateSource")}>
+      {t("nft.estimatedValue")}{" "}
+      <strong>
+        <bdi>
+          {value} {config.token_symbol}
+        </bdi>
+      </strong>
+      {price && <bdi> ({formatUsdBalance(amount, price)})</bdi>}
     </div>
   );
 }

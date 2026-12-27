@@ -63,6 +63,17 @@
   margin-bottom: 14px;
 }
 
+.nft-estimate {
+  margin-inline-start: auto;
+  text-align: end;
+  color: #c5c5df;
+
+  strong {
+    color: #fff;
+    font-size: 16px;
+  }
+}
+
 .nft-collection-trigger {
   display: flex;
   align-items: center;
@@ -205,7 +216,7 @@
   color: #c5c5df;
 
   strong {
-    font-size: 16px;
+    font-size: 15px;
     line-height: 1.35;
   }
   strong a {
@@ -288,6 +299,11 @@
 }
 
 @media (max-width: 767px) {
+  .nft-estimate {
+    order: 2;
+    width: 100%;
+    text-align: start;
+  }
   .nft-collection-label {
     display: flex;
     align-items: center;
@@ -320,7 +336,7 @@
   .nft-caption {
     padding: 8px;
     strong {
-      font-size: 14px;
+      font-size: 13px;
     }
   }
 }

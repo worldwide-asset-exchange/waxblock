@@ -10,6 +10,8 @@
   "range": "Showing {{first}}–{{last}} of {{total}} NFTs",
   "pages": "NFT pages",
   "allCollections": "All collections",
+  "estimatedValue": "Estimated Value:",
+  "estimateSource": "AtomicMarket suggested median prices",
   "searchCollections": "Search collections",
   "noCollections": "No matching collections.",
   "noMatches": "No NFTs match the selected collections.",
