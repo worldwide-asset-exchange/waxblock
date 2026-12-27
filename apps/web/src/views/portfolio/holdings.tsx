@@ -1,5 +1,11 @@
 import { Tabs } from "@base-ui/react/tabs";
-import { ArrowDown, ArrowUp, ChevronRight, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Trash2,
+} from "lucide-react";
 import { useId, useState } from "react";
 import JdenticonModule from "react-jdenticon";
 import { Link } from "react-router";
@@ -99,21 +105,24 @@ export default function Holdings({
           </Tabs.List>
           {tab === "accounts" && rows.length > 1 && !hidden && (
             <div className="portfolio-controls portfolio-sort">
-              <select
-                aria-label={t("portfolio.sort")}
-                value={sort}
-                onChange={(event) => {
-                  const next = event.target.value as Sort;
-                  setSort(next);
-                  setAscending(next === "name");
-                }}
-              >
-                {config.network_type === "mainnet" && (
-                  <option value="value">{t("portfolio.sortValue")}</option>
-                )}
-                <option value="liquid">{t("portfolio.liquid")}</option>
-                <option value="name">{t("common.name")}</option>
-              </select>
+              <span className="portfolio-sort-field">
+                <select
+                  aria-label={t("portfolio.sort")}
+                  value={sort}
+                  onChange={(event) => {
+                    const next = event.target.value as Sort;
+                    setSort(next);
+                    setAscending(next === "name");
+                  }}
+                >
+                  {config.network_type === "mainnet" && (
+                    <option value="value">{t("portfolio.sortValue")}</option>
+                  )}
+                  <option value="liquid">{t("portfolio.liquid")}</option>
+                  <option value="name">{t("common.name")}</option>
+                </select>
+                <ChevronDown size={16} aria-hidden />
+              </span>
               <button
                 type="button"
                 title={direction}

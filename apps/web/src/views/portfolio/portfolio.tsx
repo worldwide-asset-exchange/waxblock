@@ -1,13 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Check,
-  Eye,
-  EyeOff,
-  Plus,
-  RefreshCw,
-  Undo2,
-  Wallet,
-} from "lucide-react";
+import { Eye, EyeOff, Plus, RefreshCw, Undo2, Wallet } from "lucide-react";
 import { use, useMemo, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
@@ -65,7 +57,7 @@ function PortfolioList() {
           <p>{t("portfolio.description", { network })}</p>
         </div>
         <div className="portfolio-controls">
-          <ImportAccounts portfolio={portfolio} />
+          <ImportAccounts portfolio={portfolio} onImport={focusAdd} />
           {!empty && (
             <>
               <button
@@ -132,9 +124,14 @@ function PortfolioList() {
   );
 }
 
-function ImportAccounts({ portfolio }: { portfolio: PortfolioState }) {
+function ImportAccounts({
+  portfolio,
+  onImport,
+}: {
+  portfolio: PortfolioState;
+  onImport: () => void;
+}) {
   const { t } = useTranslation();
-  const importedRef = useRef<HTMLSpanElement>(null);
   const wallet = use(WalletContext);
   const kit = wallet?.sessionKit;
   const session = wallet?.session;
@@ -167,21 +164,11 @@ function ImportAccounts({ portfolio }: { portfolio: PortfolioState }) {
         </button>
       </div>
     );
-  const connected = newAccountNames([], [active, ...(saved.data ?? [])]);
-  if (!connected.length || saved.isLoading) return null;
-  const fresh = newAccountNames(portfolio.accounts, connected);
-  if (!fresh.length)
-    return (
-      <span
-        role="status"
-        className="portfolio-imported"
-        ref={importedRef}
-        tabIndex={-1}
-      >
-        <Check size={16} aria-hidden />
-        {t("portfolio.imported")}
-      </span>
-    );
+  const fresh = newAccountNames(portfolio.accounts, [
+    active,
+    ...(saved.data ?? []),
+  ]);
+  if (saved.isLoading || !fresh.length) return null;
   return (
     <button
       className="portfolio-import"
@@ -189,7 +176,7 @@ function ImportAccounts({ portfolio }: { portfolio: PortfolioState }) {
       disabled={saved.isFetching}
       onClick={() => {
         portfolio.add(fresh);
-        requestAnimationFrame(() => importedRef.current?.focus());
+        onImport();
       }}
     >
       <Wallet size={16} aria-hidden />
@@ -247,7 +234,7 @@ function AddAccounts({
         <textarea
           id="portfolio-account"
           name="accounts"
-          rows={2}
+          rows={1}
           ref={accounts.length ? focusOnMount : null}
           autoComplete="off"
           autoCapitalize="none"
@@ -257,6 +244,7 @@ function AddAccounts({
           onChange={() => setError("")}
         />
         <button type="submit" className="primary">
+          <Plus size={16} aria-hidden />
           {t("portfolio.add")}
         </button>
       </div>

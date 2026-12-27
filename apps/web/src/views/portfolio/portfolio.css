@@ -52,13 +52,6 @@
     gap: 10px;
     justify-content: space-between;
   }
-  .portfolio-imported {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--muted);
-    font-size: 13px;
-  }
   .portfolio-controls,
   .portfolio-notice {
     justify-content: flex-start;
@@ -82,9 +75,6 @@
   input {
     font-size: 16px;
     flex: 1 1 160px;
-  }
-  textarea {
-    resize: vertical;
   }
   button,
   select {
@@ -128,7 +118,29 @@
       font-weight: 600;
     }
     .portfolio-controls {
-      align-items: end;
+      align-items: start;
+      gap: 10px;
+    }
+    textarea,
+    button.primary {
+      min-height: 44px;
+      padding-inline: 14px;
+    }
+    textarea {
+      padding-block: 9px;
+      line-height: 24px;
+      max-height: 164px;
+      resize: vertical;
+      @supports (field-sizing: content) {
+        field-sizing: content;
+        resize: none;
+      }
+      &[aria-invalid="true"] {
+        border-color: #ffcb84;
+      }
+    }
+    p {
+      margin: 7px 0 0;
     }
   }
   .portfolio-status {
@@ -209,11 +221,24 @@
   }
   .portfolio-sort {
     gap: 5px;
-    select {
-      padding: 5px 8px;
-    }
     button {
       padding: 7px 9px;
+    }
+  }
+  .portfolio-sort-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    select {
+      appearance: none;
+      padding-block: 5px;
+      padding-inline: 10px 32px;
+    }
+    svg {
+      position: absolute;
+      inset-inline-end: 9px;
+      pointer-events: none;
     }
   }
   .account-grid {
@@ -447,7 +472,6 @@
         display: contents;
       }
       .portfolio-import,
-      .portfolio-imported,
       .portfolio-controls .portfolio-controls {
         order: 2;
         width: 100%;
@@ -498,11 +522,11 @@
       }
     }
     .portfolio-toolbar {
-      gap: 4px 8px;
+      gap: 4px 6px;
       margin-top: 4px;
     }
     [role="tablist"] {
-      gap: 12px;
+      gap: 10px;
     }
     button[role="tab"] {
       font-size: 14px;
@@ -513,7 +537,7 @@
       margin-inline-start: auto;
       margin-block: 4px;
       select {
-        padding-inline: 5px;
+        padding-inline: 8px 30px;
         min-height: 42px;
       }
     }

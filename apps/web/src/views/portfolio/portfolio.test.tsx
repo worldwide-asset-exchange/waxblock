@@ -178,11 +178,9 @@ test("imports unique connected names for this chain only, preserving labels and 
   });
   expect(chain.getAccount).toHaveBeenCalledTimes(3);
   expect(find(".portfolio-import")).toBeNull();
-  expect(find(".portfolio-imported").textContent).toContain(
-    "All connected accounts",
-  );
+  expect(find(".portfolio-heading [role=status]")).toBeNull();
   await settle();
-  expect(document.activeElement).toBe(find(".portfolio-imported"));
+  expect(document.activeElement).toBe(find(".portfolio-heading .primary"));
   await click('[aria-label="Details for bob"]');
   await click(".portfolio-remove");
   expect(find(".portfolio-import").textContent).toContain("(1)");
