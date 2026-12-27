@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense } from "react";
+import { lazy, memo, Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import Skeleton from "react-loading-skeleton";
 import { Link, useLocation } from "react-router";
@@ -46,7 +46,13 @@ const RecentActivity = memo(function RecentActivity({
 }) {
   const { t } = useTranslation();
 
-  const { hash, search } = useLocation();
+  const { hash, search, state } = useLocation();
+  useEffect(() => {
+    if (state?.scrollToRankings && hash === "#producers")
+      document
+        .getElementById("home-rankings")
+        ?.scrollIntoView({ block: "center" });
+  }, [hash, state]);
   const active =
     tabs.find(({ id }) => id === getHomeTabFromHash(hash)) ?? tabs[0];
 

@@ -137,9 +137,18 @@ test("More opens without hover, dismisses on focus exit and restores focus on Es
   expect(menu.hidden).toBe(true);
   await act(async () => more.click());
   expect(menu.hidden).toBe(false);
-  expect(menu.querySelector('a[href="/transactions"]')?.textContent).toBe(
+  expect(
+    Array.from(menu.querySelectorAll("h3"), (heading) => heading.textContent),
+  ).toEqual(["Explore", "Analytics", "Tools", "Governance"]);
+  expect(menu.querySelector('a[href="/transactions"]')?.textContent).toContain(
     "Transactions",
   );
+  expect(
+    menu
+      .querySelector('a[href="/resources"]')
+      ?.closest("section")
+      ?.querySelector("h3")?.textContent,
+  ).toBe("Tools");
   expect(more.getAttribute("aria-expanded")).toBe("true");
   const link = menu.querySelector("a")!;
   await act(async () => {

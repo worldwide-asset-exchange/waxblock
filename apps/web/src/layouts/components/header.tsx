@@ -1,4 +1,15 @@
-import { X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Blocks,
+  Calculator,
+  ChevronDown,
+  Coins,
+  Gavel,
+  Layers,
+  Users,
+  Vote,
+  X,
+} from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -19,6 +30,9 @@ import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { languages, translate, useTranslation } from "../../app/i18n";
 import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
+
+import "./more-menu.css";
+
 import ManageAccounts from "./manage-accounts";
 import NetworkSelector from "./network-selector";
 import Search from "./search";
@@ -37,58 +51,109 @@ const collapsedHeaderQuery = "(max-width: 1200px)";
 
 const moreMenuGroups = [
   {
-    title: "navigation.statistics" as const,
+    title: "navigation.explore",
     links: [
       {
-        label: "navigation.chain" as const,
-        to: "/chain",
+        label: "common.transactions",
+        to: "/transactions",
+        icon: ArrowLeftRight,
+        description: "navigation.transactionHint",
       },
       {
-        label: "calculator.title" as const,
-        to: "/resources",
-      },
-      ...(config.network_type === "localnet"
-        ? []
-        : [
-            {
-              label: "common.transactions" as const,
-              to: "/transactions",
-            },
-          ]),
-      {
-        label: "common.protocolFeatures" as const,
-        to: "/protocol-features",
-      },
-    ],
-  },
-  {
-    title: "navigation.validators" as const,
-    links: [
-      {
-        label: "common.vote" as const,
-        to: "/vote",
-      },
-    ],
-  },
-  {
-    title: "common.accounts" as const,
-    links: [
-      {
-        label: "common.nameBids" as const,
-        to: "/namebids",
-      },
-    ],
-  },
-  {
-    title: "navigation.misc" as const,
-    links: [
-      {
-        label: "common.tokens" as const,
+        label: "common.tokens",
         to: "/tokens",
+        icon: Coins,
+        description: "navigation.tokensHint",
       },
     ],
   },
-];
+  {
+    title: "navigation.analytics",
+    links: [
+      {
+        label: "navigation.chain",
+        to: "/chain",
+        icon: Blocks,
+        description: "navigation.chainHint",
+      },
+      {
+        label: "navigation.validators",
+        to: "/#producers",
+        icon: Users,
+        description: "navigation.validatorsHint",
+      },
+    ],
+  },
+  {
+    title: "navigation.tools",
+    links: [
+      {
+        label: "calculator.title",
+        to: "/resources",
+        icon: Calculator,
+        description: "navigation.calculatorHint",
+      },
+      {
+        label: "common.nameBids",
+        to: "/namebids",
+        icon: Gavel,
+        description: "navigation.bidsHint",
+      },
+    ],
+  },
+  {
+    title: "navigation.governance",
+    links: [
+      {
+        label: "common.vote",
+        to: "/vote",
+        icon: Vote,
+        description: "navigation.voteHint",
+      },
+      {
+        label: "common.protocolFeatures",
+        to: "/protocol-features",
+        icon: Layers,
+        description: "navigation.protocolHint",
+      },
+    ],
+  },
+] as const;
+
+function MoreLinks({
+  links,
+  onNavigate,
+}: {
+  links: (typeof moreMenuGroups)[number]["links"];
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const { pathname, hash } = useLocation();
+  return links.map(({ label, to, icon: Icon, description }) => {
+    if (to === "/transactions" && config.network_type === "localnet")
+      return null;
+    const current =
+      pathname === to ||
+      pathname + hash === to ||
+      pathname.startsWith(to + "/");
+    return (
+      <Link
+        key={to}
+        className="more-link"
+        to={to}
+        state={to === "/#producers" ? { scrollToRankings: true } : undefined}
+        aria-current={current ? "page" : undefined}
+        onClick={onNavigate}
+      >
+        <Icon aria-hidden="true" size={19} />
+        <span>
+          {t(label)}
+          <small>{t(description)}</small>
+        </span>
+      </Link>
+    );
+  });
+}
 
 const MoreMenu = ({ active }: { active: boolean }) => {
   const { t } = useTranslation();
@@ -123,6 +188,7 @@ const MoreMenu = ({ active }: { active: boolean }) => {
 
   return (
     <li
+      className="more-trigger"
       ref={menuRef}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse" && !open) setOpen("hover");
@@ -148,23 +214,13 @@ const MoreMenu = ({ active }: { active: boolean }) => {
       >
         {t("navigation.more")}
       </button>
-      <div className="sub_menu" id="more-links" hidden={!open}>
-        <div className="sub_menu_inner">
-          {moreMenuGroups.map(({ title, links }) => (
-            <ul key={title}>
-              <li>
-                <h3>{t(title)}</h3>
-              </li>
-              {links.map(({ label, to }) => (
-                <li key={to}>
-                  <Link to={to} onClick={() => setOpen(null)}>
-                    {t(label)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ))}
-        </div>
+      <div className="more-panel" id="more-links" hidden={!open}>
+        {moreMenuGroups.map(({ title, links }) => (
+          <section key={title}>
+            <h3>{t(title)}</h3>
+            <MoreLinks links={links} onNavigate={() => setOpen(null)} />
+          </section>
+        ))}
       </div>
     </li>
   );
@@ -194,15 +250,23 @@ const HeaderMenu = ({
       </Link>
     </li>
     {drawer ? (
-      moreMenuGroups.flatMap(({ links }) =>
-        links.map(({ label, to }) => (
-          <li key={to} className={currentPath === to ? "active" : ""}>
-            <Link to={to} onClick={onNavigate}>
-              {translate(label)}
-            </Link>
-          </li>
-        )),
-      )
+      moreMenuGroups.map(({ title, links }) => (
+        <li key={title}>
+          <details
+            className="more-group"
+            open={links.some(
+              ({ to }) =>
+                currentPath === to || currentPath.startsWith(to + "/"),
+            )}
+          >
+            <summary>
+              {translate(title)}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <MoreLinks links={links} onNavigate={onNavigate} />
+          </details>
+        </li>
+      ))
     ) : (
       <MoreMenu active={activeMenu === "more" || activeMenu === "tokens"} />
     )}

@@ -1,0 +1,83 @@
+.more-trigger {
+  position: relative;
+}
+.more-panel:not([hidden]) {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: calc(50% - 304px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+  width: 608px;
+  max-height: calc(100dvh - 68px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 14px 14px;
+  border: 1px solid #34345e;
+  border-radius: 12px;
+  background: #131331;
+  box-shadow: 0 14px 36px #03031866;
+}
+.more-panel h3 {
+  color: #b9b2ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 18px;
+  text-transform: uppercase;
+  margin: 0 12px 5px;
+}
+header .site_menu li a.more-link {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.more-link svg {
+  flex: none;
+  color: #afa6ff;
+  margin-top: 1px;
+}
+.more-link small {
+  display: block;
+  margin-top: 2px;
+  color: #c5c5e0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+.more-link:is(:hover, :focus-visible, [aria-current]),
+.more-group summary:is(:hover, :focus-visible) {
+  background: #26264e;
+}
+.more-link:focus-visible,
+.more-group summary:focus-visible {
+  outline: 2px solid #b9b2ff;
+}
+.more-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #dcdcdc;
+  border-radius: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.more-group summary::-webkit-details-marker {
+  display: none;
+}
+.more-group[open] summary {
+  color: #b9b2ff;
+}
+.more-group[open] summary svg {
+  transform: rotate(180deg);
+}
