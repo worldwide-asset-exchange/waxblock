@@ -1,255 +1,269 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Combobox } from "@base-ui/react/combobox";
+import { useQuery } from "@tanstack/react-query";
+import { Check, ChevronDown } from "lucide-react";
+import { useMemo, useRef } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 
-import ImageLoader from "../../../app/components/image-loader";
+import Pagination from "../../../app/components/ui/Pagination";
+import config from "../../../app/config";
 import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { numberFormat } from "../../../app/utilities/format";
 import {
-  getAssetId,
-  getAuthor,
+  getAssetInfo,
   getCollectionName,
-  getImage,
-  getName,
-  getVideo,
+  type NftRow,
 } from "../../../app/utilities/nft";
+import AssetMedia from "../../nft/asset-media";
 
-const NftAssets = () => {
+const pageSize = 20;
+
+export default function NftAssets() {
   const { t } = useTranslation();
+  const { account } = useParams();
+  const { atomicassets } = config.endpoints.nfts;
+  const { data, isPending, isError, isFetching, refetch } = useQuery({
+    queryKey: ["nfts", config.network, account],
+    queryFn: ({ signal }) => BlockchainApiManager.getNfts(account, { signal }),
+    enabled: Boolean(account && atomicassets),
+  });
 
-  const params = useParams();
-  const [filterCollections, setFilterCollections] = useState(
-    () => new Set<string>(),
+  if (!atomicassets) return <p role="status">{t("nft.unavailable")}</p>;
+  if (isPending) return <p role="status">{t("account.loading")}</p>;
+  return (
+    <div className="nft-view">
+      {isError && (
+        <div
+          className="nft-toolbar nft-notice"
+          role={data ? "status" : "alert"}
+        >
+          {data ? t("nft.refreshError") : t("nft.galleryError")}
+          <button
+            type="button"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+      {data &&
+        (data.data.length ? (
+          <Gallery rows={data.data} total={data.total} />
+        ) : (
+          <p role="status">{t("nft.noNftsFound")}</p>
+        ))}
+    </div>
   );
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<unknown>(null);
-  const [nfts, setNfts] = useState(null);
-  const [page, setPage] = useState(1);
+}
 
-  useEffect(() => {
-    const controller = new AbortController();
+function Gallery({ rows, total }: { rows: NftRow[]; total: number }) {
+  const { t } = useTranslation();
+  const [search] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const selected = new Set(search.getAll("nftCollection").filter(Boolean));
+  const filtered = selected.size
+    ? rows.filter((row) => selected.has(getCollectionName(row)))
+    : rows;
+  const pageCount = Math.ceil(filtered.length / pageSize);
+  const requested = Number(search.get("nftPage"));
+  const page =
+    Number.isSafeInteger(requested) && requested > 0 && pageCount
+      ? Math.min(requested, pageCount) - 1
+      : 0;
+  const start = page * pageSize;
+  const visible = filtered.slice(start, start + pageSize);
+  function update(filters: Set<string>, nextPage = 0) {
+    const params = new URLSearchParams(search);
+    params.delete("nftCollection");
+    for (const name of filters) params.append("nftCollection", name);
+    params.delete("nftPage");
+    if (nextPage) params.set("nftPage", String(nextPage + 1));
+    navigate({ search: params.toString(), hash }, { replace: true });
+  }
 
-    BlockchainApiManager.getNfts(params.account, { signal: controller.signal })
-      .then((data) => {
-        if (controller.signal.aborted) return;
-        setNfts(data);
-        setIsLoading(false);
-      })
-      .catch((fetchError) => {
-        if (controller.signal.aborted || fetchError?.name === "AbortError") {
-          return;
-        }
-        setError(fetchError);
-        setIsLoading(false);
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [params.account]);
-
-  const collections = useMemo(() => {
-    if (!nfts) return [];
-
-    const collections = [];
-    nfts.data.forEach((nft) => {
-      const newCollection =
-        nft.contract === "atomicassets"
-          ? nft.collection.collection_name
-          : nft.category;
-      const collection = collections.find(
-        (collection) => collection === newCollection,
-      );
-      if (!collection) {
-        collections.push(newCollection);
-      }
-    });
-
-    return collections;
-  }, [nfts]);
-
-  const filteredNfts = useMemo(() => {
-    if (!nfts) return [];
-
-    return nfts.data.filter((nft) => {
-      const collection =
-        nft.contract === "atomicassets"
-          ? nft.collection.collection_name
-          : nft.category;
-      return filterCollections.size ? filterCollections.has(collection) : true;
-    });
-  }, [nfts, filterCollections]);
-
-  const itemsPerPage = 20;
-
-  const pageCount = useMemo(
-    () => Math.ceil(filteredNfts.length / itemsPerPage),
-    [filteredNfts.length, itemsPerPage],
+  const pagination = pageCount > 1 && (
+    <Pagination
+      page={page}
+      pageCount={pageCount}
+      ariaLabel={t("nft.pages")}
+      onPageChange={(next) => {
+        update(selected, next);
+        resultsRef.current?.focus({ preventScroll: true });
+        resultsRef.current?.scrollIntoView({ block: "start" });
+      }}
+    />
   );
-
-  const currentItems = useMemo(
-    () => filteredNfts.slice(0, page * itemsPerPage),
-    [filteredNfts, page, itemsPerPage],
-  );
-
-  const handlePageClick = (page) => {
-    setPage(page);
-  };
 
   return (
     <>
-      {isLoading ? <p>{t("account.loading")}</p> : null}
-
-      {error ? <p>{t("account.errorFetching")}</p> : null}
-
-      {nfts ? (
-        <>
-          <h3>
-            {t("account.nftCount", {
-              shown: numberFormat(filteredNfts.length),
-              total: numberFormat(nfts.total),
-            })}
-          </h3>
-
-          {filterCollections.size ? (
-            <>
-              <h3>{t("account.filteredCollections")}</h3>
-              <p>{[...filterCollections].join(", ")}</p>
-            </>
-          ) : null}
-          <h3>{t("account.filterByCollection")}</h3>
-          {collections.map((collection) => (
-            <button
-              type="button"
-              className={`more_btn ${
-                filterCollections.has(collection) ? "active" : ""
-              }`}
-              style={{
-                marginBottom: "10px",
-                padding: "10px",
-                width: "auto",
-                cursor: "pointer",
-                marginRight: "10px",
-                fontSize: "12px",
-                lineHeight: "14px",
-                background: filterCollections.has(collection)
-                  ? "#7D70F6"
-                  : "#404047",
-              }}
-              key={collection}
-              onClick={() => {
-                setFilterCollections((filterCollections) => {
-                  const next = new Set(filterCollections);
-                  if (!next.delete(collection)) next.add(collection);
-                  return next;
-                });
-                setPage(1);
-              }}
-            >
-              {collection}
-            </button>
-          ))}
-
-          <div className="assets_tiles">
-            {currentItems.map((nft) => (
-              <div
-                className="assets_tile"
-                key={`${nft.contract}:${getAssetId(nft)}`}
-              >
-                <figure
-                  style={{
-                    height: "250px",
-                    display: "flex",
-                    justifyContent: "center",
-                    alignItems: "center",
-                  }}
-                >
-                  {getImage(nft) ? (
-                    <>
-                      <ImageLoader
-                        src={getImage(nft)}
-                        style={{
-                          maxHeight: "250px",
-                          maxWidth: "250px" /*verticalAlign: "unset"*/,
-                        }}
-                        className="card-img-top"
-                      />
-                    </>
-                  ) : null}
-                  {!getImage(nft) && getVideo(nft) ? (
-                    <video
-                      controls
-                      style={{
-                        maxHeight: "250px",
-                        maxWidth: "250px" /*width: "100%"*/,
-                      }}
-                      className="card-img-top"
-                    >
-                      <source src={getVideo(nft)} type="video/mp4" />
-                    </video>
-                  ) : null}
-                  {!getImage(nft) && !getVideo(nft) ? (
-                    <img
-                      src={`/no-image.png`}
-                      alt=""
-                      style={{
-                        maxHeight: "250px",
-                        maxWidth: "250px" /*verticalAlign: "unset"*/,
-                      }}
-                      className="card-img-top"
-                    />
-                  ) : null}
-                </figure>
-                <div className="text_row">
-                  <h3>
-                    <span>{getName(nft)}</span>
-                  </h3>
-                </div>
-                <div className="text_row">
-                  <h3>
-                    <span>
-                      {t("account.id")} {getAssetId(nft)}
-                    </span>
-                  </h3>
-                </div>
-                <div className="text_row">
-                  <h3>
-                    <span>
-                      {" "}
-                      {t("account.collection")} {getCollectionName(nft)}
-                    </span>
-                  </h3>
-                </div>
-                <div className="text_row">
-                  <h3>
-                    <span>
-                      {t("account.author")}{" "}
-                      <Link to={`/account/${getAuthor(nft)}`}>
-                        {getAuthor(nft)}
-                      </Link>
-                    </span>
-                  </h3>
-                </div>
-              </div>
-            ))}
-          </div>
-          {page + 1 <= pageCount ? (
-            <div style={{ textAlign: "center" }}>
-              <button
-                type="button"
-                className="more_btn"
-                onClick={() => {
-                  handlePageClick(page + 1);
-                }}
-              >
-                {t("common.viewMore")}
-              </button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+      {total > rows.length && (
+        <p role="status">
+          {t("nft.partial", {
+            loaded: numberFormat(rows.length),
+            total: numberFormat(total),
+          })}
+        </p>
+      )}
+      <CollectionFilters rows={rows} selected={selected} onChange={update} />
+      <div ref={resultsRef} tabIndex={-1} className="nft-toolbar nft-results">
+        <span role="status">
+          {visible.length
+            ? t("nft.range", {
+                first: numberFormat(start + 1),
+                last: numberFormat(start + visible.length),
+                total: numberFormat(filtered.length),
+              })
+            : t("nft.noMatches")}
+        </span>
+        {pagination}
+      </div>
+      <ul className="nft-grid" aria-label={t("account.nftAssets")}>
+        {visible.map((row, offset) => {
+          const info = getAssetInfo(row);
+          const key = info.id
+            ? `${info.type}:${info.id}`
+            : `missing:${start + offset}`;
+          return <AssetCard key={key} row={row} info={info} />;
+        })}
+      </ul>
+      {pagination}
     </>
   );
-};
+}
 
-export default NftAssets;
+function CollectionFilters({
+  rows,
+  selected,
+  onChange,
+}: {
+  rows: NftRow[];
+  selected: Set<string>;
+  onChange: (filters: Set<string>) => void;
+}) {
+  const { t } = useTranslation();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { collections, counts } = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const name = getCollectionName(row);
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return {
+      collections: [...counts.keys()].sort((a, b) => a.localeCompare(b)),
+      counts,
+    };
+  }, [rows]);
+
+  if (!collections.length && !selected.size) return null;
+  const names = [...selected];
+  const summary = names.join(", ") || t("nft.allCollections");
+
+  return (
+    <div className="nft-toolbar">
+      <Combobox.Root
+        multiple
+        autoHighlight
+        items={collections}
+        value={names}
+        onValueChange={(values) =>
+          onChange(new Set(values.filter((name) => counts.has(name))))
+        }
+      >
+        <Combobox.Label className="nft-collection-label">
+          {t("account.filterByCollection")}
+        </Combobox.Label>
+        <Combobox.Trigger
+          ref={triggerRef}
+          className="nft-collection-trigger"
+          title={summary}
+        >
+          <span>{summary}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </Combobox.Trigger>
+        <Combobox.Portal>
+          <Combobox.Positioner
+            className="wb-combobox-positioner"
+            align="start"
+            sideOffset={5}
+          >
+            <Combobox.Popup className="nft-collection-popup">
+              <Combobox.Input
+                aria-label={t("nft.searchCollections")}
+                placeholder={t("nft.searchCollections")}
+              />
+              <Combobox.Empty>{t("nft.noCollections")}</Combobox.Empty>
+              <Combobox.List>
+                {(name: string, index) => (
+                  <Combobox.Item key={name} index={index} value={name}>
+                    <span>
+                      <bdi>{name}</bdi> ({numberFormat(counts.get(name))})
+                    </span>
+                    <Combobox.ItemIndicator>
+                      <Check size={16} aria-hidden="true" />
+                    </Combobox.ItemIndicator>
+                  </Combobox.Item>
+                )}
+              </Combobox.List>
+            </Combobox.Popup>
+          </Combobox.Positioner>
+        </Combobox.Portal>
+      </Combobox.Root>
+      {selected.size > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange(new Set());
+            triggerRef.current?.focus();
+          }}
+        >
+          {t("account.resetFilters")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function AssetCard({
+  row,
+  info,
+}: {
+  row: NftRow;
+  info: ReturnType<typeof getAssetInfo>;
+}) {
+  const { t } = useTranslation();
+  const { id, type, name, collection, author, mint } = info;
+  const title = name || (id ? t("nft.unnamed", { id }) : t("common.unknown"));
+  const to = id ? `/nft/${type}/${id}` : undefined;
+  return (
+    <li>
+      <AssetMedia row={row} name={title} to={to} />
+      <div className="nft-caption">
+        <strong>{to ? <Link to={to}>{title}</Link> : title}</strong>
+        <span>
+          {id ? t("nft.idLabel", { id }) : t("account.idUnavailable")}
+        </span>
+        {collection && (
+          <span>
+            <bdi>{collection}</bdi>
+            {mint && <b> #{mint}</b>}
+          </span>
+        )}
+        {author && (
+          <span>
+            {t("account.author")}{" "}
+            <Link to={`/account/${author}`}>{author}</Link>
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}

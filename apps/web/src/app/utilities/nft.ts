@@ -1,196 +1,124 @@
 import { getMediaUrl } from "./media";
 
-const getAssetId = (nftsRow) => {
-  if (!nftsRow) return null;
+type Attributes = Record<string, unknown>;
+type Id = string | number;
 
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.asset_id;
-  } else {
-    return nftsRow.assetId;
-  }
+// SimpleAssets responses can omit the contract and use camelCase IDs.
+export type NftRow = {
+  contract?: string;
+  owner?: string | null;
+  burned_by_account?: string | null;
+  assetId?: Id;
+  author?: string;
+  category?: string;
+  idata?: Attributes;
+  mdata?: Attributes;
+  asset_id?: Id;
+  name?: string;
+  collection?: { collection_name?: string; author?: string };
+  schema?: { schema_name?: string };
+  template?: {
+    template_id?: Id;
+    immutable_data?: Attributes;
+    mutable_data?: Attributes;
+  };
+  template_mint?: Id;
+  minted_at_block?: Id;
+  minted_at_time?: Id;
+  is_transferable?: boolean;
+  is_burnable?: boolean;
+  data?: Attributes;
+  immutable_data?: Attributes;
+  mutable_data?: Attributes;
 };
 
-const getType = (nftsRow) => {
-  if (!nftsRow) return null;
+const text = (value: unknown) =>
+  typeof value === "string" ? value.trim() : "";
 
-  if (nftsRow.contract === "atomicassets") {
-    return "atomicassets";
-  } else {
-    return "simpleassets";
-  }
-};
+function accountName(value: unknown) {
+  const name = text(value);
+  return /^(?!\.+$)[a-z1-5.]{1,12}[a-j1-5.]?$/.test(name) ? name : "";
+}
 
-const getName = (nftsRow) => {
-  if (!nftsRow) return null;
+export const numericId = (value?: Id) =>
+  typeof value === "string"
+    ? /^\d+$/.test(value)
+      ? value
+      : ""
+    : Number.isSafeInteger(value) && value >= 0
+      ? String(value)
+      : "";
 
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.name;
-  } else {
-    return nftsRow.idata && nftsRow.idata.name
-      ? nftsRow.idata.name
-      : nftsRow.mdata.name;
-  }
-};
+export function getCollectionName(row: NftRow) {
+  return text(
+    row.contract === "atomicassets"
+      ? row.collection?.collection_name
+      : row.category,
+  );
+}
 
-const getOwner = (nftsRow) => {
-  if (!nftsRow) return null;
+function property(row: NftRow, key: string) {
+  if (row.contract !== "atomicassets")
+    return text(row.idata?.[key]) || text(row.mdata?.[key]);
 
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.owner;
-  } else {
-    return nftsRow.owner;
-  }
-};
+  return (
+    text(row.data?.[key]) ||
+    text(row.mutable_data?.[key]) ||
+    text(row.immutable_data?.[key]) ||
+    text(row.template?.immutable_data?.[key])
+  );
+}
 
-export { getMediaUrl as getURL } from "./media";
+export function getImage(row: NftRow) {
+  return getMediaUrl(property(row, "img"));
+}
 
-const getImage = (nftsRow) => {
-  let image = null;
+export function getVideo(row: NftRow) {
+  return getMediaUrl(property(row, "video"));
+}
 
-  if (nftsRow.contract === "atomicassets") {
-    image = nftsRow.data.img || null;
+export function getAssetInfo(row: NftRow) {
+  const atomic = row.contract === "atomicassets";
+  const burnedBy = atomic ? accountName(row.burned_by_account) : "";
+  return {
+    id: numericId(atomic ? row.asset_id : row.assetId),
+    type: atomic ? "atomicassets" : "simpleassets",
+    name: (atomic && text(row.name)) || property(row, "name"),
+    collection: getCollectionName(row),
+    author: atomic ? "" : accountName(row.author),
+    owner: burnedBy ? "" : accountName(row.owner),
+    burnedBy,
+    mint:
+      atomic && Number(row.template_mint) > 0
+        ? numericId(row.template_mint)
+        : "",
+  };
+}
 
-    if (image) {
-      image = getMediaUrl(image);
-    }
-  } else {
-    if (nftsRow.idata && nftsRow.idata.img) {
-      image = nftsRow.idata.img;
-    } else if (nftsRow.mdata && nftsRow.mdata.img) {
-      image = nftsRow.mdata.img;
-    }
+export function getAttributes(row: NftRow) {
+  const entries = (data?: Attributes) =>
+    data && typeof data === "object" && !Array.isArray(data)
+      ? Object.entries(data)
+      : [];
 
-    if (image) {
-      image = getMediaUrl(image);
-    }
-  }
-  return image;
-};
-
-const getVideo = (nftsRow) => {
-  return nftsRow.contract === "atomicassets"
-    ? getMediaUrl(nftsRow.data.video)
-    : null;
-};
-
-const getCollectionName = (nftsRow) => {
-  if (!nftsRow) return null;
-
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.collection.collection_name;
-  } else {
-    return nftsRow.category;
-  }
-};
-
-const getAuthor = (nftsRow) => {
-  if (!nftsRow) return null;
-
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.collection.author;
-  } else {
-    return nftsRow.author;
-  }
-};
-
-const getSchemaName = (nftsRow) => {
-  if (!nftsRow) return null;
-
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.schema.schema_name;
-  } else {
-    return "N/A";
-  }
-};
-
-const getTemplateId = (nftsRow) => {
-  if (!nftsRow) return null;
-
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.template ? nftsRow.template.template_id : "N/A";
-  } else {
-    return "N/A";
-  }
-};
-
-const getMutableData = (nftsRow) => {
-  if (!nftsRow) return null;
-
-  if (nftsRow.contract === "atomicassets") {
-    if (nftsRow.mutable_data && !isObjectEmpty(nftsRow.mutable_data)) {
-      return nftsRow.mutable_data;
-    } else if (
-      nftsRow.template &&
-      nftsRow.template.mutable_data &&
-      !isObjectEmpty(nftsRow.template.mutable_data)
-    ) {
-      return nftsRow.template.mutable_data;
-    }
-    return null;
-  } else {
-    return nftsRow.mdata ? nftsRow.mdata : null;
-  }
-};
-
-const getImmutableData = (nftsRow) => {
-  if (!nftsRow) return null;
-
-  if (nftsRow.contract === "atomicassets") {
-    if (nftsRow.immutable_data && !isObjectEmpty(nftsRow.immutable_data)) {
-      return nftsRow.immutable_data;
-    } else if (
-      nftsRow.template &&
-      nftsRow.template.immutable_data &&
-      !isObjectEmpty(nftsRow.template.immutable_data)
-    ) {
-      return nftsRow.template.immutable_data;
-    }
-    return null;
-  } else {
-    return nftsRow.idata ? nftsRow.idata : null;
-  }
-};
-
-const isTransferable = (nftsRow) => {
-  if (!nftsRow) return false;
-
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.is_transferable;
-  } else {
-    return false;
-  }
-};
-
-const isBurnable = (nftsRow) => {
-  if (!nftsRow) return false;
-
-  if (nftsRow.contract === "atomicassets") {
-    return nftsRow.is_burnable;
-  } else {
-    return false;
-  }
-};
-
-const isObjectEmpty = (data) => {
-  if (!data || typeof data != "object") return true;
-
-  return Object.keys(data).length === 0;
-};
-
-export {
-  getAssetId,
-  getType,
-  getName,
-  getOwner,
-  getImage,
-  getVideo,
-  getCollectionName,
-  getAuthor,
-  getSchemaName,
-  getTemplateId,
-  getMutableData,
-  getImmutableData,
-  isTransferable,
-  isBurnable,
-  isObjectEmpty,
-};
+  const atomic = row.contract === "atomicassets";
+  const immutable = entries(atomic ? row.immutable_data : row.idata);
+  const mutable = atomic
+    ? [
+        ...new Map([
+          ...entries(row.template?.mutable_data),
+          ...entries(row.mutable_data),
+        ]),
+      ]
+    : entries(row.mdata);
+  const template = entries(row.template?.immutable_data);
+  return {
+    template,
+    immutable,
+    mutable,
+    other:
+      atomic && !template.length && !immutable.length && !mutable.length
+        ? entries(row.data)
+        : [],
+  };
+}
