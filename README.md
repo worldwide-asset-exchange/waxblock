@@ -79,10 +79,10 @@ Run these commands from the repository root:
 - `npm run start:api`: run the compiled API after building it.
 - `npm run lint`: lint both apps with the shared ESLint configuration.
 - `npm run lint:react` scans the entire frontend with React Doctor and fails on warnings or errors.
-- `npm run verify` runs ESLint, the full React Doctor scan, formatting checks, tests and the build.
+- `npm run verify` runs ESLint, the full React Doctor scan, formatting checks, tests, the build and the homepage JavaScript budget check.
+- `npm run check:homepage` checks the [initial JavaScript budgets](CONTRIBUTING.md#homepage-javascript-budgets) against the latest web build.
 - `npm run build`: compile the API into `apps/api/build` and build the frontend into `apps/web/build`.
-- `npm test`: run both apps' tests; `npm run test:web` and `npm run test:api` run them
-  separately.
+- `npm test` runs both apps' tests and the budget checker tests. Use `npm run test:web` or `npm run test:api` for one app.
 - `npm run format`: apply the shared Prettier configuration.
 - `npm run format:check`: check formatting with the shared Prettier configuration.
 
