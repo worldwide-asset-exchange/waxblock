@@ -31,6 +31,23 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+test("retries the requested IPFS file once per gateway before moving to other sources", async () => {
+  vi.stubEnv(
+    "VITE_IPFS_ENDPOINTS",
+    "https://one.example,https://two.example,https://one.example",
+  );
+  const path = "/ipfs/cid/icons/token.png?size=32#logo";
+  await act(async () =>
+    renderLogo(["https://two.example" + path, candidates[0]]),
+  );
+  expect(image().src).toBe("https://two.example" + path);
+  await act(async () => image().dispatchEvent(new Event("error")));
+  expect(image().src).toBe("https://one.example" + path);
+  await act(async () => image().dispatchEvent(new Event("error")));
+  expect(image().src).toBe(candidates[0]);
 });
 
 test("tries the next source on image failure, ending with a local placeholder", async () => {

@@ -1,5 +1,6 @@
-import { useState, type ImgHTMLAttributes } from "react";
+import { type ImgHTMLAttributes } from "react";
 
+import { useMediaSource } from "../hooks/useMediaSource";
 import { getTokenLogo } from "../utilities/tokens";
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onError"> & {
@@ -9,24 +10,12 @@ type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onError"> & {
 };
 
 const TokenLogo = ({ contract, symbol, candidates, ...props }: Props) => {
-  const [failedSources, setFailedSources] = useState(() => new Set<string>());
-  const src = [
+  const media = useMediaSource(
     ...candidates,
     getTokenLogo({ contract, currency: symbol }),
-  ].find((candidate) => !failedSources.has(candidate));
-
-  return (
-    <img
-      alt=""
-      loading="lazy"
-      decoding="async"
-      {...props}
-      src={src}
-      onError={() => {
-        if (src) setFailedSources((failed) => new Set(failed).add(src));
-      }}
-    />
   );
+
+  return <img alt="" loading="lazy" decoding="async" {...props} {...media} />;
 };
 
 export default TokenLogo;

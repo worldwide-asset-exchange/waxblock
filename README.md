@@ -62,7 +62,10 @@ Mainnet/testnet users can select a gateway in Network Settings; the choice is
 saved in their browser like the other endpoints. If the variable is unset or
 empty, the frontend uses `https://ipfs.filebase.io/ipfs/`. Gateway URLs can include
 or omit the `/ipfs/` suffix. NFT images and videos, token logos, and producer/proxy
-logos share the selected gateway. Ordinary HTTP media URLs load directly. Images
+logos share the selected gateway. If a file fails to load, the browser retries it
+once per alternate gateway without changing the saved selection. Gateway health
+checks run only when you open the IPFS selector in Network Settings.
+Ordinary HTTP media URLs load directly. Images
 retain their original resolution; no image resizing service is required. Rebuild
 the frontend after changing endpoint environment variables.
 

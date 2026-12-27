@@ -2,11 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import AccountLogo from "../../../../app/components/account-logo";
 import { TableHead, LoadingRows } from "../../../../app/components/table-parts";
 import { useTranslation, numberLocale } from "../../../../app/i18n";
 import ApiManager from "../../../../app/services/apiManager";
-import { getMediaUrl } from "../../../../app/utilities/media";
-import { randomNoImageByName } from "../../../../app/utilities/random";
 
 const Proxies = React.memo(function Proxies() {
   const { t } = useTranslation();
@@ -66,16 +65,7 @@ const Proxies = React.memo(function Proxies() {
               <td>{proxy.rank}</td>
               <td>
                 <div style={{ display: "inline-flex" }}>
-                  <img
-                    src={
-                      getMediaUrl(proxy.logo_256) ||
-                      `/${randomNoImageByName(proxy.account)}`
-                    }
-                    alt=""
-                    // width={30}
-                    // height={30}
-                    style={{ width: "30px" }}
-                  />
+                  <AccountLogo logo={proxy.logo_256} account={proxy.account} />
                   <Link
                     to={`/account/${proxy.account}`}
                     style={{ position: "relative", left: "10px" }}

@@ -3,12 +3,11 @@ import { use, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 
+import AccountLogo from "../../../../app/components/account-logo";
 import { TableHead, LoadingRows } from "../../../../app/components/table-parts";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import { useTranslation, numberLocale } from "../../../../app/i18n";
 import ApiManager from "../../../../app/services/apiManager";
-import { getMediaUrl } from "../../../../app/utilities/media";
-import { randomNoImageByName } from "../../../../app/utilities/random";
 
 //import proxiesData from "../../../../dummy-data/proxies.json";
 
@@ -139,15 +138,9 @@ const Proxies = () => {
                   </td>
                   <td>{proxy.rank}</td>
                   <td>
-                    <img
-                      src={
-                        getMediaUrl(proxy.logo_256) ||
-                        `/${randomNoImageByName(proxy.account)}`
-                      }
-                      alt=""
-                      // width={30}
-                      // height={30}
-                      style={{ width: "30px" }}
+                    <AccountLogo
+                      logo={proxy.logo_256}
+                      account={proxy.account}
                     />
                     <Link
                       to={`/account/${proxy.account}`}

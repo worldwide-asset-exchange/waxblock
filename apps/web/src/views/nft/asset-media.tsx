@@ -1,7 +1,7 @@
 import { ImageOff } from "lucide-react";
-import { useState } from "react";
 import { Link } from "react-router";
 
+import { useMediaSource } from "../../app/hooks/useMediaSource";
 import { useTranslation } from "../../app/i18n";
 import { getImage, getVideo, type NftRow } from "../../app/utilities/nft";
 
@@ -17,13 +17,10 @@ export default function AssetMedia({
   to?: string;
 }) {
   const { t } = useTranslation();
-  const image = getImage(row);
-  const video = getVideo(row);
-  const [failedImage, setFailedImage] = useState<string>();
-  const [failedVideo, setFailedVideo] = useState<string>();
-  const showImage = image && image !== failedImage;
+  const image = useMediaSource(getImage(row));
+  const video = useMediaSource(getVideo(row));
 
-  if (video && video !== failedVideo && (!to || !showImage)) {
+  if (video.src && (!to || !image.src)) {
     return (
       <video
         className="nft-media"
@@ -31,21 +28,20 @@ export default function AssetMedia({
         controls
         playsInline
         preload="none"
-        src={video}
-        poster={showImage ? image : undefined}
-        onError={() => setFailedVideo(video)}
+        src={video.src}
+        onError={video.onError}
+        poster={image.src}
       />
     );
   }
 
-  const preview = showImage ? (
+  const preview = image.src ? (
     <img
-      src={image}
+      {...image}
       alt={name}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailedImage(image)}
     />
   ) : (
     <span className="nft-placeholder">

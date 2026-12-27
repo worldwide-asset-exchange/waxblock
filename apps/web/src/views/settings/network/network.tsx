@@ -28,7 +28,7 @@ const EndpointLabel = ({
   health,
 }: {
   endpoint: string;
-  health?: EndpointHealth;
+  health?: EndpointHealth | null;
 }) => (
   <span className="endpoint-summary">
     <span className="endpoint-identity">
@@ -54,11 +54,13 @@ const EndpointLabel = ({
       }
     >
       <span>
-        {!health
-          ? translate("settings.checking")
-          : health.ping === null
-            ? translate("common.unavailable")
-            : `${health.ping} ms`}
+        {health === null
+          ? "—"
+          : !health
+            ? translate("settings.checking")
+            : health.ping === null
+              ? translate("common.unavailable")
+              : `${health.ping} ms`}
       </span>
       {health?.coverage && (
         <span
@@ -113,12 +115,13 @@ const EndpointSelector = ({
     window.addEventListener(ENDPOINT_CHANGE_EVENT, sync);
     const controller = new AbortController();
     checkControllerRef.current = controller;
-    void checkEndpoints(controller.signal).catch(() => {});
+    if (setting.key !== "ipfs")
+      void checkEndpoints(controller.signal).catch(() => {});
     return () => {
       controller.abort();
       window.removeEventListener(ENDPOINT_CHANGE_EVENT, sync);
     };
-  }, [checkEndpoints, endpoints, setting.storageKey]);
+  }, [checkEndpoints, endpoints, setting.key, setting.storageKey]);
 
   return (
     <div className="field_row">
@@ -158,7 +161,10 @@ const EndpointSelector = ({
                 selected !== null && endpoints[selected] ? (
                   <EndpointLabel
                     endpoint={endpoints[selected]}
-                    health={health[endpoints[selected]]}
+                    health={
+                      health[endpoints[selected]] ??
+                      (setting.key === "ipfs" ? null : undefined)
+                    }
                   />
                 ) : (
                   t("settings.noEndpointsConfigured")

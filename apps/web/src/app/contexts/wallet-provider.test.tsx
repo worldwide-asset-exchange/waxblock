@@ -9,6 +9,7 @@ import WalletLoadAlert from "../components/wallet-load-alert";
 import WalletTransactionAlert from "../components/wallet-transaction-alert";
 import config from "../config";
 import { i18n } from "../i18n";
+import { ensureHealthyEndpoint } from "../services/endpointHealth";
 import { normalizeV2Transaction } from "../services/historyAdapters";
 import { WalletContext } from "./wallet-context";
 import { WalletContextProvider } from "./wallet-provider";
@@ -70,7 +71,7 @@ vi.mock("../services/blockchainApiManager", () => ({
   },
 }));
 vi.mock("../services/endpointHealth", () => ({
-  ensureHealthyEndpoint: async () => undefined,
+  ensureHealthyEndpoint: vi.fn(async () => undefined),
 }));
 
 let container: HTMLDivElement;
@@ -117,6 +118,18 @@ const mountWallet = (showWalletPage = false) =>
       </MemoryRouter>,
     );
   });
+
+test("checks active services without probing IPFS on startup, timer or reconnect", async () => {
+  vi.useFakeTimers();
+  await mountWallet();
+  await advance(60000);
+  window.dispatchEvent(new Event("online"));
+  const checks = vi
+    .mocked(ensureHealthyEndpoint)
+    .mock.calls.map(([kind]) => kind);
+  expect(checks.filter((kind) => kind === "rpc")).toHaveLength(3);
+  expect(checks).not.toContain("ipfs");
+});
 
 test("initializes WharfKit on login and reuses the kit", async () => {
   kit.login.mockResolvedValue({ session: null });

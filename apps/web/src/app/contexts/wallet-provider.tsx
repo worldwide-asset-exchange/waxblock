@@ -169,6 +169,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     const checkSelected = () => {
       if (document.visibilityState === "hidden") return;
       for (const { key } of endpointSettings) {
+        if (key === "ipfs") continue;
         void ensureHealthyEndpoint(key, controller.signal).catch(() => {});
       }
     };

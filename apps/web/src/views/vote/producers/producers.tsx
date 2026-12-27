@@ -3,6 +3,7 @@ import { use, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 
+import AccountLogo from "../../../app/components/account-logo";
 import { TableHead, LoadingRows } from "../../../app/components/table-parts";
 import Icon from "../../../app/components/ui/Icon";
 import config from "../../../app/config";
@@ -10,8 +11,6 @@ import { WalletContext } from "../../../app/contexts/wallet-context";
 import { useTranslation, numberLocale } from "../../../app/i18n";
 import ApiManager from "../../../app/services/apiManager";
 import LocalnetManager from "../../../app/services/localnetManager";
-import { getMediaUrl } from "../../../app/utilities/media";
-import { randomNoImageByName } from "../../../app/utilities/random";
 
 //import producersData from "../../../dummy-data/producers.json";
 
@@ -185,15 +184,9 @@ const Producers = () => {
                     </td>
                     <td>{producer.rank}</td>
                     <td>
-                      <img
-                        src={
-                          getMediaUrl(producer.logo) ||
-                          `/${randomNoImageByName(producer.owner)}`
-                        }
-                        alt=""
-                        // width={30}
-                        // height={30}
-                        style={{ width: "30px" }}
+                      <AccountLogo
+                        logo={producer.logo}
+                        account={producer.owner}
                       />
                       <Link
                         to={`/account/${producer.owner}`}

@@ -54,11 +54,15 @@ beforeEach(() => {
   root = createRoot(container);
 });
 
-test("shows latency and tracks an automatic endpoint change", async () => {
+test("checks IPFS gateways only when opened and tracks endpoint changes", async () => {
   const { selectEndpoint } =
     await import("../../../app/utilities/network-endpoints");
   await act(async () => root.render(<Network />));
   const select = container.querySelector<HTMLButtonElement>("#ipfs-endpoint")!;
+  const probe = "https://ipfs.filebase.io/ipfs/bafkqaaa";
+  expect(fetch).not.toHaveBeenCalledWith(probe, expect.anything());
+  await act(async () => select.click());
+  expect(fetch).toHaveBeenCalledWith(probe, expect.anything());
   expect(select.textContent).toMatch(/\d+ ms/);
   await act(async () =>
     selectEndpoint("ipfs", "https://gateway.pinata.cloud/ipfs/"),
