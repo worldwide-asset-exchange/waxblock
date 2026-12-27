@@ -303,7 +303,11 @@ function TokenStats({
       <div>
         <dt>{t("tokens.maxSupply")}</dt>
         <dd>
-          {isLoadingSupply && max === null ? <Skeleton /> : amount(max, symbol)}
+          {isLoadingSupply && max === null ? (
+            <Skeleton />
+          ) : (
+            <bdi dir="ltr">{amount(max, symbol)}</bdi>
+          )}
         </dd>
       </div>
       <div>
@@ -345,7 +349,11 @@ function SupplyStat({ loading, issued, symbol, precision }) {
     <div>
       <dt>{t("tokens.issuedSupply")}</dt>
       <dd>
-        {loading && issued === null ? <Skeleton /> : amount(issued, symbol)}
+        {loading && issued === null ? (
+          <Skeleton />
+        ) : (
+          <bdi dir="ltr">{amount(issued, symbol)}</bdi>
+        )}
         {precision !== null && (
           <small>{t("tokens.precision", { count: precision })}</small>
         )}

@@ -33,12 +33,12 @@ const TransferSummary = ({
     <div className="activity-transfer">
       {from === account && to === account ? (
         <strong>
-          {t("account.selfTransfer")} {quantity}
+          {t("account.selfTransfer")} <bdi dir="ltr">{quantity}</bdi>
         </strong>
       ) : from === account ? (
         <>
           <strong className="activity-sent">
-            {t("account.sent")} {quantity}
+            {t("account.sent")} <bdi dir="ltr">{quantity}</bdi>
           </strong>
           <span>
             {" "}
@@ -48,7 +48,7 @@ const TransferSummary = ({
       ) : to === account ? (
         <>
           <strong className="activity-received">
-            {t("account.received")} {quantity}
+            {t("account.received")} <bdi dir="ltr">{quantity}</bdi>
           </strong>
           <span>
             {" "}
@@ -57,7 +57,9 @@ const TransferSummary = ({
         </>
       ) : (
         <>
-          <strong>{quantity}</strong>
+          <strong>
+            <bdi dir="ltr">{quantity}</bdi>
+          </strong>
           <span>
             {sender}{" "}
             <ArrowRight size={15} role="img" aria-label={t("common.to")} />{" "}
@@ -71,7 +73,7 @@ const TransferSummary = ({
 
 const RawData = ({ data }: { data?: Record<string, unknown> }) =>
   data ? (
-    <pre>{JSON.stringify(data, null, 2)}</pre>
+    <pre dir="ltr">{JSON.stringify(data, null, 2)}</pre>
   ) : (
     translate("account.dataUnavailable")
   );

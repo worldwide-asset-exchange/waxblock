@@ -79,7 +79,9 @@ function PoolIdentity({
         </div>
         {base && quote && (
           <small className="pool-reserves">
-            {base} + {quote}
+            <bdi dir="ltr">
+              {base} + {quote}
+            </bdi>
           </small>
         )}
       </div>

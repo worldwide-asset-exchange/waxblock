@@ -73,12 +73,12 @@ The mainnet builds on Node 26.15.0 each emitted one entry and no module preloads
 
 | Initial JavaScript | Before localization (`6c1c2c0`) | With localization | Limit in bytes |
 | --- | ---: | ---: | ---: |
-| Minified | 642,920 | 751,247 | 768,000 |
-| Gzip | 207,539 | 242,937 | 250,000 |
+| Minified | 642,920 | 751,352 | 768,000 |
+| Gzip | 207,539 | 242,991 | 250,000 |
 
 The translation runtime and English catalog load with the app so the first
-render and fallback messages work without another request. This adds 108,327
-minified bytes and 35,398 gzip bytes. Other languages load on demand, and the
+render and fallback messages work without another request. This adds 108,432
+minified bytes and 35,452 gzip bytes. Other languages load on demand, and the
 header selector stays out of the initial bundle while English is the only choice.
 The limits retain roughly the same headroom for toolchain and feature changes
 as before localization (about 17 KB minified and 7 KB gzipped).

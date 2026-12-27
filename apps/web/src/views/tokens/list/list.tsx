@@ -175,7 +175,7 @@ function MainnetTokens() {
           <h2 ref={headingRef} tabIndex={-1}>
             {t("tokens.waxTokens")}
             {rows.length > 0 && (
-              <span role="status">
+              <span role="status" dir="ltr">
                 {filteredTokens.length === rows.length
                   ? amount(rows.length)
                   : t("tokens.filteredCount", {
@@ -288,7 +288,7 @@ function MainnetTokens() {
                     {usd(market.volume, true)}
                   </td>
                   <td data-label={t("tokens.issuedSupply")}>
-                    {amount(market.issued, token.symbol)}
+                    <bdi dir="ltr">{amount(market.issued, token.symbol)}</bdi>
                   </td>
                   <td data-label={t("common.contract")}>
                     <Link to={`/account/${token.account}`}>

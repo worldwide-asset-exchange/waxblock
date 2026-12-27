@@ -159,6 +159,7 @@ function ActionForm({
             {t("account.actionJson")}{" "}
             <span>{t("account.quoteLargeIntegersToPreserveAll")}</span>
             <textarea
+              dir="ltr"
               spellCheck={false}
               rows={12}
               value={raw}
@@ -251,7 +252,7 @@ function ActionReview({
       </dl>
       <details>
         <summary>{t("account.rawJson")}</summary>
-        <pre>{JSON.stringify(data, null, 2)}</pre>
+        <pre dir="ltr">{JSON.stringify(data, null, 2)}</pre>
       </details>
       <div className="contract-buttons">
         <button type="button" onClick={edit}>

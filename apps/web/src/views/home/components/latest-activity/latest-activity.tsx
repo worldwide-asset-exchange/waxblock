@@ -198,8 +198,10 @@ function ChainStats({
                 : noStats}
               {price > 0 && Number.isFinite(change) && (
                 <small data-trend={change < 0 ? "down" : "up"}>
-                  {change > 0 ? "+" : ""}
-                  {currencyFormat(change)}% (24h)
+                  <bdi dir="ltr">
+                    {change > 0 ? "+" : ""}
+                    {currencyFormat(change)}% (24h)
+                  </bdi>
                 </small>
               )}
             </dd>

@@ -380,6 +380,10 @@
   padding: 10px 0 16px;
 }
 
+.token-back:dir(rtl) svg {
+  transform: scaleX(-1);
+}
+
 .token-list-heading,
 .token-list-heading h2,
 .token-summary dl,

@@ -35,7 +35,7 @@
   border-radius: 2px;
   color: #fff;
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -102,12 +102,12 @@
 
 .body_cont .mid_sec .form_sec .transfer-form .transfer-quantity-control input {
   min-height: 54px;
-  padding-right: 68px;
+  padding-inline-end: 68px;
 }
 
 .transfer-max {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 50%;
   transform: translateY(-50%);
   min-height: 40px;

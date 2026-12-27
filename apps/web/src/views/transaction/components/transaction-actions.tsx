@@ -27,7 +27,9 @@ function ActionData({ action }: { action: ChainAction }) {
   return (
     <>
       <div className="action-transfer">
-        <strong>{transfer.quantity}</strong>
+        <strong>
+          <bdi dir="ltr">{transfer.quantity}</bdi>
+        </strong>
         <span>
           <Trans
             i18nKey="transaction.transfer"

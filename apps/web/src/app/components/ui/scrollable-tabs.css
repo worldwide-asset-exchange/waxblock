@@ -39,6 +39,7 @@
 
   a {
     flex: none;
+    transition-property: color, border-color;
     padding: 12px 0;
     color: #dcdcf1;
     font-size: 14px;

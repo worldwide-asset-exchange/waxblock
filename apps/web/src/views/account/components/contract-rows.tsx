@@ -352,7 +352,9 @@ function RowMenu({
               </button>
             </div>
           </div>
-          <pre tabIndex={0}>{selected.json}</pre>
+          <pre dir="ltr" tabIndex={0}>
+            {selected.json}
+          </pre>
         </dialog>
       )}
     </>

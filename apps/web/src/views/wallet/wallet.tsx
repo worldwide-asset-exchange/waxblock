@@ -145,10 +145,12 @@ function WalletTaskSummary() {
         <div>
           <span>{t("common.available")}</span>
           <strong>
-            {available ||
-              (balance?.amount != null && (!account || current)
-                ? `${balance.amount} ${config.token_symbol}`
-                : t("common.unavailable"))}
+            <bdi>
+              {available ||
+                (balance?.amount != null && (!account || current)
+                  ? `${balance.amount} ${config.token_symbol}`
+                  : t("common.unavailable"))}
+            </bdi>
           </strong>
         </div>
         {current && (

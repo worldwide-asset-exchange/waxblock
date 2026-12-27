@@ -580,12 +580,12 @@ header nav {
 header nav ul.site_menu {
     display: block;
     font-size: 0;
-    padding: 0 0 0 60px;
+    padding-inline-start: 60px;
 }
 
 header nav ul.site_menu li {
     display: inline-block;
-    margin: 0 38px 0 0;
+    margin-inline-end: 38px;
 }
 
 header nav ul.site_menu li a,
@@ -600,7 +600,7 @@ header nav ul.site_menu li .expand_menu {
 }
 
 header nav ul.site_menu li .expand_menu {
-    padding-right: 20px;
+    padding-inline-end: 20px;
     font-family: inherit;
     background: transparent;
 }
@@ -608,7 +608,7 @@ header nav ul.site_menu li .expand_menu {
 header nav ul.site_menu li .expand_menu:before {
     content: "";
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: calc(50% - 2px);
     width: 0;
     height: 0;
@@ -798,7 +798,8 @@ header .search_box .autocomplete-active {
 header .network_box {
     float: right;
     min-width: 155px;
-    margin: 11px 8px 0 0;
+    margin-top: 11px;
+    margin-inline-end: 8px;
     position: relative;
 }
 
@@ -842,7 +843,7 @@ header .network_box>a:after {
 
 header .network_box .network_detail {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: 46px;
     display: block;
     width: max-content;
@@ -982,7 +983,8 @@ header .user_box>button {
     font-size: 12px;
     line-height: 14px;
     color: #FFFFFF;
-    padding: 8px 30px 8px 35px;
+    padding-block: 8px;
+    padding-inline: 35px 30px;
     border: 1px solid #26264E;
     border-radius: 9px;
     background: #1B1B41;
@@ -994,7 +996,7 @@ header .user_box>button {
 header .user_box>button:after {
     content: "";
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: 0;
     margin: 0;
     width: 30px;
@@ -1007,7 +1009,7 @@ header .user_box>button:after {
 header .user_box>button span {
     display: block;
     position: absolute;
-    left: 7px;
+    inset-inline-start: 7px;
     top: 50%;
     margin: -10px 0 0;
     width: 20px;
@@ -1060,7 +1062,7 @@ header .user_box .logout:after {
 /*user_detail box*************************************************************************************/
 header .user_box .user_detail {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: 46px;
     display: block;
     width: 300px;
@@ -1358,7 +1360,7 @@ header .notifications {
     background: #0C0C2D;
     border: 1px solid #26264E;
     border-radius: 12px;
-    text-align: left;
+    text-align: start;
     padding: 30px 42px 35px 42px;
     margin: 0 0 42px;
 }
@@ -3710,7 +3712,7 @@ header .notifications {
     border-radius: 12px;
     overflow: hidden;
     margin: 0 0 12px;
-    text-align: left;
+    text-align: start;
     min-height: 0;
     position: relative;
 }
@@ -4185,7 +4187,7 @@ header .notifications {
 
 .body_cont .mid_sec .side_menu ul {
     display: block;
-    text-align: left;
+    text-align: start;
 }
 
 .body_cont .mid_sec .side_menu ul li {
@@ -4200,7 +4202,7 @@ header .notifications {
     display: inline-block;
     position: relative;
     color: #DCDCDC;
-    padding: 0 0 0 32px;
+    padding-inline-start: 32px;
 }
 
 .body_cont .mid_sec .side_menu ul li.active a,
@@ -4211,7 +4213,7 @@ header .notifications {
 .body_cont .mid_sec .side_menu ul li a:after {
     content: "";
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     top: 50%;
     margin: -11px 0 0;
     width: 22px;
@@ -4342,7 +4344,7 @@ header .notifications {
 
 .body_cont .mid_sec .form_sec {
     width: calc(100% - 310px);
-    text-align: left;
+    text-align: start;
     background: #0C0C2D;
     border: 1px solid #26264E;
     border-radius: 12px;
@@ -5097,7 +5099,7 @@ footer {
     display: block;
     width: 100%;
     background: #1B1B41;
-    text-align: left;
+    text-align: start;
     z-index: 9999;
     overflow: hidden;
     position: relative;

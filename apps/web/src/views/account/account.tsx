@@ -201,7 +201,9 @@ function StakeSummary({ account, breakdown }) {
           <dt>{label}</dt>
           <dd>
             {account ? (
-              tokenFormat(amount, 3) + " " + config.token_symbol
+              <bdi dir="ltr">
+                {tokenFormat(amount, 3)} {config.token_symbol}
+              </bdi>
             ) : (
               <Skeleton />
             )}
@@ -226,7 +228,9 @@ function BalanceSummary({ account, breakdown, tokenPrice }) {
           <dt>{label}</dt>
           <dd>
             {account ? (
-              tokenFormat(amount, 3) + " " + config.token_symbol
+              <bdi dir="ltr">
+                {tokenFormat(amount, 3)} {config.token_symbol}
+              </bdi>
             ) : (
               <Skeleton />
             )}

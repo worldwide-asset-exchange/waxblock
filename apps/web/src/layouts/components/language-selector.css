@@ -6,7 +6,7 @@ header .language-trigger {
   gap: 6px;
   min-width: 40px;
   height: 40px;
-  margin-right: 8px;
+  margin-inline-end: 8px;
   padding: 0 10px;
   border: 1px solid #26264e;
   border-radius: 9px;
@@ -98,12 +98,12 @@ header .language-trigger[data-popup-open] svg:last-child {
   }
 
   header .wrapper:has(.language-trigger) .header_logo_mobile {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   header
     .header_actions:has(.language-trigger)
     > :is(.open_search, .language-trigger, .user_box) {
-    margin-right: 4px;
+    margin-inline-end: 4px;
   }
 }

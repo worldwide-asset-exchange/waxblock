@@ -73,7 +73,7 @@
 
 .home-network dd small {
   display: inline-block;
-  margin-left: 8px;
+  margin-inline-start: 8px;
   font-size: 12px;
 }
 
@@ -129,7 +129,7 @@
 }
 
 .home-chart-heading > span {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .home-chart-modes {
@@ -197,7 +197,7 @@
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) 60px 110px;
   align-items: center;
-  text-align: right;
+  text-align: end;
   gap: 8px;
   padding: 6px 8px;
   overflow-wrap: anywhere;
@@ -213,7 +213,7 @@
 .home-contracts > div strong {
   grid-column: span 2;
   font-weight: 500;
-  text-align: left;
+  text-align: start;
 }
 
 .home-contracts button {
@@ -222,7 +222,7 @@
 }
 
 .home-contracts button > span:nth-child(2) {
-  text-align: left;
+  text-align: start;
 }
 
 .home-contracts button span:nth-child(3) {
@@ -324,7 +324,7 @@
 }
 
 .home-guilds :is(th, td):is(:first-child, :nth-child(4)) {
-  text-align: right;
+  text-align: end;
 }
 
 .home-guilds tr:has([data-producing="true"]),
@@ -448,7 +448,7 @@
 
   .home-guilds td:nth-child(4) {
     grid-column: 2 / -1;
-    text-align: left;
+    text-align: start;
   }
 
   .home-guilds td:nth-child(4)::before {

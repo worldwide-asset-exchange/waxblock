@@ -40,7 +40,7 @@ const waxblockJsonStyles = {
 };
 
 const JsonViewer = ({ value, className }: JsonViewerProps) => (
-  <div className={`wb-json-viewer ${className || ""}`}>
+  <div dir="ltr" className={`wb-json-viewer ${className || ""}`}>
     <JsonView
       data={value as object}
       shouldExpandNode={() => true}
