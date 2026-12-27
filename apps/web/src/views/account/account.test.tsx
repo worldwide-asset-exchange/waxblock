@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ABI } from "@wharfkit/antelope";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -9,11 +10,22 @@ import config from "../../app/config";
 import type { HyperionActionsResponse } from "../../app/types/blockchain";
 import Account from "./account";
 
-const getActions = vi.hoisted(() => vi.fn());
+const { getActions, getAbi, getRows, submitTransaction } = vi.hoisted(() => ({
+  getActions: vi.fn(),
+  getAbi: vi.fn(),
+  getRows: vi.fn(),
+  submitTransaction: vi.fn(),
+}));
 vi.mock("react-helmet-async", () => ({ Helmet: () => null }));
 vi.mock("../../app/contexts/wallet-context", async () => {
   const { createContext } = await import("react");
-  return { WalletContext: createContext({ tokenPrice: 0.5 }) };
+  return {
+    WalletContext: createContext({
+      tokenPrice: 0.5,
+      submitTransaction,
+      session: { actor: "alice", permission: "active" },
+    }),
+  };
 });
 vi.mock("../../app/services/blockchainApiManager", () => ({
   default: {
@@ -29,8 +41,12 @@ vi.mock("../../app/services/blockchainApiManager", () => ({
       ram_usage: 996,
       ram_quota: 1000,
     }),
-    getTableRows: async () => ({ rows: [] }),
-    getAbi: async () => ({ abi: {} }),
+    getTableRows: (params, signal) =>
+      ["delband", "userres"].includes(params.table)
+        ? Promise.resolve({ rows: [] })
+        : getRows(params, signal),
+    getTableByScope: async () => ({ rows: [] }),
+    getAbi,
     getAccInfo: async () => ({}),
     getBalances: async () => ({
       balances: [{ contract: "eosio.token", currency: "WAX" }],
@@ -71,6 +87,9 @@ const click = async (selector: string) => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  getAbi.mockReset().mockResolvedValue({ abi: {} });
+  getRows.mockReset().mockResolvedValue({ rows: [] });
+  submitTransaction.mockReset();
   getActions
     .mockReset()
     .mockResolvedValue({ actions: [transfer], total: { value: 1200000000 } });
@@ -112,7 +131,7 @@ const render = async (compact = true) => {
 test("compact account keeps all tabs, filters and query parameters available", async () => {
   await render();
   expect(find("#account-sections").hidden).toBe(false);
-  expect(container.querySelectorAll("#account-sections a")).toHaveLength(9);
+  expect(container.querySelectorAll("#account-sections a")).toHaveLength(7);
   expect(find('#account-sections a[aria-current="page"]').textContent).toBe(
     "Transactions",
   );
@@ -368,9 +387,9 @@ test("clipboard denial leaves a selectable full transaction ID", async () => {
   );
 });
 
-function pendingHistory() {
-  let resolve!: (response: HyperionActionsResponse) => void;
-  const promise = new Promise<HyperionActionsResponse>((finish) => {
+function pendingResponse<T = HyperionActionsResponse>() {
+  let resolve!: (response: T) => void;
+  const promise = new Promise<T>((finish) => {
     resolve = finish;
   });
   return { promise, resolve };
@@ -483,7 +502,7 @@ test("token symbols and search narrow the current page without losing navigation
 });
 
 test("late responses cannot change the new filter total and refresh reads a fresh count", async () => {
-  const pending = pendingHistory();
+  const pending = pendingResponse();
   getActions
     .mockReturnValueOnce(pending.promise)
     .mockResolvedValue({ actions: [transfer], total: { value: 201 } });
@@ -518,7 +537,7 @@ test("invalid history payloads are errors and a successful retry can be empty", 
 
 test("account navigation drops old filters and ignores a late result", async () => {
   await render();
-  const pending = pendingHistory();
+  const pending = pendingResponse();
   getActions
     .mockReturnValueOnce(pending.promise)
     .mockResolvedValue({ actions: [], total: { value: 0 } });
@@ -570,4 +589,368 @@ test("deep links use sequence windows for lower-bound totals and retain first-pa
   await click('[aria-label="First page"]');
   expect(router.state.location.search).toBe("?nodeUrl=local");
   expect(router.state.location.hash).toBe("#transactions");
+});
+
+const tokenAbi: Partial<ABI.Def> = {
+  actions: ["transfer", "close"].map((name) => ({
+    name,
+    type: name,
+    ricardian_contract: "",
+  })),
+  tables: ["accounts", "stat"].map((name) => ({
+    name,
+    type: name,
+    index_type: "i64",
+    key_names: [],
+    key_types: [],
+  })),
+  structs: [
+    {
+      name: "transfer",
+      base: "",
+      fields: [
+        { name: "from", type: "name" },
+        { name: "to", type: "name" },
+        { name: "quantity", type: "asset" },
+        { name: "memo", type: "string" },
+      ],
+    },
+    {
+      name: "close",
+      base: "",
+      fields: [
+        { name: "owner", type: "name" },
+        { name: "symbol", type: "symbol" },
+      ],
+    },
+  ],
+};
+
+const selectContractItem = async (value: string) => {
+  if (find(".contract-query") || find(".contract-tables"))
+    await click(".contract-picker button");
+  const link = [
+    ...document.querySelectorAll<HTMLAnchorElement>(".contract-options a"),
+  ].find((el) => el.textContent === value);
+  await act(async () => link.click());
+  await flush();
+};
+
+test("contract deep links distinguish a missing ABI, a failed refresh and empty sections", async () => {
+  getAbi
+    .mockResolvedValueOnce({ account_name: "eosio.token" })
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ abi: { version: "eosio::abi/1.2" } });
+  await router.navigate("/account/eosio.token#contract-tables");
+  await render();
+  expect(container.textContent).toContain("no published ABI");
+  await click(".contract-heading button");
+  expect(find(".contract-explorer [role=alert]").textContent).toContain(
+    "Could not load",
+  );
+  await click(".contract-heading button");
+  expect(container.textContent).toContain("no tables");
+  await click('a[href$="#contract-actions"]');
+  expect(container.textContent).toContain("no actions");
+  expect(getRows).not.toHaveBeenCalled();
+  await click('a[href$="#contract-abi"]');
+  expect(find(".wb-json-viewer").textContent).toContain("eosio::abi/1.2");
+});
+
+test.each([true, false])(
+  "loads the next page with the exact cursor, reverse=%s",
+  async (reverse) => {
+    getAbi.mockResolvedValue({ abi: tokenAbi });
+    const cursor = "16514424251759411200";
+    getRows
+      .mockResolvedValueOnce({
+        rows: [{ id: 1, active: false }],
+        more: true,
+        next_key: cursor,
+      })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({
+        rows: [{ active: true, id: 2, note: null }],
+        more: true,
+        next_key: cursor,
+      });
+    await router.navigate(
+      `/account/eosio.token?nodeUrl=local&code=other&table=accounts&scope=alice&lower_bound=1&upper_bound=18446744073709551615&limit=2&reverse=${reverse}#contract-tables`,
+    );
+    await render();
+    await flush();
+    const initial = {
+      code: "eosio.token",
+      table: "accounts",
+      scope: "alice",
+      lower_bound: "1",
+      upper_bound: "18446744073709551615",
+      limit: 2,
+      reverse,
+    };
+    expect(getRows.mock.calls[0][0]).toEqual(initial);
+    await click(".contract-results + button");
+    expect(getRows.mock.lastCall[0]).toEqual({
+      ...initial,
+      [reverse ? "upper_bound" : "lower_bound"]: cursor,
+    });
+    expect(find(".contract-results").textContent).toContain("false");
+    await click(".contract-results ~ button");
+    expect(
+      [...container.querySelectorAll(".contract-results tbody td")].map(
+        (td) => td.textContent,
+      ),
+    ).toEqual(["1", "1", "false", "—", "2", "2", "true", "null"]);
+    expect(find(".contract-results ~ button")).toBeNull();
+    await click(".contract-query button[type=submit]");
+    expect(getRows.mock.lastCall[0]).toEqual(initial);
+    expect(find(".contract-results")).toBeNull();
+    expect(container.textContent).toContain("No rows found");
+  },
+);
+
+test("table navigation cancels late reads and restores URL parameters through browser history", async () => {
+  getAbi.mockResolvedValue({ abi: tokenAbi });
+  const pending = pendingResponse<{ rows: { id: string }[] }>();
+  getRows
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValue({ rows: [{ id: "current" }] });
+  await router.navigate(
+    "/account/eosio.token?nodeUrl=local&table=gone#contract-tables",
+  );
+  await render();
+  expect(getRows).not.toHaveBeenCalled();
+  await selectContractItem("accounts");
+  expect(container.textContent).toContain("Loading rows");
+  const signal = getRows.mock.lastCall[1];
+  await selectContractItem("stat");
+  expect(signal.aborted).toBe(true);
+  pending.resolve({ rows: [{ id: "stale" }] });
+  await flush();
+  expect(find(".contract-results").textContent).toContain("current");
+  expect(container.textContent).not.toContain("stale");
+  await enterText('.contract-query input[inputmode="numeric"]', "0");
+  expect(find(".contract-results")).toBeNull();
+  expect(find(".contract-explorer [role=alert]")).not.toBeNull();
+  await enterText('.contract-query input[inputmode="numeric"]', "3");
+  await click('[aria-label="Reverse order"]');
+  await click(".contract-query button[type=submit]");
+  expect(router.state.location.search).toContain("nodeUrl=local");
+  expect(getRows.mock.lastCall[0]).toMatchObject({
+    table: "stat",
+    limit: 3,
+    reverse: true,
+  });
+  await act(async () => router.navigate(-1));
+  await flush();
+  expect(getRows.mock.lastCall[0]).toMatchObject({
+    table: "stat",
+    limit: 10,
+    reverse: false,
+  });
+});
+
+test("action navigation discards old edits and only submits the explicitly reviewed payload", async () => {
+  getAbi.mockImplementation(async () => ({
+    account_name: "eosio.token",
+    abi: structuredClone(tokenAbi),
+  }));
+  await router.navigate(
+    "/account/eosio.token?nodeUrl=local&action=transfer#contract-actions",
+  );
+  await render();
+  await enterText('[name="memo"]', "discard");
+  await selectContractItem("close");
+  expect(router.state.location.search).toContain("nodeUrl=local");
+  await act(async () => router.navigate(-1));
+  await flush();
+  expect((find('[name="memo"]') as HTMLInputElement).value).toBe("");
+  const data = {
+    from: "alice",
+    to: "bob",
+    quantity: "2.00000000 WAX",
+    memo: "9007199254740993",
+  };
+  for (const [field, value] of Object.entries(data))
+    await enterText(`[name="${field}"]`, value);
+  getAbi.mockRejectedValueOnce(new Error("offline"));
+  await click(".contract-actions button[type=submit]");
+  expect(find(".contract-explorer [role=alert]").textContent).toContain(
+    "Could not refresh",
+  );
+  expect(find(".contract-review")).toBeNull();
+  expect((find('[name="memo"]') as HTMLInputElement).value).toBe(data.memo);
+  await click(".contract-actions button[type=submit]");
+  expect(submitTransaction).not.toHaveBeenCalled();
+  expect(find(".contract-review").textContent).toContain("alice@active");
+  expect(JSON.parse(find(".contract-review pre").textContent)).toEqual(data);
+  await click(".contract-review button:last-child");
+  expect(submitTransaction).toHaveBeenCalledExactlyOnceWith({
+    type: "contractAction",
+    actions: [
+      {
+        account: "eosio.token",
+        name: "transfer",
+        data,
+        actionStruct: expect.any(Object),
+      },
+    ],
+  });
+  getAbi.mockResolvedValue({
+    abi: {
+      ...tokenAbi,
+      structs: [
+        {
+          name: "transfer",
+          base: "",
+          fields: [{ name: "memo", type: "string" }],
+        },
+      ],
+    },
+  });
+  await click(".contract-actions button[type=submit]");
+  expect(find(".contract-review")).toBeNull();
+  expect(container.textContent).toContain("ABI changed");
+  expect((find('[name="memo"]') as HTMLInputElement).value).toBe("");
+  expect(submitTransaction).toHaveBeenCalledTimes(1);
+});
+
+test("cells copy directly and the row menu retains hidden fields in the full JSON", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.spyOn(navigator.clipboard, "writeText").mockImplementation(writeText);
+  const row = {
+    asset_id: "18446744073709551615",
+    collection_name: "demo",
+    schema_name: "card",
+    template_id: 1,
+    ram_payer: "alice",
+    backed_tokens: ["1.00000000 WAX"],
+  };
+  getAbi.mockResolvedValue({ abi: { tables: [{ name: "assets" }] } });
+  getRows.mockResolvedValue({ rows: [row] });
+  await router.navigate(
+    "/account/atomicassets?scope=alice&nodeUrl=local#contract",
+  );
+  await render();
+  await flush();
+  expect(find("#account-sections [aria-current]").textContent).toBe("Contract");
+  expect(container.querySelectorAll(".contract-results th")).toHaveLength(7);
+  expect(find(".contract-results tbody td:last-child").textContent).toContain(
+    "1.00000000 WAX",
+  );
+  await click(".contract-row-tools button[aria-expanded]");
+  await click(".contract-columns label:last-of-type input");
+  await click('[aria-label="Copy query link"]');
+  const link = new URL(writeText.mock.lastCall[0]);
+  expect(link.hash).toBe("#contract-tables");
+  expect(Object.fromEntries(link.searchParams)).toMatchObject({
+    nodeUrl: "local",
+    table: "assets",
+    scope: "alice",
+    code: "atomicassets",
+  });
+  await click('[title="Copy asset_id"]');
+  expect(writeText).toHaveBeenLastCalledWith(row.asset_id);
+  expect(find(".copy-message").textContent).toBe("Copied asset_id");
+  writeText.mockRejectedValueOnce(new Error("Clipboard unavailable"));
+  await click('[title="Copy collection_name"]');
+  expect(find(".copy-message").textContent).toBe("Copy failed");
+  const selectRowAction = async (label: string) => {
+    await click('[aria-label="Row 1 actions"]');
+    const item = [
+      ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    ].find((element) => element.textContent.trim() === label);
+    await act(async () => item.click());
+    await flush();
+  };
+  await selectRowAction("Copy row JSON");
+  expect(JSON.parse(writeText.mock.lastCall[0])).toEqual(row);
+  await selectRowAction("View JSON");
+  expect(JSON.parse(find("dialog[open] pre").textContent)).toEqual(row);
+  expect(container.querySelectorAll(".contract-results tbody tr")).toHaveLength(
+    1,
+  );
+  await click('dialog[open] [aria-label="Close"]');
+  expect(find("dialog[open]")).toBeNull();
+  await click(".contract-columns button");
+  expect(container.querySelectorAll(".contract-results th")).toHaveLength(7);
+  expect(getRows).toHaveBeenCalledTimes(1);
+});
+
+test("searches action names and round-trips an array of structs through JSON before review", async () => {
+  const abi: Partial<ABI.Def> = {
+    actions: [
+      { name: "record", type: "record", ricardian_contract: "" },
+      ...tokenAbi.actions,
+    ],
+    structs: [
+      {
+        name: "record",
+        base: "",
+        fields: [{ name: "assets", type: "asset_row[]" }],
+      },
+      {
+        name: "asset_row",
+        base: "",
+        fields: [
+          { name: "id", type: "uint64" },
+          { name: "memo", type: "string" },
+        ],
+      },
+      ...tokenAbi.structs,
+    ],
+  };
+  getAbi.mockResolvedValue({ abi });
+  await router.navigate("/account/atomicassets#contract-actions");
+  await render(false);
+  await enterText('aside [type="search"]', "REC");
+  expect(container.querySelectorAll(".contract-options a")).toHaveLength(1);
+  await selectContractItem("record");
+  await click(".array-editor > button");
+  await click(".array-editor > button");
+  await enterText('[name="assets[1].id"]', "18446744073709551615");
+  await enterText('[name="assets[1].memo"]', "false");
+  await click('[aria-label="Remove assets[0]"]');
+  const toggle = ".contract-editor .contract-buttons button:last-child";
+  await click(toggle);
+  const data = { assets: [{ id: "18446744073709551615", memo: "false" }] };
+  const raw = find(".contract-json textarea") as HTMLTextAreaElement;
+  expect(JSON.parse(raw.value)).toEqual(data);
+  const editJson = async (value: string) => {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value",
+      )!.set!.call(raw, value);
+      raw.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  await editJson('{"assets":[{"id":18446744073709551615,"memo":"false"}]}');
+  await click(".contract-editor button[type=submit]");
+  expect(find(".contract-editor [role=alert]").textContent).toContain(
+    "Quote large integers",
+  );
+  expect(find(".contract-review")).toBeNull();
+  await editJson(JSON.stringify(data));
+  await click(toggle);
+  expect((find('[name="assets[0].id"]') as HTMLInputElement).value).toBe(
+    "18446744073709551615",
+  );
+  await click(".contract-editor button[type=submit]");
+  expect(JSON.parse(find(".contract-review pre").textContent)).toEqual(data);
+  expect(submitTransaction).not.toHaveBeenCalled();
+});
+
+test("opens a linked ABI struct and searches by field without losing account parameters", async () => {
+  getAbi.mockResolvedValue({ abi: tokenAbi });
+  await router.navigate(
+    "/account/eosio.token?nodeUrl=local&definition=actions%3Atransfer#contract-abi",
+  );
+  await render();
+  await click('.abi-body p a[href$="#contract-abi"]');
+  expect(router.state.location.search).toContain("nodeUrl=local");
+  expect(find(".abi-body dl").textContent).toContain("quantity");
+  await enterText('[aria-label="Search definitions"]', "symbol");
+  expect(container.querySelectorAll(".abi-definition")).toHaveLength(1);
+  expect(find(".abi-definition strong").textContent).toBe("close");
 });

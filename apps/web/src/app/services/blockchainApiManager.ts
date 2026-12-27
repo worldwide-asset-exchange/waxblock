@@ -57,11 +57,12 @@ const BlockchainApiManager = {
 
     return normalizedTransaction;
   },
-  getAbi(account_name) {
+  getAbi(account_name, signal?: AbortSignal) {
     return FetchManager.post(
       { [config.endpoints.default]: 100 },
       {
         path: "/v1/chain/get_abi",
+        signal,
         data: { account_name: account_name },
       },
     );
@@ -76,11 +77,12 @@ const BlockchainApiManager = {
       },
     );
   },
-  getTableRows(params) {
+  getTableRows(params, signal?: AbortSignal) {
     return FetchManager.post(
       { [config.endpoints.default]: 100 },
       {
         path: "/v1/chain/get_table_rows",
+        signal,
         data: Object.assign(
           {
             code: "",

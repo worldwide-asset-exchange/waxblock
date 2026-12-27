@@ -1,4 +1,5 @@
 import type { BuiltAuthority } from "../utilities/authority";
+import type { ContractField } from "../utilities/contract-action";
 
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -56,7 +57,7 @@ export type WalletTransaction = {
   type?: string;
   account?: { account: string | null; permission: string };
   actions: (ChainAction & {
-    actionStruct?: { fields: { name: string; type: string }[] };
+    actionStruct?: { fields: ContractField[] };
   })[];
   requested_approvals?: { level: { actor: string; permission: string } }[];
 };

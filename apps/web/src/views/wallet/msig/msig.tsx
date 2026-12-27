@@ -7,7 +7,6 @@ import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { serializeProposalActions } from "../../../app/utilities/multisig";
-import { convertToBoolean } from "../../../app/utilities/utility";
 import Actions from "./components/actions";
 import RequestedApprovals from "./components/requested-approvals";
 
@@ -81,43 +80,19 @@ const Msig = () => {
     setRequestedApprovalsError("");
 
     try {
-      //Latest addition to handle boolean issue start
-      formData.actions.forEach((action) => {
-        if (action.actionStruct) {
-          action.actionStruct.fields.forEach((field) => {
-            const input = action.data[field.name];
-            let value;
-            try {
-              value =
-                typeof input === "string" &&
-                /^-?\d+$/.test(input) &&
-                !Number.isSafeInteger(Number(input))
-                  ? input
-                  : JSON.parse(input);
-            } catch {
-              value = input;
-            }
-
-            if (field.type === "bool") {
-              value = convertToBoolean(input);
-            }
-
-            action.data[field.name] = typeof value !== "undefined" ? value : "";
-          });
-        }
-      });
-      //Latest addition to handle boolean issue end
-
       const serialized_actions = await serializeProposalActions(
-        formData.actions.map(({ account, name, data, authorization }) => ({
-          account,
-          name,
-          data,
-          authorization: authorization?.map(({ actor, permission }) => ({
-            actor,
-            permission,
-          })),
-        })),
+        formData.actions.map(
+          ({ account, name, data, authorization, actionStruct }) => ({
+            account,
+            name,
+            data,
+            actionStruct,
+            authorization: authorization?.map(({ actor, permission }) => ({
+              actor,
+              permission,
+            })),
+          }),
+        ),
         config.endpoints.default,
       );
 

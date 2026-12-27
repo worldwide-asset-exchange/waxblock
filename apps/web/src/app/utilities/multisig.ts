@@ -27,10 +27,11 @@ import {
   type TimePointType,
 } from "@wharfkit/antelope";
 
-import type { ChainAction } from "../types/blockchain";
+import type { ChainAction, WalletTransaction } from "../types/blockchain";
 import { AbiName, abiEncodingTypes, validateName } from "./abi-encoding";
+import { parseActionData, strictActionTypes } from "./contract-action";
 
-type ProposalAction = Omit<ChainAction, "data"> & {
+type ProposalAction = Omit<WalletTransaction["actions"][number], "data"> & {
   data?: ChainAction["data"] | string;
 };
 
@@ -191,6 +192,7 @@ const encodeProposalData = (
   abi: ABI,
   type: string,
   data: ChainAction["data"],
+  actionStruct: ProposalAction["actionStruct"],
 ) => {
   const customTypes = [
     ProposalBoolean,
@@ -198,6 +200,7 @@ const encodeProposalData = (
     ProposalExtendedAsset,
     ProposalTimePoint,
     ...abiEncodingTypes,
+    ...(actionStruct ? strictActionTypes : []),
   ];
   let firstOmittedExtension = Infinity;
   const hasExtensions = abi.structs.some(({ fields }) =>
@@ -241,7 +244,10 @@ const encodeProposalData = (
       },
     } as ABISerializableConstructor);
   }
-  const encoded = Serializer.encode({ abi, type, object: data, customTypes });
+  const object = actionStruct
+    ? parseActionData(actionStruct.fields, data)
+    : data;
+  const encoded = Serializer.encode({ abi, type, object, customTypes });
   if (encoded.length > firstOmittedExtension) {
     throw new Error(
       "Binary extensions can only be omitted at the end of the action.",
@@ -303,29 +309,32 @@ export const serializeProposalActions = (
 ) => {
   const abis = createAbiCache(endpoint);
   return Promise.all(
-    actions.map(async ({ account, name, authorization, data }) => {
-      validateName(account);
-      validateName(name);
-      authorization?.forEach(({ actor, permission }) => {
-        validateName(actor);
-        validateName(permission);
-      });
-      if (typeof data === "string") {
-        Bytes.from(data);
-        return { account, name, authorization, data };
-      }
-      const abi = normalizeExtensionAliases(await abis.getAbi(account));
-      const encoded = encodeProposalData(
-        abi,
-        getActionType(abi, account, name),
-        data,
-      );
-      return {
-        account,
-        name,
-        authorization,
-        data: encoded.hexString.toUpperCase(),
-      };
-    }),
+    actions.map(
+      async ({ account, name, authorization, data, actionStruct }) => {
+        validateName(account);
+        validateName(name);
+        authorization?.forEach(({ actor, permission }) => {
+          validateName(actor);
+          validateName(permission);
+        });
+        if (typeof data === "string") {
+          Bytes.from(data);
+          return { account, name, authorization, data };
+        }
+        const abi = normalizeExtensionAliases(await abis.getAbi(account));
+        const encoded = encodeProposalData(
+          abi,
+          getActionType(abi, account, name),
+          data,
+          actionStruct,
+        );
+        return {
+          account,
+          name,
+          authorization,
+          data: encoded.hexString.toUpperCase(),
+        };
+      },
+    ),
   );
 };

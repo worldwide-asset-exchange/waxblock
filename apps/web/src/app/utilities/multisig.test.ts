@@ -1,6 +1,7 @@
 import { ABI, Serializer, Transaction } from "@wharfkit/antelope";
 import { afterEach, expect, test, vi } from "vitest";
 
+import { actionFields } from "./contract-action";
 import { decodeProposal, serializeProposalActions } from "./multisig";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -371,6 +372,34 @@ test("encodes float text with the legacy numeric conversion", async () => {
   expect(hex.data).toBe("000080410000000000003040");
   expect(blank.data).toBe("000000000000000000000000");
   expect(invalid.data).toBe("0000C07F000000000000F87F");
+});
+
+test("revalidates edited explorer JSON variants before packing a proposal", async () => {
+  const abi = ABI.from({
+    actions: [{ name: "sample", type: "sample", ricardian_contract: "" }],
+    structs: [
+      { name: "sample", base: "", fields: [{ name: "value", type: "choice" }] },
+    ],
+    variants: [
+      { name: "choice", types: ["float32", "float64", "string", "bool"] },
+    ],
+  });
+  mockContractAbi(abi);
+  const actionStruct = { fields: actionFields(abi, "sample") };
+  const pack = (value: string) =>
+    serializeProposalActions(
+      [{ ...sample, actionStruct, data: { value } }],
+      endpoint,
+    );
+  await expect(pack('["float32","1e60"]')).rejects.toThrow("finite decimal");
+  await expect(pack('["float64","1.25abc"]')).rejects.toThrow("finite decimal");
+  await expect(pack('"true"')).rejects.toThrow("specify the variant");
+  await expect(pack('["string","true"]')).resolves.toEqual([
+    { ...sample, data: "020474727565" },
+  ]);
+  await expect(pack('["float64","1.25"]')).resolves.toEqual([
+    { ...sample, data: "01000000000000F43F" },
+  ]);
 });
 
 test("omits a null array extension whose elements are optional", async () => {

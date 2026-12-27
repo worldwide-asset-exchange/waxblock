@@ -53,10 +53,13 @@ function ActionDataFields({ action, updateData }) {
           <input
             id={`msig-${action.rowId}-data-${key}`}
             type="text"
+            placeholder={action.data[key] == null ? "Omitted" : undefined}
             value={
-              typeof action.data[key] === "object"
-                ? JSON.stringify(action.data[key])
-                : action.data[key]
+              action.data[key] == null
+                ? ""
+                : typeof action.data[key] === "object"
+                  ? JSON.stringify(action.data[key])
+                  : action.data[key]
             }
             onChange={(event) => {
               updateData({ ...action.data, [key]: event.target.value });
@@ -72,9 +75,13 @@ function ActionRow({ actionIndex, formData, setFormData }) {
   const updateAction = (patch) =>
     setFormData((prev) => ({
       ...prev,
-      actions: prev.actions.map((row) =>
-        row.rowId === action.rowId ? { ...row, ...patch } : row,
-      ),
+      actions: prev.actions.map((row) => {
+        if (row.rowId !== action.rowId) return row;
+        const next = { ...row, ...patch };
+        if (next.account !== row.account || next.name !== row.name)
+          delete next.actionStruct;
+        return next;
+      }),
     }));
   const account = action.account;
   const { data: contracts } = useQuery({

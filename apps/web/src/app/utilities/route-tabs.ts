@@ -34,6 +34,7 @@ export function getWalletActiveMenu(pathname: string) {
 
 export function getAccountTabFromHash(hash: string) {
   const tab = hash.replace("#", "") || "transactions";
+  if (tab === "contract") return "contract-tables";
   if (tab === "staked-from" || tab === "staked-to") return "staked";
   return tab;
 }
@@ -47,4 +48,19 @@ export function getSettingsActiveMenu(pathname: string) {
     return "network";
   }
   return "network";
+}
+
+export function contractItemLocation(
+  search: URLSearchParams,
+  kind: "table" | "action",
+  name: string,
+  current = search.get(kind),
+) {
+  const params = new URLSearchParams(search);
+  if (kind === "table" && name !== current) {
+    for (const key of ["code", "scope", "lower_bound", "upper_bound"])
+      params.delete(key);
+  }
+  params.set(kind, name);
+  return { search: params.toString(), hash: "contract-" + kind + "s" };
 }
