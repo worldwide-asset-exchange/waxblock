@@ -80,6 +80,8 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     refresh,
     setRefresh,
   } = useSessionKit();
+  // Keep the menu available after logout for any remaining saved accounts.
+  const [hasWalletHistory, setHasWalletHistory] = useState(restoringSession);
   const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
   const activeTransactionRef = useRef<AbortController | null>(null);
   const [transactionAlert, setTransactionAlert] =
@@ -126,6 +128,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       setWalletAccount(emptyWalletAccount);
 
       if (!activeSession) return;
+      setHasWalletHistory(true);
 
       applyRpcEndpoint(
         config.endpoints.default,
@@ -317,6 +320,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     useWalletPrices();
   const wallet = {
     sessionKit,
+    hasWalletHistory,
     restoringSession,
     walletLoadFailed,
     refresh: refresh,
@@ -384,6 +388,8 @@ function useSessionKit() {
   const sessionVersionRef = useRef(0);
   const initSessionKit = useCallback(() => {
     sessionKitPromiseRef.current ??= (async () => {
+      // Preload in parallel. The header handles import failures when it renders the menu.
+      void import("../../layouts/components/manage-accounts").catch(() => {});
       const [{ SessionKit }, { WebUI }, cloudWallet, anchor, cleos] =
         await Promise.all([
           import("@wharfkit/session"),

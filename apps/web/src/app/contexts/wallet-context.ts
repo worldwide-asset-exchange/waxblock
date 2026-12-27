@@ -12,6 +12,7 @@ import type { NetworkEndpoints } from "../utilities/network-endpoints";
 
 export interface WalletContextType {
   sessionKit: SessionKit | null;
+  hasWalletHistory: boolean;
   restoringSession: boolean;
   walletLoadFailed: boolean;
   session: Session | null;

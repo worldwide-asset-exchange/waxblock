@@ -2,7 +2,8 @@ import type { Locale } from "date-fns";
 import { createInstance } from "i18next";
 import { initReactI18next } from "react-i18next";
 
-import * as english from "./locales/en";
+import type * as english from "./locales/en";
+import * as initial from "./locales/en/initial";
 
 export { useTranslation, Trans } from "react-i18next";
 
@@ -22,14 +23,14 @@ type Language = {
 };
 
 export const languages: Record<string, Language> = {
-  en: { name: "English", load: async () => english },
+  en: { name: "English", load: () => import("./route-messages") },
 };
 
 export const i18n = createInstance();
 void i18n.use(initReactI18next).init({
   lng: "en",
   fallbackLng: "en",
-  resources: { en: { translation: english.messages } },
+  resources: { en: { translation: { ...initial.messages } } },
   initAsync: false,
   returnEmptyString: false,
   interpolation: { escapeValue: false },
@@ -38,7 +39,7 @@ void i18n.use(initReactI18next).init({
 export const translate = i18n.t;
 const storageKey = "waxblock.language";
 export let preference = "";
-export let dateLocale = english.dateLocale;
+export let dateLocale = initial.dateLocale;
 export let numberLocale: string | undefined;
 
 export function detectLanguage(
@@ -93,7 +94,8 @@ export async function selectLanguage(value: string) {
     );
   let pack: Awaited<ReturnType<Language["load"]>>;
   try {
-    pack = await languages[language].load();
+    // English is already registered for every mounted page.
+    pack = language === "en" ? initial : await languages[language].load();
   } catch {
     // Keep the active language (English at startup) and allow another attempt.
     return;

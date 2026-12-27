@@ -1,6 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { SerializedSession } from "@wharfkit/session";
-import { useCallback, use, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import JdenticonModule from "react-jdenticon";
 import { Link } from "react-router";
 
@@ -15,7 +23,11 @@ const Jdenticon =
     ? JdenticonModule
     : JdenticonModule.default;
 
-const ManageAccounts = () => {
+const ManageAccounts = ({
+  loginHadFocusRef,
+}: {
+  loginHadFocusRef: RefObject<boolean>;
+}) => {
   const { t } = useTranslation();
 
   const wallet = use(WalletContext);
@@ -48,6 +60,11 @@ const ManageAccounts = () => {
   const [accountSearchOpen, setAccountSearchOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (loginHadFocusRef.current && document.activeElement === document.body)
+      triggerRef.current?.focus({ preventScroll: true });
+  }, [loginHadFocusRef]);
 
   useEffect(() => {
     if (!menuOpen) return;
