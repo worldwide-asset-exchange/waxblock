@@ -147,6 +147,15 @@ test("More opens without hover, dismisses on focus exit and restores focus on Es
     "Transactions",
   );
   const analytics = menu.querySelector('a[href="/analytics"]');
+  expect(menu.querySelector('a[href="/#guilds"]')?.textContent).toContain(
+    "Guilds",
+  );
+  expect(
+    menu
+      .querySelector('a[href="/namebids"]')
+      ?.closest("section")
+      ?.querySelector("h3")?.textContent,
+  ).toBe("Explore");
   expect(analytics?.textContent).toContain("Network analytics");
   expect(analytics?.closest("section")?.querySelector("h3")?.textContent).toBe(
     "Analytics",

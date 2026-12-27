@@ -99,13 +99,13 @@
 
 .home-metrics a,
 .body_cont .wax-home .home-guilds td a,
-.wax-home #producers button {
+.wax-home #guilds button {
   color: #b6acff;
 }
 
 .home-metrics a:hover,
 .wax-home .home-guilds a:hover,
-.wax-home #producers button:hover {
+.wax-home #guilds button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -291,7 +291,11 @@
   font-size: 14px;
 }
 
-.wax-home #producers button {
+.wax-home #home-rankings {
+  scroll-margin-top: 80px;
+}
+
+.wax-home #guilds button {
   background: transparent;
   cursor: pointer;
   font: inherit;

@@ -16,7 +16,7 @@ const Richlist = lazy(() => import("./richlist"));
 
 const tabs = [
   {
-    id: "producers",
+    id: "guilds",
     label: "home.guilds" as const,
   },
   {
@@ -46,22 +46,19 @@ const RecentActivity = memo(function RecentActivity({
 }) {
   const { t } = useTranslation();
 
-  const { hash, search, state } = useLocation();
+  const location = useLocation();
+  const { hash, search } = location;
   useEffect(() => {
-    if (state?.scrollToRankings && hash === "#producers")
-      document
-        .getElementById("home-rankings")
-        ?.scrollIntoView({ block: "center" });
-  }, [hash, state]);
+    if (location.hash && getHomeTabFromHash(location.hash) === "guilds")
+      document.getElementById("home-rankings")?.scrollIntoView();
+  }, [location]);
   const active =
     tabs.find(({ id }) => id === getHomeTabFromHash(hash)) ?? tabs[0];
 
   return (
     <section className="cont_sec tab_sec" aria-labelledby="home-rankings">
       <h2 id="home-rankings">
-        {active.id === "producers"
-          ? t("common.guildRankings")
-          : t(active.label)}
+        {active.id === "guilds" ? t("common.guildRankings") : t(active.label)}
       </h2>
       <ScrollableTabs label={t("home.recentActivity")} activeTab={active.id}>
         {tabs.map(({ id, label }) => (
@@ -87,7 +84,7 @@ const RecentActivity = memo(function RecentActivity({
           }
         >
           <Suspense fallback={<Skeleton height={38} count={5} />}>
-            {active.id === "producers" && <Producers producer={producer} />}
+            {active.id === "guilds" && <Producers producer={producer} />}
             {active.id === "proxies" && <Proxies />}
             {active.id === "richlist" && <Richlist />}
             {active.id === "namebids" && <Namebids />}

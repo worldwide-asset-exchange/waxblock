@@ -67,6 +67,12 @@ const moreMenuGroups = [
         icon: Coins,
         description: "navigation.tokensHint",
       },
+      {
+        label: "common.nameBids",
+        to: "/namebids",
+        icon: Gavel,
+        description: "navigation.bidsHint",
+      },
     ],
   },
   {
@@ -85,10 +91,10 @@ const moreMenuGroups = [
         description: "navigation.chainHint",
       },
       {
-        label: "navigation.validators",
-        to: "/#producers",
+        label: "home.guilds",
+        to: "/#guilds",
         icon: Users,
-        description: "navigation.validatorsHint",
+        description: "navigation.guildsHint",
       },
     ],
   },
@@ -106,12 +112,6 @@ const moreMenuGroups = [
         to: "/resources",
         icon: Calculator,
         description: "navigation.calculatorHint",
-      },
-      {
-        label: "common.nameBids",
-        to: "/namebids",
-        icon: Gavel,
-        description: "navigation.bidsHint",
       },
     ],
   },
@@ -158,7 +158,6 @@ function MoreLinks({
         key={to}
         className="more-link"
         to={to}
-        state={to === "/#producers" ? { scrollToRankings: true } : undefined}
         aria-current={current ? "page" : undefined}
         onClick={onNavigate}
       >

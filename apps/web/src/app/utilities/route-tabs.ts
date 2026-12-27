@@ -43,7 +43,7 @@ export function getAccountTabFromHash(hash: string) {
 }
 
 export function getHomeTabFromHash(hash: string) {
-  return hash.replace("#", "") || "producers";
+  return !hash || hash === "#producers" ? "guilds" : hash.slice(1);
 }
 
 export function getSettingsActiveMenu(pathname: string) {
