@@ -3,6 +3,7 @@ import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 
+import ChartBoundary from "../../app/components/chart-boundary";
 import config from "../../app/config";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import { WalletContext } from "../../app/contexts/wallet-context";
@@ -22,6 +23,7 @@ import {
   type Interval,
   type Range,
 } from "./history";
+import HistoryChart from "./history-chart";
 
 import "./analytics.css";
 
@@ -82,7 +84,7 @@ function LiveSamples() {
           </button>
         </div>
       </div>
-      <dl>
+      <dl className="analytics-samples">
         <div>
           <dt>{t("analytics.latest")}</dt>
           <dd>{tps ? numberFormat(tps.value) : "—"}</dd>
@@ -115,7 +117,13 @@ function LiveSamples() {
   );
 }
 
-function HistoryTable({ rows, hourly }: { rows: Interval[]; hourly: boolean }) {
+function HistoryResults({
+  rows,
+  hourly,
+}: {
+  rows: Interval[];
+  hourly: boolean;
+}) {
   const { t } = useTranslation();
   const unavailable = (
     <span role="img" aria-label={t("common.unavailable")}>
@@ -126,78 +134,91 @@ function HistoryTable({ rows, hourly }: { rows: Interval[]; hourly: boolean }) {
     const values = rows.map((row) => row[key]).filter((v) => v != null);
     return {
       key,
+      ...(key === "transactions"
+        ? {
+            label: t("analytics.estimatedTransactions"),
+            color: "#49c9ff",
+            marker: "●",
+          }
+        : { label: t("common.actions"), color: "#59e2ae", marker: "◆" }),
       count: values.length,
-      total: values.reduce((sum, value) => sum + value, 0),
-      max: Math.max(1, ...values),
+      total: values.length
+        ? numberFormat(values.reduce((sum, value) => sum + value, 0))
+        : unavailable,
     };
   });
-  const maximum = Math.max(...summaries.map(({ max }) => max));
   return (
     <>
-      <table aria-labelledby="history-heading">
-        <thead>
-          <tr>
-            <th scope="col">{t("analytics.start")}</th>
-            {summaries.map(({ key, count }) => (
-              <th scope="col" key={key}>
-                {key === "transactions"
-                  ? t("analytics.estimatedTransactions")
-                  : t("common.actions")}
-                <span>
-                  {t("analytics.coverage", {
-                    available: numberFormat(count),
-                    total: numberFormat(rows.length),
-                  })}
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.start}>
-              <th scope="row">
-                {formatTimestamp(
-                  row.start,
-                  hourly ? "MMM d, HH:mm" : "MMM d",
-                  true,
-                )}
-              </th>
-              {metrics.map((key) => {
-                const value = row[key];
-                return (
-                  <td key={key}>
-                    {value == null ? (
-                      unavailable
-                    ) : (
-                      <div className="analytics-value">
-                        <span className="analytics-track" aria-hidden="true">
-                          <span
-                            style={{ width: `${(value / maximum) * 100}%` }}
-                          />
-                        </span>
-                        {numberFormat(value)}
-                      </div>
-                    )}
-                  </td>
-                );
+      <dl className="analytics-totals" aria-label={t("analytics.total")}>
+        {summaries.map(({ key, label, marker, color, total, count }) => (
+          <div key={key}>
+            <dt>
+              <span style={{ color }} aria-hidden="true">
+                {marker}
+              </span>{" "}
+              {label}
+            </dt>
+            <dd>{total}</dd>
+            <dd className="analytics-coverage">
+              {t("analytics.coverage", {
+                available: numberFormat(count),
+                total: numberFormat(rows.length),
               })}
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">{t("analytics.total")}</th>
-            {summaries.map(({ key, count, total }) => (
-              <td key={key}>{count ? numberFormat(total) : unavailable}</td>
-            ))}
-          </tr>
-        </tfoot>
-      </table>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <ChartBoundary loading={null}>
+        <HistoryChart rows={rows} hourly={hourly} series={summaries} />
+      </ChartBoundary>
       {summaries.some(({ count }) => count < rows.length) && (
         <div className="analytics-note">{t("analytics.gaps")}</div>
       )}
       <div className="analytics-note">{t("analytics.estimate")}</div>
+      <details>
+        <summary>{t("analytics.table")}</summary>
+        <table aria-labelledby="history-heading">
+          <thead>
+            <tr>
+              <th scope="col">{t("analytics.start")}</th>
+              {summaries.map(({ key, label }) => (
+                <th scope="col" key={key}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.start}>
+                <th scope="row">
+                  {formatTimestamp(
+                    row.start,
+                    hourly ? "MMM d, HH:mm" : "MMM d",
+                    true,
+                  )}
+                </th>
+                {metrics.map((key) => {
+                  const value = row[key];
+                  return (
+                    <td key={key}>
+                      {value == null ? unavailable : numberFormat(value)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">{t("analytics.total")}</th>
+              {summaries.map(({ key, total }) => (
+                <td key={key}>{total}</td>
+              ))}
+            </tr>
+          </tfoot>
+        </table>
+      </details>
     </>
   );
 }
@@ -210,6 +231,7 @@ function HistoricalActivity() {
   const { step, count, period } = ranges[range];
   const end = Math.floor(now / step) * step;
   const hourly = period === "1h";
+  const datePattern = hourly ? "PP HH:mm" : "PP";
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["network-activity", config.network, endpoint, range, end],
     queryFn: ({ signal, client, queryKey }) =>
@@ -265,8 +287,8 @@ function HistoricalActivity() {
       </div>
       <div className="analytics-note">
         {t(hourly ? "analytics.hourly" : "analytics.daily", {
-          start: formatTimestamp(end - count * step, "PP HH:mm", true),
-          end: formatTimestamp(end, "PP HH:mm", true),
+          start: formatTimestamp(end - count * step, datePattern, true),
+          end: formatTimestamp(hourly ? end : end - step, datePattern, true),
         })}
       </div>
       <div role="status">
@@ -276,11 +298,7 @@ function HistoricalActivity() {
             ? t("analytics.missing")
             : data.some((row) => row.cached) && t("analytics.cached")}
       </div>
-      {hasData && <HistoryTable rows={data} hourly={hourly} />}
-      <div className="analytics-note">
-        {endpoint && t("analytics.source", { endpoint })}{" "}
-        <Link to="/settings/network">{t("settings.networkSettings")}</Link>
-      </div>
+      {hasData && <HistoryResults rows={data} hourly={hourly} />}
     </section>
   );
 }

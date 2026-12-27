@@ -35,11 +35,13 @@
   justify-content: space-between;
 }
 
-.network-analytics a {
+.network-analytics a,
+.network-analytics summary {
   color: #b6acff;
 }
 
-.network-analytics a:hover {
+.network-analytics a:hover,
+.network-analytics summary:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -70,15 +72,18 @@
 
 .network-analytics dl {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
   margin: 14px 0 0;
+}
+
+.analytics-samples {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .network-analytics dt,
 .analytics-note,
 .analytics-heading > span,
-.network-analytics thead span {
+.analytics-coverage {
   color: #c5c5e0;
 }
 
@@ -124,45 +129,49 @@
   font-weight: 600;
 }
 
-.network-analytics thead span {
-  display: block;
+.network-analytics .analytics-totals {
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  column-gap: clamp(18px, 6vw, 80px);
+  margin-block: 16px;
+}
+
+.analytics-note {
+  text-wrap: pretty;
+}
+
+.network-analytics .analytics-coverage {
   font-size: 13px;
   font-weight: 400;
 }
 
-.analytics-value {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 11ch;
-  align-items: center;
-  gap: 6px;
+.analytics-chart {
+  --ts-chart-tooltip-background: #1b1b41;
+  --ts-chart-tooltip-border: 1px solid #494976;
+  --ts-chart-tooltip-color: #fff;
 }
 
-.analytics-track,
-.analytics-track span {
-  display: block;
-  height: 8px;
-  border-radius: 2px;
-  background: #26264e;
+.analytics-chart svg:focus-visible,
+.network-analytics summary:focus-visible {
+  outline: 2px solid #ffb84d;
+  outline-offset: 3px;
 }
 
-.analytics-track span {
-  background: #49c9ff;
-}
-
-.network-analytics td:last-child .analytics-track span {
-  background: #59e2ae;
+.network-analytics summary {
+  margin-block-start: 12px;
+  width: fit-content;
+  cursor: pointer;
 }
 
 @media (max-width: 840px) {
-  .network-analytics dl {
+  .analytics-samples {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
-  .network-analytics dl > div {
+  .analytics-samples > div {
     grid-column: span 2;
   }
 
-  .network-analytics dl > div:nth-last-child(-n + 2) {
+  .analytics-samples > div:nth-last-child(-n + 2) {
     grid-column: span 3;
   }
 }
@@ -175,14 +184,6 @@
 
   .network-analytics th:first-child {
     width: 25%;
-  }
-
-  .analytics-value {
-    grid-template-columns: 1fr;
-  }
-
-  .analytics-track {
-    grid-row: 2;
   }
 
   .network-analytics dt {

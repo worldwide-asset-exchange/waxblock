@@ -66,7 +66,7 @@ test("shows only completed UTC intervals from the selected provider and isolates
     return this;
   });
   const client = new QueryClient();
-  const container = document.createElement("div");
+  const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
   const values = (selector: string) =>
     Array.from(container.querySelectorAll(selector), (el) => el.textContent);
@@ -88,10 +88,35 @@ test("shows only completed UTC intervals from the selected provider and isolates
       endpoint +
         "/v2/stats/get_action_usage?period=1d&end_date=2026-05-03T00%3A00%3A00.000Z",
     );
-    expect(values("thead span")).toEqual([
+    expect(container.textContent).toContain(
+      "Daily · Apr 26, 2026 – May 2, 2026 UTC",
+    );
+    expect(values(".analytics-coverage")).toEqual([
       "4 of 7 intervals",
       "3 of 7 intervals",
     ]);
+    expect(values(".analytics-totals dd:first-of-type")).toEqual(["30", "60"]);
+    const inspect = (key: string) => {
+      container
+        .querySelector(".analytics-chart svg")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      return container.querySelector(".ts-chart-tooltip")!.textContent;
+    };
+    expect(inspect("End")).toContain("May 2, 2026 UTC");
+    expect(values(".ts-chart-tooltip__row")).toEqual([
+      "Est. transactions0",
+      "Actions20",
+    ]);
+    expect(inspect("ArrowLeft")).toContain("May 1, 2026 UTC");
+    expect(values(".ts-chart-tooltip__row")).toEqual([
+      "Est. transactions10",
+      "ActionsUnavailable",
+    ]);
+    expect(inspect("ArrowLeft")).toContain("Apr 27, 2026 UTC");
+    const details = container.querySelector("details")!;
+    expect(details.open).toBe(false);
+    details.querySelector("summary")!.click();
+    expect(details.open).toBe(true);
     expect(values("tbody td").slice(0, 10)).toEqual([
       "0",
       "20",
@@ -113,6 +138,10 @@ test("shows only completed UTC intervals from the selected provider and isolates
     );
     await act(async () => vi.advanceTimersByTimeAsync(10));
     expect(fetch).toHaveBeenCalledTimes(13);
+    expect(container.textContent).toContain(
+      "Hourly · May 2, 2026 20:00 – May 3, 2026 02:00 UTC",
+    );
+    expect(inspect("Home")).toContain("May 2, 2026 20:00 UTC");
     expect(values("tbody th")).toEqual([
       "May 3, 01:00",
       "May 3, 00:00",
@@ -153,6 +182,7 @@ test("shows only completed UTC intervals from the selected provider and isolates
     }
   } finally {
     await act(async () => root.unmount());
+    container.remove();
     client.clear();
   }
 });
