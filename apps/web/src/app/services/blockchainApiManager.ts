@@ -362,12 +362,19 @@ const BlockchainApiManager = {
   getV2Actions(
     account_name,
     params,
-    options?: Pick<FetchParams, "signal" | "parseJson">,
+    {
+      endpoint,
+      ...options
+    }: ReadOptions &
+      Pick<FetchParams, "parseJson" | "onEndpointSuccess"> & {
+        endpoint?: string;
+      } = {},
   ) {
     const queryString = buildV2ActionsQuery(account_name, params);
 
-    return FetchManager.get(config.endpoints.historyV2, {
+    return FetchManager.get(endpoint ?? config.endpoints.historyV2, {
       path: `/v2/history/get_actions?${queryString}`,
+      singleEndpoint: !!endpoint,
       ...options,
     });
   },

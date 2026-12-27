@@ -32,6 +32,7 @@ export interface FetchParams {
   parseJson?: (text: string) => unknown;
   /** Called for each endpoint that failed with a retryable error, before the next one is tried. */
   onEndpointFailure?: (endpoint: string) => void;
+  onEndpointSuccess?: (endpoint: string) => void;
 }
 
 const FetchManager = {
@@ -137,6 +138,7 @@ const FetchManager = {
         params.signal?.throwIfAborted();
         if (managed && endpoint !== original)
           selectEndpoint(managed, endpoint, original);
+        params.onEndpointSuccess?.(endpoint);
         return data;
       } catch (error) {
         if (params.signal?.aborted) throw params.signal.reason;

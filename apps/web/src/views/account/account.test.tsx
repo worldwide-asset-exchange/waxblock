@@ -57,7 +57,15 @@ vi.mock("../../app/services/blockchainApiManager", () => ({
       balances: [{ contract: "eosio.token", currency: "WAX" }],
     }),
     getV2Creator: async () => ({}),
-    getV2Actions: getActions,
+    getV2Actions: (account, params, options) => {
+      if (!options) return getActions(account, params);
+      if (!account)
+        return Promise.resolve({ actions: [{ timestamp: params.after }] });
+      const endpoint =
+        options?.endpoint ?? Object.keys(config.endpoints.historyV2)[0];
+      options?.onEndpointSuccess?.(endpoint);
+      return getActions(account, params, { ...options, endpoint });
+    },
   },
 }));
 
@@ -92,9 +100,12 @@ const click = async (selector: string) => {
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  health
-    .mockReset()
-    .mockResolvedValue({ coverage: "full", blocksBehind: 0, ping: 1 });
+  health.mockReset().mockImplementation(async () => ({
+    coverage: "full",
+    blocksBehind: 0,
+    ping: 1,
+    dataUntil: Date.now(),
+  }));
   getAbi.mockReset().mockResolvedValue({ abi: {} });
   getRows.mockReset().mockResolvedValue({ rows: [] });
   submitTransaction.mockReset();
@@ -188,7 +199,7 @@ test("keeps the account action available when storage fails and allows a retry",
 test("compact account keeps all tabs, filters and query parameters available", async () => {
   await render();
   expect(find("#account-sections").hidden).toBe(false);
-  expect(container.querySelectorAll("#account-sections a")).toHaveLength(7);
+  expect(container.querySelectorAll("#account-sections a")).toHaveLength(8);
   expect(find('#account-sections a[aria-current="page"]').textContent).toBe(
     "Transactions",
   );
@@ -234,6 +245,209 @@ test("compact account keeps all tabs, filters and query parameters available", a
     false,
   );
 });
+
+test("analytics loads on demand and cancels when the range or tab changes", async () => {
+  await render();
+  expect(getActions).toHaveBeenCalledTimes(1);
+  expect(getActions.mock.calls[0][1].before).toBeUndefined();
+  const pending = pendingResponse();
+  getActions.mockReturnValue(pending.promise);
+  await click('#account-sections a[href$="#analytics"]');
+  expect(router.state.location.search).toBe("?nodeUrl=local");
+  expect(find(".activity-export")).toBeNull();
+  const [, params, options] = getActions.mock.lastCall;
+  expect(Date.parse(params.before) - Date.parse(params.after)).toBe(
+    7 * 86400000,
+  );
+  await click('.account-analytics [role="group"] button:first-child');
+  expect(options.signal.aborted).toBe(true);
+  const [, next, { signal }] = getActions.mock.lastCall;
+  expect(Date.parse(next.before) - Date.parse(next.after)).toBe(86400000);
+  await click('#account-sections a[href$="#votes"]');
+  expect(signal.aborted).toBe(true);
+  pending.resolve({ actions: [transfer], total: { value: 5000 } });
+  await flush();
+  expect(getActions).toHaveBeenCalledTimes(3);
+});
+
+test("an analytics deep link does not query networks without history", async () => {
+  const endpoints = config.endpoints.historyV2;
+  try {
+    config.endpoints.historyV2 = {};
+    await router.navigate("/account/alice#analytics");
+    await render();
+    expect(find('#account-sections a[href$="#analytics"]')).toBeNull();
+    expect(container.textContent).toContain(
+      "Transaction history is unavailable on this network.",
+    );
+    expect(getActions).not.toHaveBeenCalled();
+  } finally {
+    config.endpoints.historyV2 = endpoints;
+  }
+});
+
+test("analytics labels partial totals, preserves token precision and links to ranked accounts", async () => {
+  await router.navigate("/account/alice#analytics");
+  getActions
+    .mockResolvedValueOnce({
+      actions: [
+        {
+          ...transfer,
+          timestamp: new Date(Date.now() - 60000).toISOString(),
+          act: {
+            ...transfer.act,
+            data: { ...transfer.act.data, quantity: "90071992.54740993 WAX" },
+          },
+        },
+      ],
+      total: 2,
+    })
+    .mockRejectedValueOnce(new Error("Unavailable"));
+  await render(false);
+  expect(find(".account-analytics [role=status]").textContent).toContain(
+    "Partial coverage",
+  );
+  expect(find(".analytics-totals > div:last-child dd").textContent).toBe(
+    "-90,071,992.54740993 WAX",
+  );
+  expect(find('.analytics-rankings a[href="/account/bob"]').textContent).toBe(
+    "bob",
+  );
+  expect(find(".analytics-intervals tbody").children).toHaveLength(7);
+  expect(find(".analytics-intervals tbody tr").textContent).toContain(
+    "Not scanned",
+  );
+  expect(find(".analytics-unavailable")).not.toBeNull();
+  expect(find(".analytics-comparison")).toBeNull();
+  const { after, before } = getActions.mock.calls[0][1];
+  getActions.mockResolvedValueOnce({
+    actions: [
+      {
+        ...transfer,
+        trx_id: "second",
+        timestamp: after,
+        act: {
+          ...transfer.act,
+          data: { from: "bob", to: "alice", quantity: "90071994.54740993 WAX" },
+        },
+      },
+    ],
+    total: 2,
+  });
+  const endpoints = config.endpoints.historyV2;
+  config.endpoints.historyV2 = { "https://fallback.example": 100 };
+  try {
+    await click(".analytics-more");
+    expect(getActions.mock.lastCall[2].endpoint).toBe(
+      Object.keys(endpoints)[0],
+    );
+    expect(getActions.mock.lastCall[1]).toMatchObject({
+      after,
+      before,
+      skip: 1,
+    });
+    expect(find(".analytics-totals > div:last-child dd").textContent).toBe(
+      "+2 WAX",
+    );
+    expect(
+      find(".analytics-totals > div:last-child button").getAttribute(
+        "aria-label",
+      ),
+    ).toBe("+2.00000000 WAX");
+    expect(find(".analytics-unavailable")).toBeNull();
+    expect(find(".analytics-more")).toBeNull();
+    expect(find(".analytics-warning")).toBeNull();
+    getActions.mockResolvedValueOnce({ actions: [] });
+    await click(".analytics-refresh");
+    expect(getActions.mock.lastCall[2].endpoint).toBe(
+      "https://fallback.example",
+    );
+  } finally {
+    config.endpoints.historyV2 = endpoints;
+  }
+  expect(container.textContent).toContain("No actions found.");
+  expect(find(".analytics-totals")).toBeNull();
+});
+
+test("metric switches and partner sorting use the loaded history without refetching", async () => {
+  await router.navigate("/account/alice#analytics");
+  const timestamp = new Date(Date.now() - 60_000).toISOString();
+  getActions.mockResolvedValueOnce({
+    actions: [
+      { ...transfer, timestamp, global_sequence: 1 },
+      { ...transfer, timestamp, global_sequence: 2 },
+      {
+        ...transfer,
+        timestamp,
+        global_sequence: 3,
+        act: {
+          ...transfer.act,
+          data: { from: "carol", to: "alice", quantity: "5.00000001 WAX" },
+        },
+      },
+    ],
+  });
+  await render();
+  const firstName = () => find(".analytics-partners tbody a").textContent;
+  expect(firstName()).toBe("bob");
+  expect(find(".analytics-rankings li").textContent).toContain("100%");
+  await click(".analytics-partners thead th:nth-child(3) button");
+  expect(firstName()).toBe("carol");
+  await click(".analytics-partners thead th:nth-child(3) button");
+  expect(firstName()).toBe("bob");
+  await click(".analytics-activity button:nth-child(2)");
+  const current = () => find(".analytics-intervals tbody tr:last-child");
+  expect(current().children[1].textContent).toBe("5.00000001");
+  expect(current().children[2].textContent).toBe("4");
+  await click(".analytics-activity button:nth-child(3)");
+  expect(current().children[1].textContent).toBe("+1.00000001");
+  await click(".analytics-activity button:nth-child(4)");
+  expect(current().children[1].textContent).toBe("3");
+  expect(getActions).toHaveBeenCalledTimes(1);
+});
+
+test.each([true, false])(
+  "comparison is opt-in and requires exact provider totals (verified=%s)",
+  async (verified) => {
+    vi.setSystemTime(new Date("2026-04-15T00:00:00.000Z"));
+    await router.navigate("/account/alice#analytics");
+    getActions
+      .mockResolvedValueOnce({
+        actions: [{ ...transfer, timestamp: "2026-04-14T12:00:00" }],
+        total: { value: 1, relation: "eq" },
+      })
+      .mockResolvedValueOnce({
+        actions: [
+          {
+            ...transfer,
+            timestamp: "2026-04-06T12:00:00",
+            act: {
+              ...transfer.act,
+              data: { ...transfer.act.data, quantity: "2.00000001 WAX" },
+            },
+          },
+        ],
+        total: verified ? 1 : undefined,
+      });
+    await render();
+    expect(getActions).toHaveBeenCalledTimes(1);
+    await click(".analytics-comparison summary");
+    await flush();
+    expect(getActions).toHaveBeenCalledTimes(2);
+    expect(getActions.mock.lastCall[1].before).toBe("2026-04-07T23:59:59.999Z");
+    if (verified) {
+      expect(
+        find(".analytics-comparison tbody tr:last-child td:last-child")
+          .textContent,
+      ).toBe("+0.00000001");
+    } else {
+      expect(find(".analytics-comparison table")).toBeNull();
+      expect(find(".analytics-comparison [role=status]").textContent).toContain(
+        "Could not verify",
+      );
+    }
+  },
+);
 
 test("compact activity shows both parties and long data without a copy button", async () => {
   await render();

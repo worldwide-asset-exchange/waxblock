@@ -1,4 +1,6 @@
 import config from "../config";
+import { chainInteger } from "../types/blockchain";
+import { dateToISO } from "../utilities/date";
 import {
   endpointSettings,
   getEndpointLists,
@@ -12,6 +14,7 @@ export interface EndpointHealth {
   coverage?: "full" | "partial" | "unknown";
   dataSince?: number;
   blocksBehind?: number;
+  dataUntil?: number;
 }
 
 const healthCache = new Map<
@@ -86,24 +89,24 @@ export const checkEndpointHealth = (
             slice?.last_indexed_block != null,
         );
         const node = slices.find((slice) => slice?.head_block_num != null);
-        const first = Number(es?.first_indexed_block ?? NaN);
-        const head = Number(node?.head_block_num ?? NaN);
-        const last = Number(es?.last_indexed_block ?? NaN);
-        if (
-          Number.isSafeInteger(head) &&
-          Number.isSafeInteger(last) &&
-          head >= last &&
-          last >= 0
-        )
-          health.blocksBehind = head - last;
+        const first = chainInteger(es?.first_indexed_block);
+        const last = chainInteger(es?.last_indexed_block);
+        const height = chainInteger(node?.head_block_num);
+        if (height != null && last != null && height >= last && last >= 0)
+          health.blocksBehind = height - last;
         health.coverage =
-          Number.isFinite(first) && first >= 0
+          first != null && first >= 0
             ? first > 10 || Number(es?.missing_blocks) > 0
               ? "partial"
               : "full"
             : "unknown";
-        const since = Date.parse(node?.head_block_time) - (head - first) * 500;
-        if (Number.isFinite(since) && head >= first) health.dataSince = since;
+        const head = Date.parse(dateToISO(node?.head_block_time));
+        if (Number.isFinite(head) && height != null && height > 0) {
+          if (first != null && first >= 0 && height >= first)
+            health.dataSince = head - (height - first) * 500;
+          if (last != null && last > 0)
+            health.dataUntil = head - Math.max(0, height - last) * 500;
+        }
       }
       return health;
     } catch {
