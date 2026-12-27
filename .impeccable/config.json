@@ -26,6 +26,15 @@
         ],
         "createdAt": "2026-12-27T16:55:41.152Z",
         "reason": "Codex: The 3px underline marks the selected Accounts or Tokens tab. Chromium computed a 0px corner radius for both tabs at 390px and 1366px."
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "apps/web/cache/nft-failover/index.html"
+        ],
+        "createdAt": "2026-12-27T17:00:18.911Z",
+        "reason": "Codex verified this is a generated Vite fixture for the NFT failover tests. The HTML mounts the app and contains no marquee."
       }
     ]
   }
