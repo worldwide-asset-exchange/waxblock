@@ -23,7 +23,7 @@ const block = {
   producer: "testguild",
   transactions: [{ trx: transactionId, cpu_usage_us: 100, net_usage_words: 8 }],
 };
-const transaction = {
+export const transaction = {
   trx_id: transactionId,
   executed: true,
   actions: [
@@ -98,7 +98,7 @@ const responses = new Map<string, unknown>([
 export const test = base.extend({
   page: async ({ page, context, baseURL }, use) => {
     const unexpected: string[] = [];
-    page.on("pageerror", (error) => unexpected.push(error.message));
+    context.on("weberror", (error) => unexpected.push(error.error().message));
     await page.clock.setFixedTime(now);
     await context.route("**/*", async (route, request) => {
       const { origin, hostname, pathname, searchParams } = new URL(
