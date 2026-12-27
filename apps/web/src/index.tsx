@@ -26,7 +26,7 @@ const queryClient = new QueryClient({
 });
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
-// English is bundled. A slow language download must not block the app.
+// The shell and homepage include English. A slow language download must not block the app.
 void initializeLanguage();
 root.render(
   // <React.StrictMode>

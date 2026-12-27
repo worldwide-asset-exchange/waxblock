@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 import {
   createSearchParams,
   Link,
@@ -35,11 +36,11 @@ import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
 
 import "./more-menu.css";
 
-import ManageAccounts from "./manage-accounts";
 import NetworkSelector from "./network-selector";
 import Search from "./search";
 
 const LanguageSelector = lazy(() => import("./language-selector"));
+const ManageAccounts = lazy(() => import("./manage-accounts"));
 
 type HeaderMenuProps = {
   activeMenu: string;
@@ -461,7 +462,7 @@ const Header = () => {
               </Suspense>
             )}
             <NetworkSelector className="network_selector_desktop" />
-            <ManageAccounts />
+            <WalletButton />
           </div>
           <button
             type="button"
@@ -480,3 +481,62 @@ const Header = () => {
 };
 
 export default Header;
+
+function WalletButton() {
+  const { t } = useTranslation();
+  const loginHadFocusRef = useRef(false);
+  const {
+    session,
+    hasWalletHistory,
+    restoringSession,
+    showWalletConnectModal,
+  } = use(WalletContext);
+
+  if (!hasWalletHistory) {
+    return (
+      <div className="user_box">
+        <button
+          type="button"
+          className="explore login"
+          ref={(button) => () => {
+            // Capture focus just before the lazy account menu replaces Login.
+            loginHadFocusRef.current = document.activeElement === button;
+          }}
+          onClick={() => void showWalletConnectModal()}
+        >
+          {t("common.login")}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <ErrorBoundary
+      fallback={
+        <div className="user_box">
+          <button
+            type="button"
+            className="explore login"
+            onClick={() => window.location.reload()}
+          >
+            {t("common.reloadPage")}
+          </button>
+        </div>
+      }
+    >
+      <Suspense
+        fallback={
+          <div className="user_box">
+            <button type="button" className="explore login" disabled>
+              {restoringSession
+                ? t("navigation.restoringWallet")
+                : (session?.actor.toString() ?? t("common.login"))}
+            </button>
+          </div>
+        }
+      >
+        <ManageAccounts loginHadFocusRef={loginHadFocusRef} />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}

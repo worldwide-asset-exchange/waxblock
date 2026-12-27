@@ -33,6 +33,7 @@ beforeEach(() => {
 async function mountHeader() {
   const wallet = {
     multisig: { mode: true },
+    hasWalletHistory: true,
     sessionKit: {
       walletPlugins: [],
       getSessions: async () => [
@@ -114,6 +115,7 @@ test("the header switches languages and can restore the browser preference", asy
 
 test("saved account controls have names and Escape returns to Login", async () => {
   await mountHeader();
+  await act(async () => vi.dynamicImportSettled());
   const login = container.querySelector<HTMLButtonElement>("button.login")!;
   await act(async () => login.click());
   expect(login.getAttribute("aria-expanded")).toBe("true");

@@ -35,6 +35,15 @@
         ],
         "createdAt": "2026-12-27T17:00:18.911Z",
         "reason": "Codex verified this is a generated Vite fixture for the NFT failover tests. The HTML mounts the app and contains no marquee."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/web/cache/browser-build/assets/portfolio-BrDF3Zri.css"
+        ],
+        "createdAt": "2026-12-27T18:53:05.640Z",
+        "reason": "Codex verified: the generated portfolio tab has a 3px selection underline and explicitly sets border-radius to 0."
       }
     ]
   }

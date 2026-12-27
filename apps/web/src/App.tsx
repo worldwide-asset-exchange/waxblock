@@ -20,7 +20,14 @@ import Utilities from "./views/wallet/utilities/utilities";
 import WalletVote from "./views/wallet/vote/vote";
 
 function lazyPage(load: () => Promise<{ default: ComponentType }>) {
-  const Page = lazy(load);
+  const Page = lazy(async () => {
+    // Fetch the English fallback alongside the page, before its first render.
+    const [page] = await Promise.all([
+      load(),
+      import("./app/i18n/route-messages"),
+    ]);
+    return page;
+  });
   return function LazyPage() {
     const { t } = useTranslation();
 
