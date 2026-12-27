@@ -39,6 +39,7 @@ function lazyPage(load: () => Promise<{ default: ComponentType }>) {
 }
 
 const Account = lazyPage(() => import("./views/account/account"));
+const Analytics = lazyPage(() => import("./views/analytics/analytics"));
 const ApiHealth = lazyPage(() => import("./views/api-health/api-health"));
 const Block = lazyPage(() => import("./views/block"));
 const Chain = lazyPage(() => import("./views/chain"));
@@ -132,7 +133,10 @@ function App() {
             }
           />
           {config.network_type !== "localnet" && (
-            <Route path="transactions" element={<Transactions />} />
+            <>
+              <Route path="transactions" element={<Transactions />} />
+              <Route path="analytics" element={<Analytics />} />
+            </>
           )}
           <Route path="api-health" element={<ApiHealth />} />
           <Route path="block" element={<Block />} />

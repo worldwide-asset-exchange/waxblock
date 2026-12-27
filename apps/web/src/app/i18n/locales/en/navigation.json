@@ -30,6 +30,7 @@
   "governance": "Governance",
   "transactionHint": "Browse recent chain activity",
   "tokensHint": "Explore tokens and holders",
+  "networkAnalyticsHint": "Compare live and past activity",
   "chainHint": "View supply and resource usage",
   "validatorsHint": "See block producer rankings",
   "portfolioHint": "Track balances across accounts",
