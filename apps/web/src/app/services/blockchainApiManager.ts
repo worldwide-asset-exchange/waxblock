@@ -152,8 +152,9 @@ const BlockchainApiManager = {
 
     return normalizeLightApiKeyAccounts(keyAccounts, config.network);
   },
-  getBalances(account_name) {
+  getBalances(account_name, signal?: AbortSignal) {
     return FetchManager.get(config.endpoints.lightapi, {
+      signal,
       path: `/api/balances/${config.network}/${account_name}`,
     });
   },
@@ -370,8 +371,9 @@ const BlockchainApiManager = {
       path: `/v2/history/get_creator?account=${account_name}`,
     });
   },
-  getV2Tokens(account_name) {
+  getV2Tokens(account_name, signal?: AbortSignal) {
     return FetchManager.get(config.endpoints.historyV2, {
+      signal,
       path: `/v2/state/get_tokens?account=${account_name}`,
     });
   },

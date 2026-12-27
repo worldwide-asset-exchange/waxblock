@@ -17,6 +17,15 @@
         ],
         "createdAt": "2026-12-27T07:44:11.006Z",
         "reason": "Codex: This generated Playwright entry contains the React mount point and Vite asset references. Neither the HTML nor the app source contains a scrolling marquee."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/web/src/views/portfolio/portfolio.css"
+        ],
+        "createdAt": "2026-12-27T16:55:41.152Z",
+        "reason": "Codex: The 3px underline marks the selected Accounts or Tokens tab. Chromium computed a 0px corner radius for both tabs at 390px and 1366px."
       }
     ]
   }

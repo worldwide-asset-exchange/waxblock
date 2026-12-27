@@ -111,6 +111,9 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.removeItem(
+    "waxblock.portfolio." + config.network_type + "." + config.chain_id,
+  );
 });
 
 const render = async (compact = true) => {
@@ -128,6 +131,52 @@ const render = async (compact = true) => {
   );
   await flush();
 };
+
+test("tracks the viewed public account without changing the wallet or existing portfolio", async () => {
+  const key =
+    "waxblock.portfolio." + config.network_type + "." + config.chain_id;
+  const existing = { name: "bob", label: "Trading" };
+  localStorage.setItem(
+    key,
+    JSON.stringify({ accounts: [existing], hidden: true }),
+  );
+  await render();
+  expect(find(".account-portfolio").textContent).toBe("Add to portfolio");
+  await click(".account-portfolio");
+  expect(JSON.parse(localStorage.getItem(key))).toEqual({
+    accounts: [existing, { name: "eosio.token", label: "" }],
+    hidden: true,
+  });
+  expect(find(".account-portfolio").getAttribute("href")).toBe("/portfolio");
+  expect(find(".account-portfolio").textContent).toBe("View portfolio");
+  await act(async () => vi.advanceTimersByTimeAsync(16));
+  expect(document.activeElement).toBe(find(".account-portfolio"));
+  expect(router.state.location.pathname).toBe("/account/eosio.token");
+  expect(submitTransaction).not.toHaveBeenCalled();
+  localStorage.removeItem(key);
+  await act(async () => {
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+  expect(find(".account-portfolio").textContent).toBe("Add to portfolio");
+});
+
+test("keeps the account action available when storage fails and allows a retry", async () => {
+  await render(false);
+  const storage = localStorage;
+  vi.stubGlobal("localStorage", {
+    setItem: () => {
+      throw new Error("Storage full");
+    },
+  });
+  await click(".account-portfolio");
+  expect(find(".account-heading [role=alert]").textContent).toContain(
+    "Could not save",
+  );
+  vi.stubGlobal("localStorage", storage);
+  await click("button.account-portfolio");
+  expect(find(".account-heading [role=alert]")).toBeNull();
+  expect(find(".account-portfolio").getAttribute("href")).toBe("/portfolio");
+});
 
 test("compact account keeps all tabs, filters and query parameters available", async () => {
   await render();

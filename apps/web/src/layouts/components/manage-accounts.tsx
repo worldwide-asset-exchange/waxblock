@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import type { SerializedSession } from "@wharfkit/session";
 import { useCallback, use, useEffect, useRef, useState } from "react";
 import JdenticonModule from "react-jdenticon";
@@ -315,6 +316,7 @@ function SavedSessions({
   loadSessions,
 }) {
   const { t } = useTranslation();
+  const client = useQueryClient();
 
   return (
     <div className="login_acc_row">
@@ -376,6 +378,9 @@ function SavedSessions({
                     className="action_icon"
                     onClick={async () => {
                       await removeUser(session);
+                      void client.invalidateQueries({
+                        queryKey: ["wallet-session-names"],
+                      });
                       setSessions((prevSessions) =>
                         prevSessions.filter(
                           (savedSession) =>

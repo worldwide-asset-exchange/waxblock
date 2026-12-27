@@ -8,6 +8,7 @@ export function getHeaderActiveMenu(pathname: string) {
     pathname.startsWith("/transactions") ||
     pathname.startsWith("/resources") ||
     pathname.startsWith("/chain") ||
+    pathname.startsWith("/portfolio") ||
     pathname.startsWith("/protocol-features") ||
     pathname.startsWith("/vote") ||
     pathname.startsWith("/namebids")
