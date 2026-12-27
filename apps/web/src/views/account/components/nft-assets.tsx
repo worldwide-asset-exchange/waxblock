@@ -241,22 +241,32 @@ function AssetCard({
 }) {
   const { t } = useTranslation();
   const { id, type, name, collection, author, mint } = info;
-  const title = name || (id ? t("nft.unnamed", { id }) : t("common.unknown"));
+  const title = name || t("nft.unnamedCard");
   const to = id ? `/nft/${type}/${id}` : undefined;
   return (
     <li>
       <AssetMedia row={row} name={title} to={to} />
+      {mint && (
+        <bdi className="nft-mint" dir="ltr" aria-hidden={!!to}>
+          #{mint}
+        </bdi>
+      )}
       <div className="nft-caption">
-        <strong>{to ? <Link to={to}>{title}</Link> : title}</strong>
-        <span>
-          {id ? t("nft.idLabel", { id }) : t("account.idUnavailable")}
-        </span>
-        {collection && (
-          <span>
-            <bdi>{collection}</bdi>
-            {mint && <b> #{mint}</b>}
-          </span>
-        )}
+        {collection && <bdi>{collection}</bdi>}
+        <strong>
+          {to ? (
+            <Link
+              to={to}
+              aria-label={
+                mint ? t("nft.cardWithMint", { title, mint }) : undefined
+              }
+            >
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </strong>
         {author && (
           <span>
             {t("account.author")}{" "}

@@ -140,18 +140,36 @@
 
 .nft-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  gap: 12px;
   padding: 0;
   margin: 0 0 16px;
   list-style: none;
 
   > li {
+    position: relative;
     min-width: 0;
     border: 1px solid #30305c;
     border-radius: 10px;
     background: #19193e;
   }
+  .nft-media {
+    border-radius: 9px 9px 0 0;
+  }
+}
+
+.nft-mint {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(4 4 22 / 88%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .nft-media {
@@ -191,13 +209,14 @@
     line-height: 1.35;
   }
   strong a {
+    color: #fff;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
-  b {
-    color: #fff;
+  strong a:hover {
+    color: #b9b2ff;
   }
 }
 

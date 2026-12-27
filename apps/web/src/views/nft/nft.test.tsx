@@ -175,7 +175,10 @@ test("pages without accumulating cards, combines collections and resets the page
 
 test("restores a collection link, clamps stale pages and lets the user clear an unmatched filter", async () => {
   get.mockResolvedValueOnce({
-    data: [atomic, { contract: "atomicassets", asset_id: "3" }],
+    data: [
+      atomic,
+      { contract: "atomicassets", asset_id: "3", template_mint: 0 },
+    ],
   });
   await render("/account/alice?nftCollection=passes&nftPage=99#nft-assets");
   expect(cards()).toHaveLength(1);
@@ -188,7 +191,13 @@ test("restores a collection link, clamps stale pages and lets the user clear an 
   expect(router.state.location.search).toBe("?nftCollection=passes");
   await click("Reset filters");
   expect(cards()).toHaveLength(2);
-  expect(cards()[1].textContent).toContain("NFT #3");
+  expect(cards()[0].textContent).toContain("#9");
+  expect(cards()[0].textContent).not.toContain(atomic.asset_id);
+  expect(cards()[1].textContent).not.toContain("#");
+  expect(
+    cards()[1].querySelector('strong a[href="/nft/atomicassets/3"]')
+      ?.textContent,
+  ).toBe("Unnamed NFT");
 });
 
 test("loads images lazily and falls back from failed images to on-demand video and then a static placeholder", async () => {
