@@ -33,28 +33,4 @@ const getPrecision = function (num: string | number) {
   return pds[1] ? pds[1].length : 0;
 };
 
-// Function to convert various representations of boolean values to proper boolean
-const convertToBoolean = function (value) {
-  if (typeof value === "boolean") {
-    // If it's already a boolean, no conversion needed
-    return value;
-  } else if (typeof value === "string") {
-    // Convert string representations
-    const lowerCaseValue = value.toLowerCase();
-    if (lowerCaseValue === "true" || lowerCaseValue === "1") {
-      return true;
-    } else if (lowerCaseValue === "false" || lowerCaseValue === "0") {
-      return false;
-    }
-  } else if (typeof value === "number") {
-    if (value === 1) {
-      return true;
-    } else if (value === 0) {
-      return false;
-    }
-  }
-  // If it's not a boolean or a recognized string representation, return false by default
-  return false;
-};
-
-export { convertToHex, hexToString, getPrecision, convertToBoolean };
+export { convertToHex, hexToString, getPrecision };

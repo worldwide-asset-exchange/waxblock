@@ -1,297 +1,434 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
-import { createSearchParams, useNavigate, useSearchParams } from "react-router";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronsDown,
+  Minimize2,
+  RefreshCw,
+  SlidersHorizontal,
+  Table2,
+} from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 
-import AutocompleteInput, {
-  AutocompleteItem,
-} from "../../../app/components/ui/AutocompleteInput";
+import AutocompleteInput from "../../../app/components/ui/AutocompleteInput";
 import config from "../../../app/config";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
+import { ContractPicker } from "./contract-controls";
+import ContractRows from "./contract-rows";
 
-const ContractTables = ({ accountAbi }) => {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [tableParams, setTableParams] = useState(() => ({
-    code: searchParams.get("code") || accountAbi.account_name,
-    scope: searchParams.get("scope") || accountAbi.account_name,
-    table: searchParams.get("table") || accountAbi.abi.tables[0]?.name,
-    lower_bound: searchParams.get("lower_bound") || "",
-    upper_bound: searchParams.get("upper_bound") || "",
-    limit: searchParams.get("limit") || 10,
-    reverse: false,
-  }));
+type TableParams = {
+  code: string;
+  table: string;
+  scope: string;
+  lower_bound: string;
+  upper_bound: string;
+  limit: number;
+  reverse: boolean;
+};
 
-  const activeTable = useMemo(() => {
-    const table = accountAbi.abi.tables.find(
-      (table) => table.name === tableParams.table,
-    );
-    return (
-      table ?? (accountAbi.abi.tables[0] ? accountAbi.abi.tables[0] : null)
-    );
-  }, [accountAbi, tableParams.table]);
+type TablePage = {
+  rows: Record<string, unknown>[];
+  more?: boolean;
+  next_key?: string | number;
+};
 
-  useEffect(() => {
-    void navigate(
-      {
-        search: `?${createSearchParams({ ...tableParams, limit: String(tableParams.limit), reverse: String(tableParams.reverse) }).toString()}`,
-        hash: "contract-tables",
-      },
-      { replace: true },
-    );
-  }, [navigate, tableParams]);
-  const { data, refetch, fetchNextPage, hasNextPage, isFetching } =
-    useInfiniteQuery({
-      queryKey: ["contractTable", config.endpoints.default, tableParams],
-      initialPageParam: tableParams.lower_bound,
-      queryFn: ({ pageParam }) =>
-        BlockchainApiManager.getTableRows({
-          ...tableParams,
-          lower_bound: pageParam,
-        }),
-      getNextPageParam: (last) =>
-        last.more && last.next_key ? last.next_key : undefined,
-    });
-  const rows = useMemo(
-    // Arbitrary contract tables do not always expose their primary key.
-    () =>
-      data?.pages.flatMap((page, i) =>
-        page.rows.map((row, offset) => ({
-          row,
-          key: row.id ?? `page:${data.pageParams[i]}:${offset}`,
-        })),
-      ) ?? [],
-    [data],
+function nextCursor(page: TablePage, cursors: string[]) {
+  const key = page.next_key;
+  if (!page.more || (typeof key !== "string" && !Number.isSafeInteger(key)))
+    return;
+  const cursor = String(key);
+  if (cursor.trim() && !cursors.includes(cursor)) return cursor;
+}
+
+type TableProps = {
+  names: string[];
+  account: string;
+  table: string;
+};
+
+export default function ContractTables(props: TableProps) {
+  const [search] = useSearchParams();
+  const [expanded, setExpanded] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const previousRef = useRef<{
+    pageY: number;
+    results: HTMLElement | null;
+    left: number;
+    top: number;
+    expandedLeft?: number;
+    expandedTop?: number;
+  } | null>(null);
+
+  function expand() {
+    const results =
+      workspaceRef.current.querySelector<HTMLElement>(".contract-results");
+    previousRef.current = {
+      pageY: window.scrollY,
+      results,
+      left: results?.scrollLeft ?? 0,
+      top: results?.scrollTop ?? 0,
+    };
+    setExpanded(true);
+  }
+
+  useLayoutEffect(() => {
+    const workspace = workspaceRef.current;
+    const previous = previousRef.current;
+    if (!previous) return;
+    const { results } = previous;
+    if (!expanded) {
+      window.scrollTo(0, previous.pageY);
+      // Restore offsets clamped by the larger viewport unless the user scrolled.
+      if (results?.isConnected) {
+        if (results.scrollLeft === previous.expandedLeft)
+          results.scrollLeft = previous.left;
+        if (results.scrollTop === previous.expandedTop)
+          results.scrollTop = previous.top;
+      }
+      previousRef.current = null;
+      const focus =
+        workspace.querySelector<HTMLElement>(".expand-table") ??
+        workspace.querySelector<HTMLElement>(".contract-picker button");
+      focus?.focus({ preventScroll: true });
+      return;
+    }
+    previous.expandedLeft = results?.scrollLeft;
+    previous.expandedTop = results?.scrollTop;
+    workspace
+      .querySelector<HTMLElement>(".collapse-table")
+      ?.focus({ preventScroll: true });
+    const compact = window.matchMedia("(max-width: 1027px)");
+    const collapse = () => setExpanded(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !workspace.querySelector(
+          'dialog[open], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]',
+        )
+      )
+        collapse();
+    };
+    compact.addEventListener("change", collapse);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      compact.removeEventListener("change", collapse);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expanded]);
+
+  return (
+    <div ref={workspaceRef} className={expanded ? "expanded-table" : undefined}>
+      {expanded && (
+        <div className="expanded-table-heading">
+          <h3>
+            <Table2 size={19} aria-hidden="true" /> {props.account}{" "}
+            <span>/</span> {props.table}
+          </h3>
+          <button
+            type="button"
+            className="collapse-table"
+            onClick={() => setExpanded(false)}
+          >
+            <Minimize2 size={16} aria-hidden="true" /> Collapse table
+          </button>
+        </div>
+      )}
+      <TableQuery
+        key={search.toString()}
+        {...props}
+        onExpand={expanded ? undefined : expand}
+      />
+    </div>
   );
+}
 
-  const [items, setItems] = useState<AutocompleteItem[]>([]);
+function TableQuery({
+  account,
+  table,
+  names,
+  onExpand,
+}: TableProps & {
+  onExpand?: () => void;
+}) {
+  const [search] = useSearchParams();
+  const navigate = useNavigate();
+  const applied = tableParameters(search, account);
+  const [draft, setDraft] = useState(applied);
+  const dirty = Object.keys(applied).some(
+    (key) => String(draft[key]).trim() !== String(applied[key]),
+  );
+  const error = parameterError(draft);
 
-  useEffect(() => {
-    //if (tableParams.scope === "") return;
+  const [bounds, setBounds] = useState(
+    Boolean(applied.lower_bound || applied.upper_bound),
+  );
+  const [version, setVersion] = useState(0);
+  const scopes = useScopeSuggestions(account, table, draft.scope);
+  const picker = (
+    <div>
+      <span className="control-label">Table</span>
+      <ContractPicker kind="table" selected={table} names={names} />
+    </div>
+  );
+  if (!table)
+    return (
+      <>
+        {picker}
+        <p role="alert">The requested table is missing from this ABI.</p>
+      </>
+    );
+  return (
+    <>
+      <form
+        className="contract-query"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (error) return;
+          if (!dirty) {
+            setDraft(applied);
+            setVersion((value) => value + 1);
+            return;
+          }
+          const params = new URLSearchParams(search);
+          params.set("code", account);
+          params.set("table", table);
+          for (const [key, value] of Object.entries(draft))
+            params.set(key, String(value).trim());
+          void navigate({ search: params.toString(), hash: "contract-tables" });
+        }}
+      >
+        {picker}
+        <div>
+          <label htmlFor="contract-scope">Scope</label>
+          <AutocompleteInput
+            id="contract-scope"
+            value={draft.scope}
+            items={scopes.data ?? []}
+            defaultItems={[{ value: account }]}
+            showDefaultItems
+            onValueChange={(scope) => setDraft({ ...draft, scope })}
+            onSelect={({ value }) => setDraft({ ...draft, scope: value })}
+          />
+        </div>
+        <label>
+          Rows per page
+          <input
+            type="text"
+            inputMode="numeric"
+            value={draft.limit}
+            aria-invalid={Boolean(error && draft.scope.trim())}
+            onChange={(event) =>
+              setDraft({ ...draft, limit: event.target.value })
+            }
+          />
+        </label>
+        <button
+          type="button"
+          aria-expanded={bounds}
+          onClick={() => setBounds(!bounds)}
+        >
+          <SlidersHorizontal size={15} />
+          Bounds{(draft.lower_bound || draft.upper_bound) && " (set)"}
+        </button>
+        <button
+          type="button"
+          aria-label="Reverse order"
+          aria-pressed={draft.reverse}
+          onClick={() => setDraft({ ...draft, reverse: !draft.reverse })}
+        >
+          {draft.reverse ? <ArrowDown size={16} /> : <ArrowUp size={16} />}
+          {draft.reverse ? "Descending" : "Ascending"}
+        </button>
+        <button className="primary" type="submit" disabled={Boolean(error)}>
+          {dirty ? (
+            "Run query"
+          ) : (
+            <>
+              <RefreshCw size={15} />
+              Refresh rows
+            </>
+          )}
+        </button>
+        {bounds && (
+          <div className="contract-bounds">
+            <label>
+              Lower bound
+              <input
+                type="text"
+                value={draft.lower_bound}
+                onChange={(event) =>
+                  setDraft({ ...draft, lower_bound: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              Upper bound
+              <input
+                type="text"
+                value={draft.upper_bound}
+                onChange={(event) =>
+                  setDraft({ ...draft, upper_bound: event.target.value })
+                }
+              />
+            </label>
+          </div>
+        )}
+      </form>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : dirty ? (
+        <p role="status">Run the query to load rows with these parameters.</p>
+      ) : (
+        <TableResults
+          key={version}
+          onExpand={onExpand}
+          params={{
+            ...applied,
+            code: account,
+            table,
+            limit: Number(applied.limit),
+          }}
+        />
+      )}
+    </>
+  );
+}
 
-    const search_scope = tableParams.scope.toLowerCase();
-
-    const timeoutId = setTimeout(() => {
-      BlockchainApiManager.getTableByScope({
-        code: tableParams.code,
-        table: tableParams.table,
-        lower_bound: search_scope,
-        upper_bound: search_scope.padEnd(12, "z"),
-        limit: 10,
-      }).then((res) => {
-        setItems(res.rows.map((row) => ({ value: row.scope })));
-      });
-    }, 200);
-
-    return () => clearTimeout(timeoutId);
-  }, [tableParams.code, tableParams.scope, tableParams.table]);
+function TableResults({
+  params,
+  onExpand,
+}: {
+  params: TableParams;
+  onExpand?: () => void;
+}) {
+  const location = useLocation();
+  const link = new URL(
+    location.pathname + location.search,
+    window.location.origin,
+  );
+  for (const [key, value] of Object.entries(params))
+    link.searchParams.set(key, String(value));
+  link.hash = "contract-tables";
+  const queryKey = ["contractTable", config.endpoints.default, params, useId()];
+  const bound = params.reverse ? "upper_bound" : "lower_bound";
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isPending,
+    isError,
+    isFetchNextPageError,
+  } = useInfiniteQuery({
+    queryKey,
+    gcTime: 0,
+    refetchOnReconnect: false,
+    initialPageParam: params[bound],
+    queryFn: async ({ pageParam, signal }): Promise<TablePage> => {
+      const page = await BlockchainApiManager.getTableRows(
+        { ...params, [bound]: pageParam },
+        signal,
+      );
+      if (!Array.isArray(page?.rows)) throw new Error("Invalid table response");
+      return page;
+    },
+    getNextPageParam: (last, _pages, _cursor, cursors) =>
+      nextCursor(last, cursors),
+  });
+  const last = data?.pages[data.pages.length - 1];
+  const failed = isError && !isFetchNextPageError;
 
   return (
     <>
-      <h3>Select Table</h3>
-      {accountAbi.abi.tables.map((table) => (
+      {isPending ? (
+        <p role="status">Loading rows...</p>
+      ) : failed ? (
+        <p role="alert">
+          Unable to load rows. Check the scope and bounds, then refresh.
+        </p>
+      ) : (
+        <ContractRows
+          onExpand={onExpand}
+          table={params.table}
+          pages={data.pages}
+          cursors={data.pageParams}
+          queryLink={link.href}
+        />
+      )}
+      {isFetchNextPageError && (
+        <p role="alert">Unable to load more rows. Try again.</p>
+      )}
+      {!failed && last?.more && !hasNextPage && (
+        <p role="status">
+          The node did not return a new page key. Refresh to start again.
+        </p>
+      )}
+      {!failed && hasNextPage && (
         <button
           type="button"
-          className={`more_btn ${
-            activeTable?.name === table.name ? "active" : ""
-          }`}
-          style={{
-            marginBottom: "10px",
-            padding: "10px",
-            width: "auto",
-            cursor: "pointer",
-            marginRight: "10px",
-            fontSize: "12px",
-            lineHeight: "14px",
-            background:
-              activeTable?.name === table.name ? "#7D70F6" : "#404047",
-            textTransform: "none",
-          }}
-          key={table.name}
-          onClick={() => {
-            setTableParams({
-              ...tableParams,
-              table: table.name,
-              scope: accountAbi.account_name,
-            });
-          }}
+          className="load-more"
+          disabled={isFetching}
+          onClick={() => void fetchNextPage({ cancelRefetch: false })}
         >
-          {table.name}
+          <ChevronsDown size={16} />
+          {isFetching ? "Loading rows…" : "Load more rows"}
         </button>
-      ))}
-      <div className="mid_sec">
-        <div className="form_sec" style={{ width: "100%" }}>
-          <div className="form_box active">
-            <h3>Enter Parameters</h3>
-            <form>
-              <div className="field_row">
-                <div className="field_col">
-                  <label htmlFor="dropdownContractTablesScopeSearch">
-                    Scope
-                  </label>
-                  <AutocompleteInput
-                    id="dropdownContractTablesScopeSearch"
-                    name="dropdownContractTablesScopeSearch"
-                    placeholder="Scope"
-                    value={tableParams.scope}
-                    items={items}
-                    defaultItems={[{ value: accountAbi.account_name }]}
-                    showDefaultItems
-                    onValueChange={(value) =>
-                      setTableParams({
-                        ...tableParams,
-                        scope: value,
-                      })
-                    }
-                    onSelect={(item) =>
-                      setTableParams({
-                        ...tableParams,
-                        scope: item.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="field_col">
-                  <label htmlFor="lower-bound">Lower Bound</label>
-                  <input
-                    id="lower-bound"
-                    type="text"
-                    placeholder="Lower Bound"
-                    value={tableParams.lower_bound}
-                    onChange={(event) =>
-                      setTableParams({
-                        ...tableParams,
-                        lower_bound: event.target.value,
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="field_row">
-                <div className="field_col">
-                  <label htmlFor="upper-bound">Upper Bound</label>
-                  <input
-                    id="upper-bound"
-                    type="text"
-                    placeholder="Upper Bound"
-                    value={tableParams.upper_bound}
-                    onChange={(event) =>
-                      setTableParams({
-                        ...tableParams,
-                        upper_bound: event.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="field_col">
-                  <label htmlFor="limit">Limit</label>
-                  <input
-                    id="limit"
-                    type="text"
-                    placeholder="Limit"
-                    value={tableParams.limit}
-                    onChange={(event) =>
-                      setTableParams({
-                        ...tableParams,
-                        limit: event.target.value,
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="field_row">
-                <div className="field_col">
-                  <div
-                    className="checkbox"
-                    //style={{ display: "inline-flex" }}
-                  >
-                    <input
-                      type="checkbox"
-                      name="transfer"
-                      className="check_input"
-                      id="reverse-table-order"
-                      //style={{ marginTop: "-10px" }}
-                      checked={tableParams.reverse}
-                      onChange={() =>
-                        setTableParams({
-                          ...tableParams,
-                          reverse: !tableParams.reverse,
-                        })
-                      }
-                    />
-                    &nbsp;
-                    <label
-                      className="check_label"
-                      htmlFor="reverse-table-order"
-                      style={{ cursor: "pointer" }}
-                    >
-                      Reverse
-                    </label>
-                  </div>
-                </div>
-              </div>
-              <div className="field_row">
-                <div className="field_col">
-                  <input
-                    type="button"
-                    value="Refresh"
-                    onClick={() => void refetch()}
-                  />
-                </div>
-              </div>
-            </form>
-            <h3>Table Result</h3>
-            {rows.length ? (
-              <>
-                <div className="table-wrapper" style={{ overflowX: "auto" }}>
-                  <table className="large">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        {Object.keys(rows[0].row).map((header) => (
-                          <th key={header}>{header}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map(({ row, key }, rowIndex) => (
-                        <tr key={key}>
-                          <td>{rowIndex + 1}</td>
-                          {Object.keys(row).map((rowKey) => (
-                            <td key={rowKey}>
-                              {typeof row[rowKey] === "object"
-                                ? JSON.stringify(row[rowKey])
-                                : row[rowKey]}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {hasNextPage ? (
-                  <div style={{ textAlign: "center", marginTop: "10px" }}>
-                    <button
-                      type="button"
-                      className="more_btn"
-                      onClick={() => {
-                        if (!isFetching) void fetchNextPage();
-                      }}
-                    >
-                      view more
-                    </button>
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <p>No Data</p>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+      )}
     </>
   );
-};
+}
 
-export default ContractTables;
+function tableParameters(search: URLSearchParams, account: string) {
+  return {
+    scope: search.get("scope")?.trim() || account,
+    lower_bound: search.get("lower_bound")?.trim() || "",
+    upper_bound: search.get("upper_bound")?.trim() || "",
+    limit: search.get("limit")?.trim() ?? "10",
+    reverse: search.get("reverse") === "true",
+  };
+}
+function useScopeSuggestions(account: string, table: string, scope: string) {
+  const prefix = scope.trim().toLowerCase();
+  const [debounced, setDebounced] = useState(prefix);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(prefix), 200);
+    return () => clearTimeout(id);
+  }, [prefix]);
+  return useQuery({
+    queryKey: [
+      "contractScopes",
+      config.endpoints.default,
+      account,
+      table,
+      prefix,
+    ],
+    enabled:
+      Boolean(table) &&
+      prefix === debounced &&
+      /^[a-z1-5.]{0,12}$/.test(prefix),
+    queryFn: async ({ signal }) => {
+      const result = await BlockchainApiManager.getTableByScope(
+        {
+          code: account,
+          table,
+          lower_bound: prefix,
+          upper_bound: prefix.padEnd(12, "z"),
+          limit: 10,
+        },
+        signal,
+      );
+      return result.rows.map((row: { scope: string }) => ({
+        value: row.scope,
+      }));
+    },
+  });
+}
+
+function parameterError({ limit, scope }: ReturnType<typeof tableParameters>) {
+  if (!scope.trim()) return "Enter a scope.";
+  if (!/^\d+$/.test(limit.trim()) || Number(limit) < 1 || Number(limit) > 1000)
+    return "Enter a whole number from 1 to 1000 for rows per page.";
+  return "";
+}

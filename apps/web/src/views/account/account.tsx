@@ -16,9 +16,7 @@ import { formatUsdBalance } from "../../app/utilities/account-prices";
 import { fromNow } from "../../app/utilities/date";
 import { tokenFormat } from "../../app/utilities/format";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
-import ContractAbi from "./components/contract-abi";
-import ContractActions from "./components/contract-actions";
-import ContractTables from "./components/contract-tables";
+import ContractExplorer from "./components/contract-explorer";
 import DownloadTransfers from "./components/download-transfers";
 import Keys from "./components/keys";
 import NftAssets from "./components/nft-assets";
@@ -28,6 +26,8 @@ import Transactions from "./components/transactions";
 import Votes from "./components/votes";
 
 import "./account.css";
+
+const contractTabs = ["contract-tables", "contract-actions", "contract-abi"];
 
 const compactQuery = "(max-width: 1027px)";
 const subscribeToWidth = (notify: () => void) => {
@@ -85,6 +85,7 @@ const Account = () => {
   } = useAccountData({ accountName });
   const supportsHistory =
     config.network_type === "mainnet" || config.network_type === "testnet";
+  const contractTab = contractTabs.includes(activeTab);
   const tabs = [
     ["transactions", "Transactions"],
     ...(supportsHistory
@@ -94,12 +95,8 @@ const Account = () => {
     ["votes", "Votes"],
     ["keys", "Keys"],
     ["staked-from", "Staked"],
-    ...(accountAbi?.abi
-      ? [
-          ["contract-tables", "Contract Tables"],
-          ["contract-actions", "Contract Actions"],
-          ["contract-abi", "Contract ABI"],
-        ]
+    ...(accountAbi.data?.abi || accountAbi.isError || contractTab
+      ? [[contractTab ? activeTab : "contract-tables", "Contract"]]
       : []),
   ];
   const breakdown = calculateBreakDown({ account, delband, userres });
@@ -162,7 +159,14 @@ const Account = () => {
           account={account}
           accInfo={accInfo}
         />
-        <ContractPanels accountAbi={accountAbi} activeTab={activeTab} />
+        {contractTab && (
+          <ContractExplorer
+            key={accountName + ":" + config.endpoints.default}
+            account={accountName}
+            query={accountAbi}
+            activeTab={activeTab}
+          />
+        )}
       </div>
     </>
   );
@@ -226,48 +230,6 @@ function BalanceSummary({ account, breakdown, tokenPrice }) {
   );
 }
 
-function ContractPanels({ accountAbi, activeTab }) {
-  return (
-    <>
-      {accountAbi && accountAbi.abi ? (
-        <>
-          <div
-            className={`tab contract-tables ${
-              activeTab === "contract-tables" ? "active" : null
-            }`}
-            //id="contract-tables"
-          >
-            {activeTab === "contract-tables" ? (
-              <ContractTables accountAbi={accountAbi} />
-            ) : null}
-          </div>
-          <div
-            className={`tab contract-actions ${
-              activeTab === "contract-actions" ? "active" : null
-            }`}
-            //id="contract-actions"
-          >
-            {activeTab === "contract-actions" ? (
-              <ContractActions accountAbi={accountAbi} />
-            ) : null}
-          </div>
-
-          <div
-            className={`tab contract-abi ${
-              activeTab === "contract-abi" ? "active" : null
-            }`}
-            //id="contract-abi"
-          >
-            {activeTab === "contract-abi" ? (
-              <ContractAbi accountAbi={accountAbi} />
-            ) : null}
-          </div>
-        </>
-      ) : null}
-    </>
-  );
-}
-
 function useAccountData({ accountName }) {
   const { error, data: account } = useQuery({
     queryKey: [`account`, accountName],
@@ -298,9 +260,22 @@ function useAccountData({ accountName }) {
       }),
   });
 
-  const { data: accountAbi } = useQuery({
-    queryKey: [`accountAbi`, accountName],
-    queryFn: () => BlockchainApiManager.getAbi(accountName),
+  const accountAbi = useQuery({
+    queryKey: ["accountAbi", config.endpoints.default, accountName],
+    enabled: Boolean(accountName),
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const result = await BlockchainApiManager.getAbi(accountName, signal);
+      if (
+        !result ||
+        (result.account_name && result.account_name !== accountName) ||
+        (result.abi != null &&
+          (typeof result.abi !== "object" || Array.isArray(result.abi)))
+      ) {
+        throw new Error("Invalid contract ABI response");
+      }
+      return result;
+    },
   });
 
   const { data: accInfo } = useQuery({
@@ -410,8 +385,18 @@ function AccountNavigation({
   return (
     <>
       <div className="activity-toolbar">
-        <h2>Recent Activity</h2>
-        {supportsHistory && <DownloadTransfers account_name={accountName} />}
+        {contractTabs.includes(activeTab) ? (
+          <h2>
+            {accountName} <span className="contract-title">/ Contract</span>
+          </h2>
+        ) : (
+          <>
+            <h2>Recent Activity</h2>
+            {supportsHistory && (
+              <DownloadTransfers account_name={accountName} />
+            )}
+          </>
+        )}
       </div>
       <ScrollableTabs
         id="account-sections"
