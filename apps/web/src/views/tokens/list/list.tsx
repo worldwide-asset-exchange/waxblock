@@ -65,6 +65,7 @@ function MainnetTokens() {
   const { data: stats, isLoading: loadingStats } = useQuery(tokenStatsQuery);
   const { data: tokens, isLoading } = useQuery({
     queryKey: ["tokens"],
+    refetchInterval: 5 * 60_000,
     queryFn: () => ApiManager.getTokens() as Promise<Listing[]>,
   });
   const [urlParams, setParams] = useSearchParams();
@@ -135,7 +136,8 @@ function MainnetTokens() {
           // Thin markets can have high reported caps even with no trades.
           return (
             Number(b.market.system) - Number(a.market.system) ||
-            Number(!!a.market.excluded) - Number(!!b.market.excluded) ||
+            Number(a.market.flagged) - Number(b.market.flagged) ||
+            Number(a.market.excluded) - Number(b.market.excluded) ||
             (a.market.excluded
               ? (b.market.volume ?? -1) - (a.market.volume ?? -1)
               : 0) ||
@@ -239,12 +241,20 @@ function MainnetTokens() {
                   </td>
                   <td data-label="Market cap">
                     {usd(market.cap, true)}
-                    {market.excluded && (
-                      <small className="token-warning">{market.excluded}</small>
+                    {market.warning && (
+                      <small className="token-warning">{market.warning}</small>
                     )}
                   </td>
                   <td data-label="Price (USD)">
-                    {price(market.priceUsd)}
+                    {market.indicative && (
+                      <span
+                        title="Unreliable price"
+                        aria-label="Unreliable price"
+                      >
+                        ≈
+                      </span>
+                    )}
+                    {market.flagged ? "Flagged" : price(market.priceUsd)}
                     {!market.system && market.priceWax !== null && (
                       <small
                         className={

@@ -53,7 +53,6 @@
 .transfer-token-identity img {
   flex-shrink: 0;
   object-fit: contain;
-  border-radius: 50%;
 }
 
 .transfer-token-identity strong,

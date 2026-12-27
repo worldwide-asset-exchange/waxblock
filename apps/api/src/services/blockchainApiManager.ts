@@ -147,13 +147,18 @@ const BlockchainApiManager = {
     });
   },
   getTokenTopHolders(account: string, symbol: string) {
-    return FetchManager.get(providers(config.endpoints.lightapi), {
+    const pool = providers(config.endpoints.lightapi);
+    return FetchManager.get(pool, {
+      // Reserve time for the Alcor fallback within the browser's 10s timeout.
+      timeout: 5_000 / pool.endpoints.length,
       path: `/api/topholders/${config.network}/${encodeURIComponent(account)}/${encodeURIComponent(symbol)}/500`,
       redirect: "error",
     });
   },
   getTokenHoldersCount(account: string, symbol: string) {
-    return FetchManager.get(providers(config.endpoints.lightapi), {
+    const pool = providers(config.endpoints.lightapi);
+    return FetchManager.get(pool, {
+      timeout: 5_000 / pool.endpoints.length,
       path: `/api/holdercount/${config.network}/${encodeURIComponent(account)}/${encodeURIComponent(symbol)}`,
       redirect: "error",
     });

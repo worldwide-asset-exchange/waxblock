@@ -1,7 +1,11 @@
 import type { FastifyInstance } from "fastify";
 
 import tokenHelper from "../../../helpers/token.js";
-import BlockchainApiManager from "../../../services/blockchainApiManager.js";
+import {
+  tokenDetails,
+  topHolders,
+  holderCount,
+} from "../../../services/tokenDetails.js";
 import { state } from "../../../state.js";
 
 // Antelope names use four bits for the optional 13th character.
@@ -25,11 +29,7 @@ export default function tokensRoutes(app: FastifyInstance) {
 
     const [, symbol, account] = token;
     try {
-      const topHolders = await BlockchainApiManager.getTokenTopHolders(
-        account,
-        symbol,
-      );
-      return reply.type("application/json").send(JSON.stringify(topHolders));
+      return reply.send(await topHolders(token[0], account, symbol));
     } catch (err) {
       request.log.warn({ err }, "Failed to load top holders");
       return reply.code(500).send([]);
@@ -42,21 +42,20 @@ export default function tokensRoutes(app: FastifyInstance) {
 
     const [, symbol, account] = token;
     try {
-      const holdersCount = await BlockchainApiManager.getTokenHoldersCount(
-        account,
-        symbol,
-      );
-      return reply.type("application/json").send(JSON.stringify(holdersCount));
+      return reply.send(await holderCount(token[0], account, symbol));
     } catch {
       return reply.code(500).send(0);
     }
   });
 
-  app.get<{ Params: { key: string } }>("/tokens/:key", (request, reply) => {
-    const { cacheData } = state;
-    const token = cacheData.tokens.find(
-      (token) => token.key === request.params.key,
-    );
-    return reply.send(token);
-  });
+  app.get<{ Params: { key: string } }>(
+    "/tokens/:key",
+    async (request, reply) => {
+      const { cacheData } = state;
+      const token = cacheData.tokens.find(
+        (token) => token.key === request.params.key,
+      );
+      return reply.send(await tokenDetails(token));
+    },
+  );
 }

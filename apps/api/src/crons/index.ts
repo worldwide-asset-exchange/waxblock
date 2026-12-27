@@ -45,26 +45,23 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
   const marketDataCronJob = scheduleRefresh("*/5 * * * *", async function () {
     try {
       const marketData = await tokenHelper.getMarketData();
-      const market_data = {
-        current_price: {
-          usd: marketData ? marketData.current_price.usd : 0,
-        },
-        market_cap: {
-          usd: marketData ? marketData.market_cap.usd : 0,
-        },
-        fully_diluted_valuation: {
-          usd: marketData ? marketData.fully_diluted_valuation.usd : 0,
-        },
-        price_change_percentage_24h: marketData
-          ? marketData.price_change_percentage_24h
-          : 0,
-      };
-
+      if (!marketData) return;
       const { cacheData } = state;
+      cacheData.marketDataUpdatedAt = Date.now();
+      const wax = cacheData.tokens?.find(
+        (token) => token.key === "WAX-wax-eosio.token",
+      );
+      if (wax?.marketdata)
+        Object.assign(wax.marketdata, {
+          price_usd: marketData.current_price.usd,
+          price_reliable: true,
+          marketcap_usd: marketData.market_cap.usd,
+          change_24hr: marketData.price_change_percentage_24h,
+        });
       cacheData.statistics = {
         ...cacheData.statistics,
-        token_price: market_data.current_price.usd,
-        market_data: market_data,
+        token_price: marketData.current_price.usd,
+        market_data: marketData,
       };
 
       io.emit("statistics", cacheData.statistics);
@@ -148,12 +145,29 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
   //Only mainnet crons
   let tokensCronJob;
   if (config.network_type === "mainnet") {
-    tokensCronJob = scheduleRefresh("0 */6 * * *", async function () {
+    let refreshingTokens = false;
+    let refreshingSupplies = false;
+    tokensCronJob = scheduleRefresh("*/5 * * * *", async function () {
+      if (refreshingTokens) return;
+      refreshingTokens = true;
+      const { cacheData } = state;
       try {
-        const tokens = await tokenHelper.generateTokensRank();
-        const { cacheData } = state;
-        cacheData.tokens = tokens;
-      } catch {}
+        await tokenHelper.refreshTokens(cacheData);
+      } catch (err) {
+        logger.warn({ err }, "Token refresh failed");
+      } finally {
+        refreshingTokens = false;
+      }
+
+      if (refreshingSupplies || !cacheData.tokens?.length) return;
+      refreshingSupplies = true;
+      try {
+        await tokenHelper.refreshSupplies(cacheData);
+      } catch (err) {
+        logger.warn({ err }, "Token supply refresh failed");
+      } finally {
+        refreshingSupplies = false;
+      }
     });
   }
 
@@ -263,7 +277,10 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
         atomicassetsTransfersCountCronJob.fireOnTick();
       }
 
-      if (!cacheData.statistics.market_data) {
+      if (
+        !cacheData.statistics.market_data ||
+        Date.now() - (cacheData.marketDataUpdatedAt ?? 0) >= 300_000
+      ) {
         marketDataCronJob.fireOnTick();
       }
 
@@ -277,7 +294,10 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
 
       //Only mainnet crons
       if (tokensCronJob) {
-        if (!cacheData.tokens || cacheData.tokens.length === 0) {
+        if (
+          !cacheData.tokens?.length ||
+          Date.now() - (cacheData.tokensUpdatedAt ?? 0) >= 300_000
+        ) {
           tokensCronJob.fireOnTick();
         }
       }

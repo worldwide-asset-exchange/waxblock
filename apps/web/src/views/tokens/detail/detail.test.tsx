@@ -9,7 +9,9 @@ import config from "../../../app/config";
 import TokensDetail from "./detail";
 
 vi.mock("../../../app/hooks/useTokenLogos", () => ({
-  default: () => () => [],
+  default: () => (contract: string, symbol: string) => [
+    `/${contract}-${symbol}.png`,
+  ],
 }));
 
 const key = "TEST-wax-test.token";
@@ -92,9 +94,7 @@ test("ranks ten accounts against issued supply and retains every holder and the 
   expect(
     container.querySelector(".token-pairs td:last-child")?.textContent,
   ).toBe("—");
-  expect(container.querySelector(".token-note")?.textContent).toBe(
-    "Low volume",
-  );
+  expect(container.querySelector(".token-note")).toBeNull();
   expect(container.querySelector(".token-holders")).toBeNull();
   await act(async () =>
     container
@@ -263,6 +263,8 @@ test("corrects legacy Alcor volumes and preserves missing USD conversions", asyn
     pairs: [
       {
         exchange: "Alcor",
+        id: "TEST-test.token_WAX-eosio.token",
+        pair_base: "TEST",
         pair_quote: "WAX",
         quote: { volume_quote_24hr: 990000, price: 0.25, price_usd: 0.001 },
       },
@@ -278,6 +280,9 @@ test("corrects legacy Alcor volumes and preserves missing USD conversions", asyn
   const volume = () =>
     container.querySelector(".token-pairs td:nth-child(4)")?.textContent;
   expect(volume()).toBe("$1,000.00990,000 TEST250,000 WAX");
+  expect(
+    container.querySelector(".token-pairs td[data-label=Price]")?.textContent,
+  ).toBe("$0.0010.25 WAX");
   expect(container.querySelector(".token-overview .token-note")).toBeNull();
   await act(async () => {
     client.setQueryData(["tokens_detail", key], {
@@ -319,6 +324,7 @@ test("does not value untraded Alcor pairs or show failed supply lookups as issue
     pairs: [
       {
         exchange: "Alcor",
+        pair_base: "TEST",
         pair_quote: "WAX",
         quote: {
           price: 0,
@@ -338,4 +344,102 @@ test("does not value untraded Alcor pairs or show failed supply lookups as issue
       (cell) => cell.textContent,
     ),
   ).toEqual(["—", "—", "$0.00", "—", "0 TEST", "0"]);
+});
+
+test("links the actual spot pair and paginates pools without valuing indicative balances", async () => {
+  const pair = "usdt-wrap.alcor_test-test.token";
+  await render({
+    ...token,
+    marketdata: {
+      price_reliable: false,
+      indicative_price_usd: 0.0004,
+      volume_24hr_usd: 1234,
+      tvl_usd: 325,
+      marketcap_usd: 999,
+    },
+    pairs: [
+      {
+        id: pair,
+        exchange: "Alcor",
+        pair_base: "USDT",
+        pair_quote: "TEST",
+        quote: { price: 2500, volume_base_24hr_usd: 250 },
+      },
+    ],
+    pools: Array.from({ length: 26 }, (_, id) => ({
+      id,
+      base: "TEST",
+      baseContract: "test.token",
+      baseReserve: "4295269.7634",
+      quote: "USDT",
+      quoteContract: "wrap.alcor",
+      quoteReserve: "1234.0000",
+      pair,
+      active: true,
+      fee: 0.3,
+      tvl: 100,
+      apr: id === 0 ? 8.1565 : null,
+      volume: 0,
+    })),
+  });
+  expect(container.querySelector(".token-quote strong")?.textContent).toBe(
+    "≈$0.0004",
+  );
+  expect(container.querySelector(".token-note")?.textContent).toBe(
+    "Unreliable price",
+  );
+  expect(container.querySelector(".token-stats dd")?.textContent).toBe("—");
+  expect(container.querySelector(".token-stats")?.textContent).toContain(
+    "$325.00",
+  );
+  expect(container.querySelector(".token-pairs a")?.getAttribute("href")).toBe(
+    "https://alcor.exchange/v/wax/spot/" + pair,
+  );
+  expect(
+    container.querySelector(".token-pairs td[data-label=Pair]")?.textContent,
+  ).toBe("USDT / TEST");
+  await act(async () =>
+    container.querySelector<HTMLAnchorElement>('a[href$="#pools"]')!.click(),
+  );
+  expect(container.querySelectorAll(".token-pools tbody tr")).toHaveLength(25);
+  const firstPool = container.querySelector(".token-pools tbody tr")!;
+  expect(
+    [...firstPool.querySelectorAll("img")].map((img) =>
+      img.getAttribute("src"),
+    ),
+  ).toEqual(["/test.token-TEST.png", "/wrap.alcor-USDT.png"]);
+  expect(firstPool.querySelector(".pool-fee")?.textContent).toBe("0.30%");
+  expect(firstPool.querySelector(".pool-reserves")?.textContent).toBe(
+    "4.295M TEST + 1.234K USDT",
+  );
+  expect(firstPool.querySelector('[data-label="TVL"]')?.textContent).toBe(
+    "$100.00",
+  );
+  expect(firstPool.querySelector('[data-label="APR"]')?.textContent).toBe(
+    "8.16%",
+  );
+  expect(
+    firstPool.nextElementSibling?.querySelector('[data-label="APR"]')
+      ?.textContent,
+  ).toBe("—");
+  expect(container.querySelector(".token-pools a")?.getAttribute("href")).toBe(
+    "https://alcor.exchange/v/wax/swap/" + pair,
+  );
+  await act(async () =>
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="Next page"]')!
+      .click(),
+  );
+  expect(container.querySelector(".token-pools tbody td")?.textContent).toBe(
+    "#25",
+  );
+  await act(async () =>
+    container
+      .querySelector<HTMLAnchorElement>('a[href$="#topHolders"]')!
+      .click(),
+  );
+  expect(
+    container.querySelector('.token-holders td[data-label="Est. value (USD)"]')
+      ?.textContent,
+  ).toBe("—");
 });

@@ -22,6 +22,7 @@ import {
   unavailable,
   usd,
 } from "../market";
+import TokenPools from "./components/token-pools";
 import TopHolders from "./components/top-holders";
 
 const TokensDetail = () => {
@@ -94,6 +95,7 @@ function TokenDetail({
 
   const { data: listing, isLoading } = useQuery({
     queryKey: ["tokens_detail", key],
+    refetchInterval: 5 * 60_000,
     queryFn: () => ApiManager.getToken(key),
     enabled: mainnet,
   });
@@ -141,15 +143,18 @@ function TokenDetail({
           isLoading={isLoading}
           max={max}
           loadingCount={loadingCount}
-          holdersCount={nonnegative(holdersCount)}
+          holdersCount={
+            nonnegative(holdersCount) ?? nonnegative(token?.holders_count)
+          }
         />
-        {token && !waitingForQuote && market.excluded && (
+        {token && !waitingForQuote && market.warning && (
           <p className="token-note">
-            <strong>{market.excluded}</strong>
+            <strong>{market.warning}</strong>
           </p>
         )}
       </div>
       <TokenSections
+        getLogoCandidates={getLogoCandidates}
         account={account}
         symbol={symbol}
         metrics={metrics}
@@ -162,7 +167,16 @@ function TokenDetail({
 
 export default TokensDetail;
 
+function emptyMarketsMessage(symbol: string, listed: boolean) {
+  if (config.network_type !== "mainnet")
+    return `Market data is unavailable on ${config.network_type}.`;
+  return listed
+    ? `No markets listed for ${symbol}.`
+    : "Market data unavailable.";
+}
+
 function TokenSections({
+  getLogoCandidates,
   account,
   symbol,
   metrics,
@@ -172,52 +186,59 @@ function TokenSections({
   account: string;
   symbol: string;
   metrics: ReturnType<typeof tokenMetrics>;
+  getLogoCandidates: ReturnType<typeof useTokenLogos>;
   isLoading: boolean;
   listed: boolean;
 }) {
   const { hash, state } = useLocation();
   const { pairs, volumes, totalVolume, market, issued } = metrics;
-  const hasMarkets = pairs.length > 0;
-  const showHolders = hash === "#topHolders" || (!isLoading && !hasMarkets);
+  const { pools } = market;
+  const tabs = [
+    { hash: "#markets", label: "Markets", count: pairs.length },
+    { hash: "#pools", label: "Pools", count: pools.length },
+    { hash: "#topHolders", label: "Holders", count: null },
+  ].filter((tab) => tab.count !== 0);
+  const current = tabs.find((tab) => tab.hash === hash) ?? tabs[0];
   return (
     <div className="cont_sec tab_sec token_sec token-sections">
-      {hasMarkets && (
+      {tabs.length > 1 ? (
         <nav className="token-section-links" aria-label="Token details">
-          <Link
-            to="#markets"
-            state={state}
-            aria-current={!showHolders ? "page" : undefined}
-          >
-            Markets <span>{pairs.length}</span>
-          </Link>
-          <Link
-            to="#topHolders"
-            state={state}
-            aria-current={showHolders ? "page" : undefined}
-          >
-            Holders
-          </Link>
+          {tabs.map((tab) => (
+            <Link
+              key={tab.hash}
+              to={tab.hash}
+              state={state}
+              aria-current={tab === current ? "page" : undefined}
+            >
+              {tab.label}
+              {tab.count !== null && (
+                <>
+                  {" "}
+                  <span>{tab.count}</span>
+                </>
+              )}
+            </Link>
+          ))}
         </nav>
+      ) : (
+        !isLoading && (
+          <p className="token-empty-markets">
+            {emptyMarketsMessage(symbol, listed)}
+          </p>
+        )
       )}
-      {!hasMarkets && !isLoading && (
-        <p className="token-empty-markets">
-          {config.network_type !== "mainnet"
-            ? `Market data is unavailable on ${config.network_type}.`
-            : !listed
-              ? "Market data unavailable."
-              : `No markets listed for ${symbol}.`}
-        </p>
-      )}
-      {showHolders ? (
+      {isLoading ? (
+        <Skeleton height={100} />
+      ) : current.hash === "#topHolders" ? (
         <div id="topHolders">
           <TopHolders
             symbol={symbol}
             issued={nonnegative(issued)}
-            priceUsd={market.priceUsd}
+            priceUsd={market.indicative ? null : market.priceUsd}
           />
         </div>
-      ) : isLoading ? (
-        <Skeleton height={100} />
+      ) : current.hash === "#pools" ? (
+        <TokenPools pools={pools} getLogoCandidates={getLogoCandidates} />
       ) : (
         <TokenMarkets
           account={account}
@@ -255,21 +276,12 @@ function TokenStats({
           )}
         </dd>
       </div>
-      <div>
-        <dt>Issued supply</dt>
-        <dd>
-          {isLoadingSupply && issued === null ? (
-            <Skeleton />
-          ) : (
-            amount(issued, symbol)
-          )}
-          {precision !== null && (
-            <small>
-              {precision} decimal {precision === 1 ? "place" : "places"}
-            </small>
-          )}
-        </dd>
-      </div>
+      <SupplyStat
+        loading={isLoadingSupply}
+        issued={issued}
+        symbol={symbol}
+        precision={precision}
+      />
       <div>
         <dt>Volume (24h USD)</dt>
         <dd>{isLoading ? <Skeleton /> : usd(market.volume)}</dd>
@@ -281,8 +293,18 @@ function TokenStats({
         </dd>
       </div>
       <div>
-        <dt>Volume (24h tokens)</dt>
-        <dd>{isLoading ? <Skeleton /> : amount(market.units, symbol)}</dd>
+        <dt>
+          {market.units === null ? "Pool liquidity" : "Volume (24h tokens)"}
+        </dt>
+        <dd>
+          {isLoading ? (
+            <Skeleton />
+          ) : market.units === null ? (
+            usd(market.tvl)
+          ) : (
+            amount(market.units, symbol)
+          )}
+        </dd>
       </div>
       <div>
         <dt>Token holders</dt>
@@ -297,6 +319,22 @@ function TokenStats({
         </dd>
       </div>
     </dl>
+  );
+}
+
+function SupplyStat({ loading, issued, symbol, precision }) {
+  return (
+    <div>
+      <dt>Issued supply</dt>
+      <dd>
+        {loading && issued === null ? <Skeleton /> : amount(issued, symbol)}
+        {precision !== null && (
+          <small>
+            {precision} decimal {precision === 1 ? "place" : "places"}
+          </small>
+        )}
+      </dd>
+    </div>
   );
 }
 
@@ -329,9 +367,11 @@ function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
                       </span>
                       <a
                         href={
-                          pair.pair_quote === "WAX"
-                            ? `https://alcor.exchange/v/wax/spot/${symbol.toLowerCase()}-${account}_wax-eosio.token`
-                            : "https://alcor.exchange/v/wax/markets"
+                          pair.pair_base && pair.id
+                            ? `https://alcor.exchange/v/wax/spot/${encodeURIComponent(pair.id.toLowerCase())}`
+                            : pair.pair_quote === "WAX"
+                              ? `https://alcor.exchange/v/wax/spot/${symbol.toLowerCase()}-${account}_wax-eosio.token`
+                              : "https://alcor.exchange/v/wax/markets"
                         }
                         target="_blank"
                         rel="noopener noreferrer"
@@ -346,24 +386,37 @@ function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
                 </td>
                 <td data-label="Pair">
                   {pair.pair_quote
-                    ? `${symbol} / ${pair.pair_quote}`
+                    ? `${pair.pair_base ?? symbol} / ${pair.pair_quote}`
                     : (pair.id ?? unavailable)}
+                  {pair.paused && <small>Paused</small>}
                 </td>
                 <td data-label="Volume (24h)">
                   {usd(volumes[index])}
-                  <small>{amount(pair.quote?.volume_base_24hr, symbol)}</small>
-                  <small>
-                    {amount(pair.quote?.volume_quote_24hr, pair.pair_quote)}
-                  </small>
+                  {nonnegative(pair.quote?.volume_base_24hr) !== null && (
+                    <small>
+                      {amount(
+                        pair.quote.volume_base_24hr,
+                        pair.pair_base ?? symbol,
+                      )}
+                    </small>
+                  )}
+                  {nonnegative(pair.quote?.volume_quote_24hr) !== null && (
+                    <small>
+                      {amount(pair.quote.volume_quote_24hr, pair.pair_quote)}
+                    </small>
+                  )}
                 </td>
                 <td data-label="Price">
-                  {price(
-                    noTrade ||
-                      (pair.quote?.price > 0 && pair.quote?.price_usd === 0)
-                      ? null
-                      : pair.quote?.price_usd,
-                  )}
-                  {!noTrade &&
+                  {pair.quote?.price_usd === undefined && pair.pair_quote
+                    ? price(noTrade ? null : pair.quote?.price, pair.pair_quote)
+                    : price(
+                        noTrade ||
+                          (pair.quote?.price > 0 && pair.quote?.price_usd === 0)
+                          ? null
+                          : pair.quote?.price_usd,
+                      )}
+                  {pair.quote?.price_usd !== undefined &&
+                    !noTrade &&
                     pair.pair_quote &&
                     nonnegative(pair.quote?.price) !== null && (
                       <small>{price(pair.quote?.price, pair.pair_quote)}</small>
@@ -392,9 +445,13 @@ function tokenMetrics({
   loadingStats,
   supply,
 }) {
-  const market = marketFor({ ...token, symbol, account }, stats);
   const waitingForQuote = isLoading || loadingStats;
   const chainIssued = supply?.supply?.split(" ")[0];
+  const market = marketFor(
+    { ...token, symbol, account },
+    stats,
+    nonnegative(chainIssued),
+  );
   const chainMax = supply?.max_supply?.split(" ")[0];
   const issued =
     nonnegative(chainIssued) === null ? market.issued : chainIssued;
@@ -450,7 +507,10 @@ function TokenHeading({
           <Skeleton width={140} />
         ) : (
           <>
-            <strong>{price(market.priceUsd)}</strong>{" "}
+            <strong>
+              {market.indicative && "≈"}
+              {price(market.priceUsd)}
+            </strong>{" "}
             {market.change !== null && (
               <>
                 <Change value={market.change} /> <span>24h</span>

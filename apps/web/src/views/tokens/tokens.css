@@ -170,10 +170,8 @@
 .token-identity img {
   width: 30px;
   height: 30px;
-  background: #dedff3;
   flex-shrink: 0;
   object-fit: contain;
-  border-radius: 50%;
 }
 
 .token-identity small {
@@ -300,7 +298,7 @@
 
   .body_cont .token_sec .token-table:not(.token-list) tbody tr {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: var(--token-columns, auto minmax(0, 1fr));
     align-items: center;
     gap: 6px 10px;
     border-bottom: 1px solid #34345e;
@@ -313,7 +311,11 @@
     overflow-wrap: anywhere;
   }
 
-  .body_cont .token_sec .token-table:not(.token-list) tbody td[data-label],
+  .body_cont
+    .token_sec
+    .token-table:not(.token-list, .token-pools)
+    tbody
+    td[data-label],
   .token-table td[colspan] {
     grid-column: 1 / -1;
     text-align: right;
@@ -326,6 +328,45 @@
     font-size: 13px;
     font-weight: 400;
     margin-right: 8px;
+  }
+
+  .token-pools {
+    --token-columns: 1fr 1.3fr 1fr;
+  }
+
+  .body_cont .token_sec .token-pools tbody td:first-child {
+    grid-area: 1 / 3;
+    place-self: start end;
+    margin-top: 3px;
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  .token-pools td:nth-child(2) {
+    grid-area: 1 / 1 / 2 / -1;
+  }
+
+  .token-pools .pool-name {
+    padding-right: 48px;
+  }
+
+  .token-pools .pool-name svg {
+    display: none;
+  }
+
+  .body_cont .token_sec .token-pools td:nth-child(3) {
+    text-align: left;
+  }
+
+  .body_cont .token_sec .token-pools td:nth-child(4) {
+    text-align: center;
+  }
+
+  .token-table.token-pools td[data-label]::before {
+    display: block;
+    float: none;
+    font-size: 12px;
+    margin-right: 0;
   }
 }
 
@@ -633,14 +674,13 @@
 }
 
 .token-heading > img {
-  border-radius: 50%;
-  background: #dedff3;
   object-fit: contain;
   flex-shrink: 0;
 }
 .token-section-links {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 0 clamp(12px, 3vw, 24px);
   margin-bottom: 16px;
   border-bottom: 1px solid #34345e;
 }
@@ -663,9 +703,53 @@
   font-size: 13px;
   margin-left: 4px;
 }
+.token-sections #pools {
+  scroll-margin-top: 80px;
+}
+.pool-identity,
+.pool-name {
+  display: flex;
+  align-items: center;
+}
+.pool-identity {
+  gap: 10px;
+  min-height: 44px;
+}
+.pool-logos {
+  display: grid;
+  grid-template-columns: 19px 26px;
+  flex-shrink: 0;
+}
+.pool-logos img {
+  width: 26px;
+  height: 26px;
+  max-width: none;
+  object-fit: contain;
+}
+.pool-name {
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.pool-fee {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #29294f;
+  color: #d4d4f1;
+  font-size: 11px;
+}
+.token-table .pool-reserves {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.pool-reserves span {
+  white-space: nowrap;
+}
 .token-empty-markets {
   margin-bottom: 20px;
 }
+.token-pools a svg,
 .token-pairs a svg {
   vertical-align: middle;
 }

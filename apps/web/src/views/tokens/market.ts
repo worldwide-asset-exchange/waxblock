@@ -65,6 +65,8 @@ export function percent(value: number | null) {
 type Pair = {
   exchange?: string;
   id?: string;
+  pair_base?: string;
+  paused?: boolean;
   pair_quote?: string;
   quote?: {
     price?: number;
@@ -75,13 +77,35 @@ type Pair = {
   };
 };
 
+export type Pool = {
+  id: number;
+  pair: string;
+  base: string;
+  baseContract: string;
+  baseReserve: string | null;
+  quote: string;
+  quoteContract: string;
+  quoteReserve: string | null;
+  fee: number | null;
+  tvl: number | null;
+  volume: number | null;
+  apr: number | null;
+  active: boolean;
+};
+
 export type MarketToken = {
+  scam?: boolean;
+  trusted?: boolean;
+  pools?: Pool[];
   account: string;
   symbol: string;
   supply?: { circulating?: number; max?: number; precision?: number };
   marketdata?: {
     price_usd?: number;
     price?: number;
+    indicative_price_usd?: number;
+    price_reliable?: boolean;
+    tvl_usd?: number;
     marketcap_usd?: number;
     volume_24hr_usd?: number;
     volume_24hr?: number;
@@ -92,7 +116,11 @@ export type MarketToken = {
 
 type WaxStats = { token_price_usd?: number; market_cap_usd?: number };
 
-export function marketFor(token?: MarketToken, stats?: WaxStats) {
+export function marketFor(
+  token?: MarketToken,
+  stats?: WaxStats,
+  issued?: number | null,
+) {
   const system = !!token && isSystemToken(token.account, token.symbol);
   const data = token?.marketdata;
   const pairs = Array.isArray(token?.pairs) ? token.pairs.filter(Boolean) : [];
@@ -103,7 +131,14 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
     numeric(data?.price_usd) === 0 &&
     numeric(data?.marketcap_usd) === 0 &&
     numeric(data?.price) === 0;
-  const quote = unpriced ? undefined : data;
+  const flagged = !system && !!token?.scam;
+  const quote = unpriced || flagged ? undefined : data;
+  const indicative =
+    quote?.price_reliable === false &&
+    !!(
+      positivePrice(quote.indicative_price_usd) ??
+      positivePrice(quote.price_usd)
+    );
   const pair = pairs[0];
   const alcor =
     pairs.length === 1 &&
@@ -117,7 +152,7 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
   const usdQuote = conversionMissing ? undefined : quote;
   let volume = nonnegative(usdQuote?.volume_24hr_usd);
   let units = nonnegative(quote?.volume_24hr);
-  if (system && noPairs) {
+  if (system && noPairs && data?.price_reliable === undefined) {
     if (volume === 0) volume = null;
     if (units === 0) units = null;
   }
@@ -154,31 +189,42 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
   const missingSupply =
     numeric(token?.supply?.max) === 0 &&
     numeric(token?.supply?.circulating) === 0;
-  // Statistics refresh every five minutes, listings every six hours.
   const cap = system
     ? (positivePrice(stats?.market_cap_usd) ??
       positivePrice(data?.marketcap_usd) ??
       null)
-    : noTrade || missingSupply
+    : noTrade || missingSupply || indicative || flagged
       ? null
-      : nonnegative(usdQuote?.marketcap_usd);
-  let excluded: string | null = null;
-  if (system && cap === null) excluded = "Market cap unavailable";
+      : (nonnegative(usdQuote?.marketcap_usd) ??
+        (issued != null &&
+        usdQuote?.price_reliable &&
+        positivePrice(usdQuote.price_usd)
+          ? nonnegative(issued * usdQuote.price_usd)
+          : null));
+  const lowVolume = !system && volume !== null && volume < minimumVolume;
+  let warning: string | null = null;
+  if (system && cap === null) warning = "Market cap unavailable";
   else if (!system) {
-    if (volume === null) excluded = "Volume unavailable";
-    else if (volume < minimumVolume) excluded = "Low volume";
-    else if (cap === null || cap <= 0) excluded = "No positive market cap";
+    if (flagged) warning = "Flagged by Alcor";
+    else if (indicative) warning = "Unreliable price";
+    else if (volume === null) warning = "Volume unavailable";
+    else if (!lowVolume && cap === null) warning = "Market cap unavailable";
+    else if (!lowVolume && cap === 0) warning = "No positive market cap";
   }
 
   return {
     system,
+    indicative,
+    flagged,
+    pools: Array.isArray(token?.pools) ? token.pools : [],
+    tvl: nonnegative(data?.tvl_usd),
     priceUsd: system
       ? (positivePrice(stats?.token_price_usd) ??
         positivePrice(data?.price_usd) ??
         null)
       : noTrade
         ? null
-        : nonnegative(usdQuote?.price_usd),
+        : nonnegative(usdQuote?.price_usd ?? usdQuote?.indicative_price_usd),
     issued: missingSupply ? null : nonnegative(token?.supply?.circulating),
     max: missingSupply ? null : nonnegative(token?.supply?.max),
     priceWax,
@@ -187,7 +233,8 @@ export function marketFor(token?: MarketToken, stats?: WaxStats) {
     volume,
     units,
     cap,
-    excluded,
+    warning,
+    excluded: lowVolume || warning !== null,
   };
 }
 

@@ -207,7 +207,7 @@ test("derives totals from the whole list across legacy and corrected provider sn
   expect(other.cells[4].querySelector(".token-gain, .token-loss")).toBeNull();
   expect(unknown.cells[3].textContent).toBe("—");
   expect(unknown.cells[4].textContent).toBe("—");
-  expect(lowVolume.cells[2].textContent).toContain("Low volume");
+  expect(lowVolume.cells[2].querySelector(".token-warning")).toBeNull();
   expect(lowVolume.cells[3].textContent).toBe("$0.000000013");
 
   await select("Sort tokens by", "cap");

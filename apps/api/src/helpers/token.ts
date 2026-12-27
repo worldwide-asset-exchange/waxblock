@@ -1,6 +1,8 @@
 import { logger } from "../server.js";
+import { getAnalytics, nonnegative, validToken } from "../services/alcor.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import FetchManager from "../services/fetchManager.js";
+import type { CacheData } from "../types/state.js";
 
 interface MarketData {
   current_price: { usd: number };
@@ -9,40 +11,34 @@ interface MarketData {
   price_change_percentage_24h: number;
 }
 
-interface TokenMarketPrice {
-  usd: number;
-  usd_market_cap?: number;
-  usd_24h_change?: number;
-}
+const waxKey = "WAX-wax-eosio.token";
+const registries = {
+  waxfp: "https://api.waxfp.com/v1/tokens/_list",
+  eosCafe:
+    "https://raw.githubusercontent.com/eoscafe/eos-airdrops/master/tokens.json",
+};
 
-interface AlcorMarket {
-  chain: string;
-  base_token: { str: string };
-  quote_token: {
-    contract: string;
-    symbol: { name: string; precision: number };
-  };
-  last_price: number;
-  change24: number;
-  volume24: number;
-  target_volume?: number;
-  base_volume: number;
-}
-
-interface TokenMetadata {
-  chain: string;
-  account: string;
+interface RegistryEntry {
+  chain?: string;
+  account?: string;
+  contract?: string;
   symbol: string;
-  name: string;
-  logo: string;
+  name?: string;
+  logo?: string;
 }
 
-interface TokenSupplyRow {
-  supply: string;
-  max_supply: string;
-}
+type Metadata = { name?: string; logo?: string };
+export type Catalog = Partial<
+  Record<
+    keyof typeof registries,
+    {
+      updated: number;
+      entries: Record<string, Metadata>;
+    }
+  >
+>;
 
-interface Token {
+export interface Token {
   chain: string;
   account: string;
   symbol: string;
@@ -56,73 +52,20 @@ interface Token {
   marketdata: {
     price: number | null;
     price_usd: number | null;
+    indicative_price_usd: number | null;
+    price_reliable: boolean;
     marketcap_usd: number | null;
     volume_24hr: number | null;
     volume_24hr_usd: number | null;
     change_24hr: number | null;
+    tvl_usd: number | null;
   };
-  pairs: {
-    id: string;
-    exchange: string;
-    pair_base: string;
-    pair_quote: string;
-    quote: {
-      price: number | null;
-      price_usd: number | null;
-      volume_base_24hr: number | null;
-      volume_quote_24hr: number | null;
-      volume_base_24hr_usd: number | null;
-    };
-  }[];
+  trusted: boolean;
+  scam: boolean;
+  holders_count: number | null;
+  has_markets: boolean;
   rank?: number;
 }
-
-function nonnegative(value: number | null | undefined) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : null;
-}
-
-function usdValue(amount: number | null, price: number | null) {
-  return amount === null || price === null ? null : nonnegative(amount * price);
-}
-
-async function getSupply(
-  account: string,
-  symbol: string,
-  precision: number | null,
-) {
-  const stats = await BlockchainApiManager.getTableRows<TokenSupplyRow>({
-    code: account,
-    scope: symbol,
-    table: "stat",
-  }).catch(() => undefined);
-  const row = stats?.rows?.[0];
-  const issued = row?.supply?.split(" ")[0];
-  return {
-    circulating: nonnegative(Number(issued)),
-    max: nonnegative(Number(row?.max_supply?.split(" ")[0])),
-    precision: issued ? (issued.split(".")[1]?.length ?? 0) : precision,
-  };
-}
-
-const getTokenPrice = async () => {
-  const url =
-    "https://api.coingecko.com/api/v3/simple/price?ids=WAX&vs_currencies=USD";
-  const response = await FetchManager.get<{ wax?: TokenMarketPrice }>(
-    url,
-  ).catch(() => undefined);
-  return response?.wax ? response.wax.usd : 0;
-};
-
-const getTokenMarketPrice = async () => {
-  const url =
-    "https://api.coingecko.com/api/v3/simple/price?ids=WAX&vs_currencies=USD&include_market_cap=true&include_24hr_change=true";
-  const response = await FetchManager.get<{ wax?: TokenMarketPrice }>(
-    url,
-  ).catch(() => undefined);
-  return response?.wax ?? null;
-};
 
 const getMarketData = async () => {
   const url =
@@ -130,148 +73,234 @@ const getMarketData = async () => {
   const response = await FetchManager.get<{ market_data?: MarketData }>(
     url,
   ).catch(() => undefined);
-  return response?.market_data ?? null;
+  const data = response?.market_data;
+  if (
+    !data ||
+    !nonnegative(data.current_price?.usd) ||
+    !nonnegative(data.market_cap?.usd)
+  )
+    return null;
+  return {
+    current_price: { usd: data.current_price.usd },
+    market_cap: { usd: data.market_cap.usd },
+    fully_diluted_valuation: { usd: data.fully_diluted_valuation?.usd },
+    price_change_percentage_24h: data.price_change_percentage_24h,
+  };
 };
 
 function tokenStats(tokens: Token[], marketData: MarketData | null) {
-  const waxCap = marketData?.market_cap?.usd ?? 0;
+  const wax = tokens.find((token) => token.key === waxKey)?.marketdata;
+  // The current listing already reconciles CoinGecko with Alcor. Older
+  // snapshots rely on the independently refreshed CoinGecko statistics.
+  const gecko = wax?.price_reliable ? null : marketData;
+  const waxCap = gecko?.market_cap?.usd || wax?.marketcap_usd || 0;
   const otherCap = tokens.reduce((total, token) => {
-    if (token.key === "WAX-wax-eosio.token") return total;
+    if (
+      token.key === waxKey ||
+      token.scam ||
+      token.marketdata?.price_reliable === false
+    )
+      return total;
     return total + (nonnegative(token.marketdata?.marketcap_usd) ?? 0);
   }, 0);
   return {
-    token_price_usd: marketData?.current_price?.usd ?? 0,
+    token_price_usd: gecko?.current_price?.usd || wax?.price_usd || 0,
     market_cap_usd: waxCap,
     tokens_market_cap_usd: otherCap,
     token_tokens_market_cap_usd: waxCap + otherCap,
   };
 }
 
-const generateTokensRank = async () => {
+async function refreshMetadata(catalog: Catalog, source: keyof Catalog) {
+  const cached = catalog[source];
+  const updated = Date.now();
+  if (cached && updated - cached.updated < 15 * 60_000) return;
   try {
-    const marketData = await getMarketData();
-    const waxUsd = nonnegative(marketData?.current_price?.usd) || null;
-    const [markets, metadata] = await Promise.all([
-      FetchManager.get<AlcorMarket[]>("https://wax.alcor.exchange/api/markets"),
-      FetchManager.get<TokenMetadata[]>(
-        "https://raw.githubusercontent.com/eoscafe/eos-airdrops/master/tokens.json",
-      ),
-    ]);
-    const tokens: Token[] = [];
-    const listings = new Map(
-      metadata
-        .filter((entry) => entry.chain === "wax")
-        .map((entry) => [`${entry.symbol}-wax-${entry.account}`, entry]),
-    );
-
-    for (const market of markets) {
-      try {
-        if (
-          market.chain !== "wax" ||
-          market.base_token.str !== "WAX@eosio.token"
-        )
-          continue;
-        const account = market.quote_token.contract;
-        const symbol = market.quote_token.symbol.name;
-        const key = `${symbol}-wax-${account}`;
-        const entry = listings.get(key);
-        const supply = await getSupply(
-          account,
-          symbol,
-          market.quote_token.symbol.precision,
-        );
-        const price = nonnegative(market.last_price) || null;
-        const priceUsd = usdValue(price, waxUsd);
-        // Alcor tickers are TOKEN_WAX. volume24 is in WAX, not token units.
-        const volume = nonnegative(market.base_volume);
-        const waxVolume = nonnegative(market.target_volume ?? market.volume24);
-        const volumeUsd = usdValue(waxVolume, waxUsd);
-        tokens.push({
-          chain: market.chain,
-          account,
-          symbol,
-          key,
-          supply,
-          metadata: { name: entry?.name ?? symbol, logo: entry?.logo ?? null },
-          marketdata: {
-            price,
-            price_usd: priceUsd,
-            marketcap_usd: usdValue(supply.circulating, priceUsd),
-            change_24hr:
-              price !== null && Number.isFinite(market.change24)
-                ? market.change24
-                : null,
-            volume_24hr: volume,
-            volume_24hr_usd: volumeUsd,
-          },
-          pairs: [
-            {
-              id: `${symbol}-${account}_WAX-eosio.token`,
-              exchange: "Alcor",
-              pair_base: symbol,
-              pair_quote: "WAX",
-              quote: {
-                price,
-                price_usd: priceUsd,
-                volume_base_24hr: volume,
-                volume_quote_24hr: waxVolume,
-                volume_base_24hr_usd: volumeUsd,
-              },
-            },
-          ],
-        });
-        listings.delete(key);
-      } catch (err) {
-        logger.warn({ err }, "Skipping Alcor market after refresh error");
-      }
+    const data = await FetchManager.get<RegistryEntry[]>(registries[source]);
+    const entries: Record<string, Metadata> = {};
+    for (const row of data) {
+      if (source === "eosCafe" && row.chain !== "wax") continue;
+      const account = source === "waxfp" ? row.contract : row.account;
+      if (!account || !validToken(row.symbol, account)) continue;
+      entries[`${row.symbol}-wax-${account}`] = {
+        name: typeof row.name === "string" ? row.name.trim() : undefined,
+        logo: typeof row.logo === "string" ? row.logo.trim() : undefined,
+      };
     }
+    if (!Object.keys(entries).length) throw new Error("Empty token registry");
+    catalog[source] = { updated, entries };
+  } catch (err) {
+    logger.warn({ err, source }, "Token registry refresh failed");
+  }
+}
 
-    for (const [key, { chain, account, symbol, name, logo }] of listings) {
-      const system = key === "WAX-wax-eosio.token";
-      const supply = await getSupply(account, symbol, system ? 8 : null);
-      tokens.push({
-        chain,
-        account,
-        symbol,
-        key,
-        supply,
-        metadata: { name, logo },
-        marketdata: {
-          price: null,
-          price_usd: system ? waxUsd : null,
-          marketcap_usd: system
-            ? nonnegative(marketData?.market_cap?.usd) || null
+function rank(tokens: Token[]) {
+  for (const { key, supply, marketdata } of tokens) {
+    if (key === waxKey) continue;
+    marketdata.marketcap_usd =
+      supply.circulating !== null && marketdata.price_usd
+        ? nonnegative(supply.circulating * marketdata.price_usd)
+        : null;
+  }
+  tokens.sort(
+    (a, b) =>
+      (b.marketdata.marketcap_usd ?? -1) - (a.marketdata.marketcap_usd ?? -1) ||
+      a.key.localeCompare(b.key),
+  );
+  tokens.forEach((token, index) => {
+    token.rank = index + 1;
+  });
+  return tokens;
+}
+
+async function refreshTokens(cache: CacheData) {
+  const catalog = (cache.tokenCatalog ??= {});
+  const [analytics] = await Promise.all([
+    getAnalytics().catch((err) => {
+      logger.warn({ err }, "Alcor token refresh failed");
+      return null;
+    }),
+    refreshMetadata(catalog, "waxfp"),
+    refreshMetadata(catalog, "eosCafe"),
+  ]);
+  const previous = new Map(cache.tokens?.map((token) => [token.key, token]));
+  if (!analytics && previous.size) return;
+  const waxfp = catalog.waxfp?.entries ?? {};
+  const eosCafe = catalog.eosCafe?.entries ?? {};
+  if (!analytics && !catalog.waxfp && !catalog.eosCafe)
+    throw new Error("No token sources available");
+  const keys = new Set([
+    waxKey,
+    ...(analytics?.keys() ?? []),
+    ...Object.keys(waxfp),
+    ...Object.keys(eosCafe),
+  ]);
+  if (cache.supplyRefreshAt) {
+    for (const key of Object.keys(cache.supplyRefreshAt))
+      if (!keys.has(key)) delete cache.supplyRefreshAt[key];
+  }
+  const wax = analytics?.get(waxKey);
+  const alcorWax =
+    wax?.price_reliable && !wax.scam ? nonnegative(wax.price_usd) : null;
+  const gecko =
+    alcorWax && Date.now() - (cache.marketDataUpdatedAt ?? 0) >= 3_600_000
+      ? null
+      : cache.statistics.market_data;
+  const waxUsd = nonnegative(gecko?.current_price?.usd) || alcorWax || null;
+  const waxRate = alcorWax || waxUsd;
+
+  const tokens: Token[] = [];
+  for (const key of keys) {
+    const [symbol, chain, account] = key.split("-");
+    const system = key === waxKey;
+    const row = analytics?.get(key);
+    const price = system ? waxUsd : nonnegative(row?.price_usd) || null;
+    const reliable = system
+      ? !!waxUsd
+      : !!price && !!row?.price_reliable && !row.scam;
+    const change =
+      system && waxUsd && gecko?.current_price?.usd
+        ? gecko.price_change_percentage_24h
+        : row?.change_24h;
+    const supply = previous.get(key)?.supply;
+    tokens.push({
+      key,
+      symbol,
+      account,
+      chain,
+      metadata: {
+        name: waxfp[key]?.name || eosCafe[key]?.name || symbol,
+        logo: waxfp[key]?.logo || eosCafe[key]?.logo || null,
+      },
+      supply: {
+        circulating: supply?.circulating ?? null,
+        max: supply?.max ?? null,
+        precision: supply?.precision ?? row?.decimals ?? (system ? 8 : null),
+      },
+      trusted: row?.trusted === true,
+      scam: row?.scam === true,
+      holders_count: nonnegative(row?.holders?.count),
+      has_markets: !!(row?.markets || row?.pools),
+      marketdata: {
+        price:
+          !system && waxRate && price && !row?.scam
+            ? nonnegative(price / waxRate)
             : null,
-          change_24hr: system
-            ? (marketData?.price_change_percentage_24h ?? null)
-            : null,
-          volume_24hr: null,
-          volume_24hr_usd: null,
-        },
-        pairs: [],
+        price_usd: reliable ? price : null,
+        indicative_price_usd: !reliable && !row?.scam ? price : null,
+        price_reliable: reliable,
+        marketcap_usd: system
+          ? nonnegative(gecko?.market_cap?.usd) || null
+          : null,
+        change_24hr:
+          price && !row?.scam && Number.isFinite(change) ? change! : null,
+        volume_24hr: null,
+        volume_24hr_usd: nonnegative(row?.volume_usd?.total),
+        tvl_usd: nonnegative(row?.tvl_usd),
+      },
+    });
+  }
+  // Publish in the same turn as the supply read, before another scan can finish.
+  cache.tokens = rank(tokens);
+  cache.tokensUpdatedAt = Date.now();
+}
+
+interface TokenSupplyRow {
+  supply: string;
+  max_supply: string;
+}
+
+async function refreshSupplies(cache: CacheData) {
+  const supplies = new Map<string, Token["supply"]>();
+  const now = Date.now();
+  const due = cache.tokens.filter(
+    ({ key }) => (cache.supplyRefreshAt?.[key] ?? 0) <= now,
+  );
+  if (!due.length) return;
+  const pending = due.values();
+  async function worker() {
+    for (const { key, account, symbol } of pending) {
+      const stats = await BlockchainApiManager.getTableRows<TokenSupplyRow>({
+        code: account,
+        scope: symbol,
+        table: "stat",
+      }).catch(() => undefined);
+      const row = stats?.rows?.[0];
+      if (typeof row?.supply !== "string" || typeof row.max_supply !== "string")
+        continue;
+      const issued = row.supply.split(" ");
+      const max = row.max_supply.split(" ");
+      if (
+        !/^\d+(\.\d+)?$/.test(issued[0]) ||
+        !/^\d+(\.\d+)?$/.test(max[0]) ||
+        issued[1] !== symbol ||
+        max[1] !== symbol
+      )
+        continue;
+      const circulating = nonnegative(Number(issued[0]));
+      const maximum = nonnegative(Number(max[0]));
+      if (circulating === null || !maximum || circulating > maximum) continue;
+      supplies.set(key, {
+        circulating,
+        max: maximum,
+        precision: issued[0].split(".")[1]?.length ?? 0,
       });
     }
-
-    tokens.sort(
-      (a, b) =>
-        (b.marketdata.marketcap_usd ?? -1) -
-          (a.marketdata.marketcap_usd ?? -1) || a.key.localeCompare(b.key),
-    );
-    tokens.forEach((token, index) => {
-      token.rank = index + 1;
-    });
-
-    return tokens;
-  } catch (err) {
-    logger.error({ err }, "Token ranking refresh failed");
-    throw err;
   }
-};
+  await Promise.all(Array.from({ length: 6 }, worker));
+  // Quotes can refresh while the workers run. Apply supplies to the latest snapshot.
+  for (const token of cache.tokens)
+    token.supply = supplies.get(token.key) ?? token.supply;
+  const finished = Date.now();
+  const next = (cache.supplyRefreshAt ??= {});
+  for (const { key } of due)
+    next[key] = finished + (supplies.has(key) ? 6 * 60 : 30) * 60_000;
+  if (supplies.size) rank(cache.tokens);
+}
 
 export default {
-  getTokenPrice,
-  getTokenMarketPrice,
   getMarketData,
-  generateTokensRank,
+  refreshTokens,
+  refreshSupplies,
   tokenStats,
 };
