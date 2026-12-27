@@ -1,4 +1,5 @@
 import {
+  Activity,
   ArrowLeftRight,
   Blocks,
   Calculator,
@@ -71,6 +72,12 @@ const moreMenuGroups = [
     title: "navigation.analytics",
     links: [
       {
+        label: "analytics.title",
+        to: "/analytics",
+        icon: Activity,
+        description: "navigation.networkAnalyticsHint",
+      },
+      {
         label: "navigation.chain",
         to: "/chain",
         icon: Blocks,
@@ -130,7 +137,10 @@ function MoreLinks({
   const { t } = useTranslation();
   const { pathname, hash } = useLocation();
   return links.map(({ label, to, icon: Icon, description }) => {
-    if (to === "/transactions" && config.network_type === "localnet")
+    if (
+      config.network_type === "localnet" &&
+      (to === "/transactions" || to === "/analytics")
+    )
       return null;
     const current =
       pathname === to ||

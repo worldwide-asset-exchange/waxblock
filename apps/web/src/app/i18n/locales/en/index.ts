@@ -1,4 +1,5 @@
 import account from "./account.json";
+import analytics from "./analytics.json";
 import block from "./block.json";
 import blockchain from "./blockchain.json";
 import calculator from "./calculator.json";
@@ -30,6 +31,7 @@ import wallet from "./wallet.json";
 export { enUS as dateLocale } from "date-fns/locale/en-US";
 export const messages = {
   account,
+  analytics,
   block,
   blockchain,
   calculator,
