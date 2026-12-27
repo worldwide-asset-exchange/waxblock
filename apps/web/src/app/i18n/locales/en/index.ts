@@ -1,6 +1,7 @@
 import account from "./account.json";
 import block from "./block.json";
 import blockchain from "./blockchain.json";
+import calculator from "./calculator.json";
 import chain from "./chain.json";
 import common from "./common.json";
 import createAccount from "./createAccount.json";
@@ -31,6 +32,7 @@ export const messages = {
   account,
   block,
   blockchain,
+  calculator,
   chain,
   common,
   createAccount,

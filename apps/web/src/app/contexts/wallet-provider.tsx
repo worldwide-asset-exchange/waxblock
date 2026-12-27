@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import config from "../config";
+import { useRamMarket } from "../hooks/useRamMarket";
 import { i18n, languages } from "../i18n";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { ensureHealthyEndpoint } from "../services/endpointHealth";
@@ -16,7 +17,6 @@ import {
 import type {
   TransactionAlert,
   WalletTransaction,
-  RammarketTableResponse,
   TableRowsResponse,
   WalletAccount,
 } from "../types/blockchain";
@@ -572,18 +572,7 @@ function useWalletPrices() {
     refetchInterval: 30 * 60 * 1000,
   });
 
-  const { data: rammarket = null } = useQuery<RammarketTableResponse>({
-    queryKey: [`rammarket`],
-    queryFn: () =>
-      BlockchainApiManager.getTableRows({
-        code: "eosio",
-        scope: "eosio",
-        table: "rammarket",
-        lower_bound: "",
-        upper_bound: "",
-        limit: 1,
-      }),
-  });
+  const { data: rammarket = null } = useRamMarket(config.endpoints.default);
 
   const ramRow = rammarket?.rows?.[0];
   const ramPrice = ramRow

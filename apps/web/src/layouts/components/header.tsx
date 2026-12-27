@@ -43,6 +43,10 @@ const moreMenuGroups = [
         label: "navigation.chain" as const,
         to: "/chain",
       },
+      {
+        label: "calculator.title" as const,
+        to: "/resources",
+      },
       ...(config.network_type === "localnet"
         ? []
         : [
