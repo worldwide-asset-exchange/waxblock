@@ -156,10 +156,46 @@ describe("endpoint health", () => {
       ).toMatchObject({
         coverage,
         blocksBehind: 20,
+        dataUntil: Date.parse("2026-01-01T00:00:00Z") - 10000,
         dataSince: Date.parse("2026-01-01T00:00:00Z") - (100 - start) * 500,
       });
     },
   );
+
+  test("analytics fails over on a rate limit and detects pruned actions despite full block coverage", async () => {
+    const { loadBatch, summarize } =
+      await import("../../views/account/analytics/history");
+    config.endpoints.historyV2 = { [first]: 100 };
+    fetchMock
+      .mockResolvedValueOnce(json({}, 429))
+      .mockResolvedValueOnce(
+        json({
+          health: [
+            {
+              service_data: { first_indexed_block: 2, last_indexed_block: 100 },
+            },
+            {
+              service_data: {
+                head_block_num: 100,
+                head_block_time: new Date().toISOString(),
+              },
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(json({ actions: [], total: 0 }))
+      .mockResolvedValueOnce(json({ actions: [] }));
+    const batch = await loadBatch("alice", 7, new AbortController().signal);
+    expect(batch.endpoint).toBe(second);
+    expect(batch.lagging).toBe(false);
+    const probe = new URL(fetchMock.mock.lastCall[0]);
+    expect(probe.origin).toBe(second);
+    expect(probe.searchParams.has("account")).toBe(false);
+    expect(summarize("alice", [batch])).toMatchObject({
+      partial: true,
+      canCompare: false,
+    });
+  });
 
   test("replaces an unhealthy selection with the next healthy endpoint and preserves the full list", async () => {
     fetchMock.mockImplementation(async (url) =>

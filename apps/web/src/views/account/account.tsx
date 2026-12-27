@@ -19,6 +19,7 @@ import { tokenFormat } from "../../app/utilities/format";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
 import { portfolioKey, usePortfolio } from "../portfolio/use-portfolio";
 import { accountError } from "../wallet/use-wallet-form";
+import AccountAnalytics from "./analytics/account-analytics";
 import ContractExplorer from "./components/contract-explorer";
 import Keys from "./components/keys";
 import NftAssets from "./components/nft-assets";
@@ -87,11 +88,13 @@ const Account = () => {
     balances,
     creator,
   } = useAccountData({ accountName });
-  const supportsHistory =
-    config.network_type === "mainnet" || config.network_type === "testnet";
+  const supportsHistory = ["mainnet", "testnet"].includes(config.network_type);
   const contractTab = contractTabs.includes(activeTab);
   const tabs = [
     ["transactions", t("common.transactions")],
+    ...(Object.keys(config.endpoints.historyV2).length
+      ? [["analytics", t("account.analytics")]]
+      : []),
     ...(supportsHistory
       ? [["nft-assets", compact ? t("account.nfts") : t("account.nftAssets")]]
       : []),
@@ -162,6 +165,9 @@ const Account = () => {
           account={account}
           accInfo={accInfo}
         />
+        {activeTab === "analytics" && (
+          <AccountAnalytics key={accountName} account={accountName} />
+        )}
         {contractTab && (
           <ContractExplorer
             key={accountName + ":" + config.endpoints.default}
@@ -438,7 +444,9 @@ function AccountNavigation({ tabs, activeTab, accountName, location }) {
   return (
     <>
       <div className="activity-toolbar">
-        {contractTabs.includes(activeTab) ? (
+        {activeTab === "analytics" ? (
+          <h2>{t("account.accountAnalytics")}</h2>
+        ) : contractTabs.includes(activeTab) ? (
           <h2>
             {accountName}{" "}
             <span className="contract-title">/ {t("common.contract")}</span>
