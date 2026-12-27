@@ -15,5 +15,12 @@ export default function AccountLogo({
     getMediaUrl(logo),
     "/" + randomNoImageByName(account),
   );
-  return <img {...media} loading="lazy" width={size} height={size} alt="" />;
+  return (
+    <img
+      {...media}
+      loading="lazy"
+      style={{ width: size, height: size, objectFit: "contain" }}
+      alt=""
+    />
+  );
 }
