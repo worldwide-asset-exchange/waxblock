@@ -30,12 +30,14 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test:web && npm run test:api && node --test scripts/check-homepage-js.test.mjs",
+    "test:browser": "tsc -p browser && playwright test",
     "test:web": "npm run test --workspace=apps/web -- --run",
     "test:api": "npm run test --workspace=apps/api"
   },
   "devDependencies": {
     "@eslint-react/eslint-plugin": "5.30.10",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
     "@trivago/prettier-plugin-sort-imports": "7.0.0",
     "@types/node": "26.6.12",
     "concurrently": "9.2.5",

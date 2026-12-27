@@ -21,6 +21,31 @@ Pull requests and pushes to `main` run [automated checks](.github/workflows/test
 does not deploy it. An admin [pushes a release tag](docs/RELEASING.md) (`vX.Y.Z`) to deploy the frontend
 and publish the API image. Infrastructure providers then [upgrade one at a time](docs/DEPLOYMENT.md#upgrades).
 
+## Browser regressions
+
+After `npm ci`, run these commands from the repository root.
+
+```sh
+npx playwright install --only-shell chromium
+npm run test:browser
+```
+
+Playwright runs the explorer and wallet journeys in desktop Chromium and an emulated
+Pixel 7. To focus on the mobile wallet, run `npm run test:browser -- --project=mobile wallet`.
+On Linux, add `--with-deps` to the install command if system libraries are missing.
+
+The command type-checks the browser suite, builds the Vite app in `apps/web/cache/browser-build`
+and serves it on `127.0.0.1:4179`. Leave that port free. The build ignores local environment
+overrides and replaces WharfKit session, UI and wallet plugins with a test wallet that
+can only decline transfers. Playwright intercepts provider HTTP and Socket.IO traffic.
+No API server, wallet credentials, signing or broadcasting are involved.
+
+The [Browser regression workflow](.github/workflows/browser.yml) runs on pull requests,
+pushes to `main` and manual dispatch, independently of `npm run verify` and performance
+budgets. Failed tests save screenshots and traces in `cache/browser-results`. CI keeps
+them in the `browser-failures` artifact for seven days. Open a trace with
+`npx playwright show-trace <path-to-trace.zip>`.
+
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
 
 ## Homepage JavaScript budgets

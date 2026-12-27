@@ -11,7 +11,11 @@ import tseslint from "typescript-eslint";
 export default defineConfig([
   globalIgnores(["**/build/**", "**/node_modules/**", "**/cache/**"]),
   {
-    files: ["apps/api/**/*.{ts,mts}"],
+    files: [
+      "apps/api/**/*.{ts,mts}",
+      "browser/**/*.{ts,mjs}",
+      "playwright.config.ts",
+    ],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
       globals: globals.node,

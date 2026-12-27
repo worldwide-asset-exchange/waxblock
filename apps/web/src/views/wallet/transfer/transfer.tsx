@@ -195,6 +195,10 @@ const Transfer = () => {
             <input
               type="submit"
               disabled={transactionPending}
+              onMouseDown={(event) => {
+                // Blur errors can move the button before mouseup. Let submit focus the first invalid field.
+                if (Object.keys(errors).length) event.preventDefault();
+              }}
               value={
                 transactionPending
                   ? "Waiting for wallet…"
