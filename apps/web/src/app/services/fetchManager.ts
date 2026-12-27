@@ -17,7 +17,7 @@ class CustomError extends Error {
 }
 
 type Endpoints = string | string[] | Record<string, number>;
-interface FetchParams {
+export interface FetchParams {
   path?: string;
   params?: Record<string, string>;
   timeout?: number;
@@ -29,6 +29,7 @@ interface FetchParams {
   body?: BodyInit;
   headers?: HeadersInit;
   signal?: AbortSignal;
+  parseJson?: (text: string) => unknown;
   /** Called for each endpoint that failed with a retryable error, before the next one is tried. */
   onEndpointFailure?: (endpoint: string) => void;
 }
@@ -130,7 +131,9 @@ const FetchManager = {
             message,
           );
         }
-        const data = await response.json();
+        const data = params.parseJson
+          ? params.parseJson(await response.text())
+          : await response.json();
         params.signal?.throwIfAborted();
         if (managed && endpoint !== original)
           selectEndpoint(managed, endpoint, original);

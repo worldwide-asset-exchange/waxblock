@@ -20,7 +20,6 @@ import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
 import { portfolioKey, usePortfolio } from "../portfolio/use-portfolio";
 import { accountError } from "../wallet/use-wallet-form";
 import ContractExplorer from "./components/contract-explorer";
-import DownloadTransfers from "./components/download-transfers";
 import Keys from "./components/keys";
 import NftAssets from "./components/nft-assets";
 import Staked from "./components/staked";
@@ -152,7 +151,6 @@ const Account = () => {
         <AccountNavigation
           tabs={tabs}
           activeTab={activeTab}
-          supportsHistory={supportsHistory}
           accountName={accountName}
           location={location}
         />
@@ -434,13 +432,7 @@ function AccountOverview({
   );
 }
 
-function AccountNavigation({
-  tabs,
-  activeTab,
-  supportsHistory,
-  accountName,
-  location,
-}) {
+function AccountNavigation({ tabs, activeTab, accountName, location }) {
   const { t } = useTranslation();
 
   return (
@@ -452,12 +444,7 @@ function AccountNavigation({
             <span className="contract-title">/ {t("common.contract")}</span>
           </h2>
         ) : (
-          <>
-            <h2>{t("account.recentActivity")}</h2>
-            {supportsHistory && (
-              <DownloadTransfers account_name={accountName} />
-            )}
-          </>
+          <h2>{t("account.recentActivity")}</h2>
         )}
       </div>
       <ScrollableTabs

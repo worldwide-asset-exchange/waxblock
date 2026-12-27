@@ -11,6 +11,7 @@ export interface EndpointHealth {
   ping: number | null;
   coverage?: "full" | "partial" | "unknown";
   dataSince?: number;
+  blocksBehind?: number;
 }
 
 const healthCache = new Map<
@@ -80,23 +81,29 @@ export const checkEndpointHealth = (
           return { ping: null };
         const slices = data.health.map((service) => service.service_data);
         const es = slices.find(
-          (slice) => slice?.first_indexed_block !== undefined,
+          (slice) =>
+            slice?.first_indexed_block != null ||
+            slice?.last_indexed_block != null,
         );
-        const node = slices.find(
-          (slice) => slice?.head_block_time !== undefined,
-        );
-        const first = Number(es?.first_indexed_block);
+        const node = slices.find((slice) => slice?.head_block_num != null);
+        const first = Number(es?.first_indexed_block ?? NaN);
+        const head = Number(node?.head_block_num ?? NaN);
+        const last = Number(es?.last_indexed_block ?? NaN);
+        if (
+          Number.isSafeInteger(head) &&
+          Number.isSafeInteger(last) &&
+          head >= last &&
+          last >= 0
+        )
+          health.blocksBehind = head - last;
         health.coverage =
           Number.isFinite(first) && first >= 0
-            ? first > 10
+            ? first > 10 || Number(es?.missing_blocks) > 0
               ? "partial"
               : "full"
             : "unknown";
-        const since =
-          Date.parse(node?.head_block_time) -
-          (Number(node?.head_block_num) - first) * 500;
-        if (Number.isFinite(since) && Number(node?.head_block_num) >= first)
-          health.dataSince = since;
+        const since = Date.parse(node?.head_block_time) - (head - first) * 500;
+        if (Number.isFinite(since) && head >= first) health.dataSince = since;
       }
       return health;
     } catch {

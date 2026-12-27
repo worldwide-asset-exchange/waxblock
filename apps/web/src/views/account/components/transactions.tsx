@@ -29,9 +29,11 @@ import {
   HYPERION_WINDOW_BOUNDARY_SKIP,
   isV2ActionAllowedBySpamFilter,
   isV2SmallIncomingTransfer,
+  readHistoryPage,
 } from "../../../app/services/historyAdapters";
 import { unixSeconds } from "../../../app/utilities/date";
 import ActivityRow from "./activity-row";
+import { ExportHistory } from "./history-export";
 
 const itemsPerPage = 100;
 function historyRequest(params, filters) {
@@ -240,7 +242,14 @@ const Transactions = ({ balances, compact }) => {
       changePage={changePage}
     />
   );
-  const rows = useActivityRows({ actions, params, filters, settings, compact });
+  const { filterAction, sortAction } = historyFilters({
+    filters,
+    params,
+    settings,
+  });
+  const visibleActions =
+    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
+  const rows = useActivityRows({ visibleActions, params, settings, compact });
   const resetButton = (
     <button
       type="button"
@@ -322,6 +331,11 @@ const Transactions = ({ balances, compact }) => {
           >
             <Icon name="refresh" /> {t("common.refresh")}
           </button>
+          <ExportHistory
+            account={params.account}
+            request={request}
+            filterAction={filterAction}
+          />
         </div>
         {compact ? (
           <dialog
@@ -370,16 +384,9 @@ const Transactions = ({ balances, compact }) => {
 
 export default Transactions;
 
-function useActivityRows({ actions, params, filters, settings, compact }) {
+function useActivityRows({ visibleActions, params, settings, compact }) {
   const { t } = useTranslation();
 
-  const { sortAction, filterAction } = historyFilters({
-    filters,
-    params,
-    settings,
-  });
-  const visibleActions =
-    actions?.actions.filter(filterAction).sort(sortAction) ?? [];
   const finality = useBlockFinality(
     visibleActions.map((action) => action.trx_id && action.block_num),
   );
@@ -671,19 +678,7 @@ function useActionHistory(
           ...params,
         });
         signal.throwIfAborted();
-        if (!Array.isArray(result?.actions) || result.error)
-          throw new Error("Invalid history response");
-        const total = result.total;
-        const value = typeof total === "number" ? total : total?.value;
-        return {
-          actions: result.actions,
-          totalValue:
-            Number.isSafeInteger(value) &&
-            value >= 0 &&
-            total?.relation !== "gte"
-              ? value
-              : null,
-        };
+        return readHistoryPage(result);
       };
 
       // Only deep pages need a total in advance to choose the ascending tail.

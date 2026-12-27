@@ -123,29 +123,43 @@ describe("endpoint health", () => {
       ).toBeNull();
   });
 
-  test("reports history coverage and its approximate start date", async () => {
-    fetchMock.mockResolvedValue(
-      json({
-        health: [
-          {
-            status: "OK",
-            service_data: { first_indexed_block: 20, last_indexed_block: 100 },
-          },
-          {
-            status: "OK",
-            service_data: {
-              head_block_num: 100,
-              head_block_time: "2026-01-01T00:00:00Z",
+  test.each([
+    [20, 0, "partial"],
+    [2, 1, "partial"],
+    [2, 0, "full"],
+  ] as const)(
+    "reports coverage starting at block %i with %i missing blocks and indexer lag",
+    async (start, missing, coverage) => {
+      fetchMock.mockResolvedValue(
+        json({
+          health: [
+            {
+              status: "OK",
+              service_data: {
+                first_indexed_block: start,
+                last_indexed_block: 80,
+                missing_blocks: missing,
+              },
             },
-          },
-        ],
-      }),
-    );
-    expect(await health.checkEndpointHealth("historyV2", first)).toMatchObject({
-      coverage: "partial",
-      dataSince: Date.parse("2026-01-01T00:00:00Z") - 40000,
-    });
-  });
+            {
+              status: "OK",
+              service_data: {
+                head_block_num: 100,
+                head_block_time: "2026-01-01T00:00:00Z",
+              },
+            },
+          ],
+        }),
+      );
+      expect(
+        await health.checkEndpointHealth("historyV2", first),
+      ).toMatchObject({
+        coverage,
+        blocksBehind: 20,
+        dataSince: Date.parse("2026-01-01T00:00:00Z") - (100 - start) * 500,
+      });
+    },
+  );
 
   test("replaces an unhealthy selection with the next healthy endpoint and preserves the full list", async () => {
     fetchMock.mockImplementation(async (url) =>
