@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { de } from "date-fns/locale/de";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -48,7 +49,9 @@ async function mountHeader() {
     root.render(
       <MemoryRouter>
         <WalletContext value={wallet}>
-          <Header />
+          <QueryClientProvider client={new QueryClient()}>
+            <Header />
+          </QueryClientProvider>
         </WalletContext>
       </MemoryRouter>,
     ),

@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   Blocks,
+  BriefcaseBusiness,
   Calculator,
   ChevronDown,
   Coins,
@@ -87,6 +88,12 @@ const moreMenuGroups = [
   {
     title: "navigation.tools",
     links: [
+      {
+        label: "portfolio.title",
+        to: "/portfolio",
+        icon: BriefcaseBusiness,
+        description: "navigation.portfolioHint",
+      },
       {
         label: "calculator.title",
         to: "/resources",

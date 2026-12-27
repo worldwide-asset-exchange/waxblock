@@ -14,6 +14,7 @@ import namebids from "./namebids.json";
 import navigation from "./navigation.json";
 import nft from "./nft.json";
 import permissions from "./permissions.json";
+import portfolio from "./portfolio.json";
 import powerup from "./powerup.json";
 import protocol from "./protocol.json";
 import ram from "./ram.json";
@@ -45,6 +46,7 @@ export const messages = {
   navigation,
   nft,
   permissions,
+  portfolio,
   powerup,
   protocol,
   ram,

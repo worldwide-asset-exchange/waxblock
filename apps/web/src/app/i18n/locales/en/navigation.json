@@ -32,6 +32,7 @@
   "tokensHint": "Explore tokens and holders",
   "chainHint": "View supply and resource usage",
   "validatorsHint": "See block producer rankings",
+  "portfolioHint": "Track balances across accounts",
   "calculatorHint": "Estimate RAM and staking costs",
   "bidsHint": "Track premium name auctions",
   "voteHint": "Vote for producers or a proxy",

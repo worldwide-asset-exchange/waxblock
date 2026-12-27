@@ -46,6 +46,7 @@ const Key = lazyPage(() => import("./views/key/key"));
 const MsigDetail = lazyPage(() => import("./views/msig"));
 const Namebids = lazyPage(() => import("./views/namebids/namebids"));
 const Nft = lazyPage(() => import("./views/nft"));
+const Portfolio = lazyPage(() => import("./views/portfolio/portfolio"));
 const ProtocolFeatures = lazyPage(() => import("./views/protocol-features"));
 const ResourceCalculator = lazyPage(
   () => import("./views/resources/calculator"),
@@ -191,6 +192,7 @@ function App() {
           </Route>
           <Route path="nft" element={<Nft />} />
           <Route path="nft/:assetType/:assetId" element={<Nft />} />
+          <Route path="portfolio" element={<Portfolio />} />
           <Route path="msig" element={<MsigDetail />} />
           <Route path="msig/:scope/:name" element={<MsigDetail />} />
           <Route path="tokens" element={<Tokens />}>

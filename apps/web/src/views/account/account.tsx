@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
-import { use, useEffect, useState, useSyncExternalStore } from "react";
+import { Check, ChevronDown, Plus } from "lucide-react";
+import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -17,6 +17,8 @@ import { formatUsdBalance } from "../../app/utilities/account-prices";
 import { fromNow } from "../../app/utilities/date";
 import { tokenFormat } from "../../app/utilities/format";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
+import { portfolioKey, usePortfolio } from "../portfolio/use-portfolio";
+import { accountError } from "../wallet/use-wallet-form";
 import ContractExplorer from "./components/contract-explorer";
 import DownloadTransfers from "./components/download-transfers";
 import Keys from "./components/keys";
@@ -330,6 +332,37 @@ function useAccountData({ accountName }) {
   };
 }
 
+function PortfolioAction({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const { accounts, add, storageError } = usePortfolio();
+  const tracked = accounts.some((entry) => entry.name === name);
+  if (tracked && !storageError) {
+    return (
+      <Link ref={linkRef} className="account-portfolio" to="/portfolio">
+        <Check size={16} aria-hidden />
+        {t("portfolio.viewPortfolio")}
+      </Link>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="account-portfolio"
+        onClick={() => {
+          add([name]);
+          requestAnimationFrame(() => linkRef.current?.focus());
+        }}
+      >
+        <Plus size={16} aria-hidden />
+        {t("portfolio.addToPortfolio")}
+      </button>
+      {storageError && <span role="alert">{t("portfolio.saveError")}</span>}
+    </>
+  );
+}
+
 function AccountOverview({
   account,
   creator,
@@ -344,7 +377,15 @@ function AccountOverview({
   return (
     <div className="acc_sec_wide account-overview">
       <div className="cont_sec acc_sec">
-        <h2>{account ? account.account_name : <Skeleton />}</h2>
+        <div className="account-heading">
+          <h2>{account ? account.account_name : <Skeleton />}</h2>
+          {account && !accountError(account.account_name) && (
+            <PortfolioAction
+              key={portfolioKey() + ":" + account.account_name}
+              name={account.account_name}
+            />
+          )}
+        </div>
         {account ? (
           <p>
             {t("account.created")}{" "}
