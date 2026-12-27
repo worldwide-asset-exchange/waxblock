@@ -7,18 +7,20 @@ import Icon from "../../../../app/components/ui/Icon";
 import Pagination from "../../../../app/components/ui/Pagination";
 import { useTranslation } from "../../../../app/i18n";
 import ApiManager from "../../../../app/services/apiManager";
-import { amount, nonnegative, percent, usd } from "../../market";
+import { amount, percent, usd } from "../../market";
+import { rankHolders, type Holder } from "../holder-distribution";
 import TopHoldersChart from "./top-holders-chart";
 
 const pageSize = 25;
 
 type Props = {
   symbol: string;
-  issued: number | null;
+  issued: string | number | null;
+  precision: number | null;
   priceUsd: number | null;
 };
 
-const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
+const TopHolders = ({ symbol, issued, precision, priceUsd }: Props) => {
   const { t } = useTranslation();
 
   const { key } = useParams();
@@ -27,40 +29,25 @@ const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
     queryFn: () => ApiManager.getTokenTopHolders(key),
   });
 
-  const holders = useMemo(() => {
-    if (
-      !Array.isArray(data) ||
-      !data.every(
-        (row) =>
-          Array.isArray(row) && typeof row[0] === "string" && row[0].trim(),
-      )
-    )
-      return null;
-    return data
-      .map(([account, raw]) => ({ account, raw, balance: nonnegative(raw) }))
-      .sort((a, b) => (b.balance ?? -1) - (a.balance ?? -1))
-      .map((holder, index) => ({ ...holder, rank: index + 1 }));
-  }, [data]);
+  const ranking = useMemo(
+    () => rankHolders(data, issued, precision),
+    [data, issued, precision],
+  );
 
   if (isLoading) return <Skeleton height={200} />;
-  if (!holders?.length)
+  if (!ranking?.holders.length)
     return (
       <>
         <h2>{t("tokens.holdersForSymbol", { symbol })}</h2>
         <p>
-          {holders
+          {ranking
             ? t("tokens.noHoldersReported")
             : t("tokens.holderDataUnavailable")}
         </p>
       </>
     );
 
-  const total = holders.reduce((sum, holder) => sum + (holder.balance ?? 0), 0);
-  const validSupply =
-    issued > 0 && total <= issued * (1 + Number.EPSILON * holders.length);
-  const complete = holders.every(
-    ({ balance }) => balance !== null && balance >= 0,
-  );
+  const { holders, distribution } = ranking;
 
   return (
     <>
@@ -70,34 +57,29 @@ const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
         </span>
         {t("tokens.issuedSupplyDistribution")}
       </h2>
-      {validSupply && complete ? (
-        <TopHoldersChart holders={holders.slice(0, 10)} issued={issued} />
+      {distribution ? (
+        <TopHoldersChart
+          holders={holders}
+          distribution={distribution}
+          symbol={symbol}
+        />
       ) : (
         <p className="token-note">{t("tokens.distributionUnavailable")}</p>
       )}
-      <HolderTable
-        holders={holders}
-        issued={validSupply ? issued : null}
-        priceUsd={priceUsd}
-        symbol={symbol}
-      />
+      <HolderTable holders={holders} priceUsd={priceUsd} symbol={symbol} />
     </>
   );
 };
 
-type Holder = {
-  account: string;
-  raw: string | number;
-  balance: number | null;
-  rank: number;
-};
-
 function HolderTable({
   holders,
-  issued,
   priceUsd,
   symbol,
-}: Props & { holders: Holder[] }) {
+}: {
+  holders: Holder[];
+  priceUsd: number | null;
+  symbol: string;
+}) {
   const { t } = useTranslation();
 
   const [query, setQuery] = useState("");
@@ -147,28 +129,24 @@ function HolderTable({
               <tbody>
                 {matches
                   .slice(offset, offset + pageSize)
-                  .map(({ account, balance, raw, rank }) => (
+                  .map(({ account, balance, rank, share }) => (
                     <tr key={account}>
                       <td>{amount(rank)}</td>
                       <td>
                         <Link to={`/account/${account}`}>{account}</Link>
                       </td>
                       <td data-label={t("tokens.owned", { symbol })}>
-                        {amount(raw)}
+                        <bdi dir="ltr">{amount(balance)}</bdi>
                       </td>
                       <td data-label={t("tokens.estValueUsd")}>
                         {usd(
                           balance !== null && priceUsd !== null
-                            ? balance * priceUsd
+                            ? Number(balance) * priceUsd
                             : null,
                         )}
                       </td>
                       <td data-label={t("tokens.issuedSupply")}>
-                        {percent(
-                          issued !== null && balance !== null
-                            ? (balance / issued) * 100
-                            : null,
-                        )}
+                        {percent(share)}
                       </td>
                     </tr>
                   ))}

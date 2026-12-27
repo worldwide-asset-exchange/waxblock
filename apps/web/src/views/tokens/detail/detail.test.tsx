@@ -76,6 +76,7 @@ test("ranks ten accounts against issued supply and retains every holder and the 
   ]);
   holders[499] = ["largest", "25.005"];
   client.setQueryData(["tokens_topHolders", key], holders);
+  client.setQueryData(["tokens_holdersCount", key], 1200);
   await render({
     ...token,
     supply: { circulating: 100 },
@@ -107,6 +108,23 @@ test("ranks ten accounts against issued supply and retains every holder and the 
     "/account/largest",
   );
   expect(bars[10].textContent).toBe("Remaining supply65.96%");
+  expect(container.querySelector(".holder-coverage")?.textContent).toBe(
+    "The 500 ranked accounts in this sample hold 34.53% of the full issued supply of 100 TEST.",
+  );
+  const concentration = () =>
+    [...container.querySelectorAll(".holder-concentration > div")].map(
+      (group) => [
+        group.querySelector("dt")?.textContent,
+        group.querySelector("strong")?.textContent,
+        group.querySelector("bdi")?.textContent,
+      ],
+    );
+  const initial = concentration();
+  expect(initial).toEqual([
+    ["Top 1 account", "25.01%", "25.005 TEST"],
+    ["Top 10 accounts", "34.04%", "34.041 TEST"],
+    ["Top 100 accounts", "34.13%", "34.131 TEST"],
+  ]);
   const rows = () =>
     container.querySelectorAll<HTMLTableRowElement>(".token-holders tbody tr");
   expect(rows()).toHaveLength(25);
@@ -126,12 +144,99 @@ test("ranks ten accounts against issued supply and retains every holder and the 
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   expect(rows()).toHaveLength(1);
+  expect(concentration()).toEqual(initial);
   expect(rows()[0].cells[0].textContent).toBe("500");
   expect(
     container.querySelector(".holder-distribution li:last-child")?.textContent,
   ).toBe("Remaining supply65.96%");
   expect(holders[0][0]).toBe("user0");
 });
+
+test("orders balances a unit apart, keeps a one-unit remainder and omits unsupported groups", async () => {
+  client.setQueryData(["token_supply", token.symbol, token.account], {
+    supply: "2000000000.00000002 TEST",
+  });
+  client.setQueryData(
+    ["tokens_topHolders", key],
+    [
+      ["alice", "1000000000.00000000"],
+      ["bob", "1000000000.00000001"],
+    ],
+  );
+  await render({ ...token, supply: { circulating: 1, precision: 0 } });
+  expect(container.querySelectorAll(".holder-concentration dt")).toHaveLength(
+    1,
+  );
+  expect(
+    container.querySelector(".holder-concentration bdi")?.textContent,
+  ).toBe("1,000,000,000.00000001 TEST");
+  expect(
+    container.querySelector(".holder-distribution a")?.getAttribute("href"),
+  ).toBe("/account/bob");
+  expect(
+    container.querySelector(".holder-distribution li:last-child")?.textContent,
+  ).toBe("Remaining supply0.0000000000000005%");
+});
+
+test("rejects a sample exceeding issued supply by a single unit", async () => {
+  client.setQueryData(["token_supply", token.symbol, token.account], {
+    supply: "1000000000.00000000 TEST",
+  });
+  client.setQueryData(
+    ["tokens_topHolders", key],
+    [["alice", "1000000000.00000001"]],
+  );
+  await render(null);
+  expect(
+    container.querySelector(".holder-concentration, .holder-distribution"),
+  ).toBeNull();
+  expect(
+    container.querySelector(".token-holders td:last-child")?.textContent,
+  ).toBe("—");
+});
+
+test("does not borrow supply or prices from a different contract or symbol", async () => {
+  client.setQueryData(["token_supply", token.symbol, token.account], {
+    supply: "1.000 OTHER",
+  });
+  await render({
+    ...token,
+    account: "other.token",
+    supply: { circulating: 100 },
+    marketdata: { price_usd: 1 },
+  });
+  expect(
+    container.querySelector(".holder-concentration, .holder-distribution"),
+  ).toBeNull();
+  expect(
+    container.querySelector(".token-holders td:nth-child(4)")?.textContent,
+  ).toBe("—");
+  expect(
+    container.querySelector(".token-holders a")?.getAttribute("href"),
+  ).toBe("/account/alice");
+});
+
+test.each([null, "0.1", "invalid", -1])(
+  "keeps missing or invalid whole-token balances (%s) distinct from zero",
+  async (balance) => {
+    client.setQueryData(
+      ["tokens_topHolders", key],
+      [
+        ["alice", balance],
+        ["bob", 0],
+      ],
+    );
+    await render({ ...token, supply: { circulating: 10, precision: 0 } });
+    expect(
+      container.querySelector(".holder-concentration, .holder-distribution"),
+    ).toBeNull();
+    expect(
+      [...container.querySelectorAll(".token-holders td:nth-child(3)")].map(
+        (cell) => cell.textContent,
+      ),
+    ).toEqual(["—", "0"]);
+  },
+);
 
 test("uses the chain supply without a market quote and handles a reported zero holder count", async () => {
   client.setQueryData(["token_supply", token.symbol, token.account], {
@@ -192,6 +297,17 @@ test.each([
   { data: [], message: "No holders reported." },
   { data: null, message: "Holder data unavailable." },
   { data: [null], message: "Holder data unavailable." },
+  {
+    data: [
+      ["alice", "1"],
+      ["alice", "2"],
+    ],
+    message: "Holder data unavailable.",
+  },
+  {
+    data: Array.from({ length: 501 }, (_, i) => ["user" + i, 1]),
+    message: "Holder data unavailable.",
+  },
 ])(
   "distinguishes an empty holder list from unavailable results ($message)",
   async ({ data, message }) => {

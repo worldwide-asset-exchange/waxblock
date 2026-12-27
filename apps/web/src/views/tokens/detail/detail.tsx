@@ -110,7 +110,13 @@ function TokenDetail({
     queryFn: () => ApiManager.getTokenHoldersCount(key),
   });
 
-  const token = mainnet ? listing : undefined;
+  const token =
+    mainnet &&
+    listing?.symbol === symbol &&
+    listing.account === account &&
+    (listing.key == null || listing.key === key)
+      ? listing
+      : undefined;
   const { data: stats, isLoading: loadingStats } = useQuery({
     ...tokenStatsQuery,
     enabled: mainnet && isSystemToken(account, symbol),
@@ -245,7 +251,8 @@ function TokenSections({
         <div id="topHolders">
           <TopHolders
             symbol={symbol}
-            issued={nonnegative(issued)}
+            issued={issued}
+            precision={metrics.precision}
             priceUsd={market.indicative ? null : market.priceUsd}
           />
         </div>
@@ -472,18 +479,19 @@ function tokenMetrics({
   supply,
 }) {
   const waitingForQuote = isLoading || loadingStats;
-  const chainIssued = supply?.supply?.split(" ")[0];
+  const chainIssued = chainAmount(supply?.supply, symbol);
   const market = marketFor(
     { ...token, symbol, account },
     stats,
     nonnegative(chainIssued),
   );
-  const chainMax = supply?.max_supply?.split(" ")[0];
+  const chainMax = chainAmount(supply?.max_supply, symbol);
   const issued =
     nonnegative(chainIssued) === null ? market.issued : chainIssued;
-  const precision = supply?.supply
-    ? getPrecision(supply.supply)
-    : nonnegative(token?.supply?.precision);
+  const precision =
+    chainIssued !== null
+      ? getPrecision(chainIssued)
+      : nonnegative(token?.supply?.precision);
   const max = nonnegative(chainMax) === null ? market.max : chainMax;
   const pairs = market.pairs;
   const volumes = pairs.map((pair) =>
@@ -502,6 +510,12 @@ function tokenMetrics({
     volumes,
     totalVolume,
   };
+}
+
+function chainAmount(asset: unknown, symbol: string) {
+  if (typeof asset !== "string") return null;
+  const match = /^(\d+(?:\.\d{1,18})?) ([A-Z]{1,7})$/.exec(asset);
+  return match?.[2] === symbol ? match[1] : null;
 }
 
 function TokenHeading({

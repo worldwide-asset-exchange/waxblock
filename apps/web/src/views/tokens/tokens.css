@@ -214,17 +214,65 @@
   font-weight: 400;
 }
 
+.body_cont p.holder-coverage {
+  color: #c4c4de;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.holder-concentration {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 16px 32px;
+  margin: 18px 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #34345e;
+}
+
+.holder-concentration dt,
+.holder-concentration bdi {
+  color: #c4c4de;
+  font-size: 13px;
+}
+
+.holder-concentration dd {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+
+.holder-concentration strong {
+  font-size: 20px;
+}
+
+.holder-concentration .holder-track {
+  flex-basis: 100%;
+  margin-top: 4px;
+}
+
+.holder-concentration .holder-track > div {
+  background: #83da9b;
+}
+
 .holder-distribution {
   display: grid;
-  gap: 10px;
+  grid-template-columns: minmax(10rem, max-content) 1fr minmax(
+      8rem,
+      max-content
+    );
+  gap: 10px 12px;
   margin: 10px 0 28px;
 }
 
 .holder-distribution li {
   display: grid;
-  grid-template-columns: 10rem 1fr 8rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 12px;
 }
 
 .holder-distribution a span {
@@ -236,6 +284,7 @@
 .holder-distribution li > span {
   text-align: end;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .holder-track {
@@ -261,6 +310,10 @@
 
   .token-stats {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .holder-distribution {
+    grid-template-columns: 1fr;
   }
 
   .holder-distribution li {
