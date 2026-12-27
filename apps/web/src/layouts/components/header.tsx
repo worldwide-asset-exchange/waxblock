@@ -8,6 +8,7 @@ import {
   Coins,
   Gavel,
   Layers,
+  ListChecks,
   Users,
   Vote,
   X,
@@ -119,6 +120,12 @@ const moreMenuGroups = [
   {
     title: "navigation.governance",
     links: [
+      {
+        label: "navigation.msigExplorer",
+        to: "/msig",
+        icon: ListChecks,
+        description: "navigation.msigHint",
+      },
       {
         label: "common.vote",
         to: "/vote",

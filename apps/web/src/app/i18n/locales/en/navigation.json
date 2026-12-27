@@ -28,6 +28,8 @@
   "analytics": "Analytics",
   "tools": "Tools",
   "governance": "Governance",
+  "msigExplorer": "Multisig proposals",
+  "msigHint": "Review proposals and approvals",
   "transactionHint": "Browse recent chain activity",
   "tokensHint": "Explore tokens and holders",
   "networkAnalyticsHint": "Compare live and past activity",

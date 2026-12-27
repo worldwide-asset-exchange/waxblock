@@ -9,7 +9,6 @@ import { useTranslation } from "../../../../app/i18n";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
 import Producers from "./producers";
 
-const Multisigs = lazy(() => import("./multisigs"));
 const Namebids = lazy(() => import("./namebids"));
 const ProxyTable = lazy(() => import("../../../../app/components/proxy-table"));
 const Richlist = lazy(() => import("./richlist"));
@@ -32,10 +31,6 @@ const tabs = [
   {
     id: "namebids",
     label: "common.nameBids" as const,
-  },
-  {
-    id: "multisigs",
-    label: "home.multisigs" as const,
   },
 ].filter((tab) => !tab.hidden);
 
@@ -88,7 +83,6 @@ const RecentActivity = memo(function RecentActivity({
             {active.id === "proxies" && <ProxyTable />}
             {active.id === "richlist" && <Richlist />}
             {active.id === "namebids" && <Namebids />}
-            {active.id === "multisigs" && <Multisigs />}
           </Suspense>
         </ErrorBoundary>
       </div>
