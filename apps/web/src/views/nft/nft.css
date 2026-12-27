@@ -149,13 +149,27 @@
   color: #c5c5df;
 }
 
+.nft-gallery {
+  container: nft-gallery / inline-size;
+}
+
 .nft-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 0;
   margin: 0 0 16px;
   list-style: none;
+
+  @container nft-gallery (min-width: 510px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @container nft-gallery (min-width: 700px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  @container nft-gallery (min-width: 1020px) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 
   > li {
     position: relative;
@@ -330,7 +344,6 @@
     }
   }
   .nft-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .nft-caption {

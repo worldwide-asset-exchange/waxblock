@@ -128,7 +128,7 @@ async function searchCollections(value: string) {
 
 test("pages without accumulating cards, combines collections and resets the page without losing account settings", async () => {
   endpoints.simpleassets = "https://simple.example";
-  const rows = Array.from({ length: 21 }, (_, i) => ({
+  const rows = Array.from({ length: 25 }, (_, i) => ({
     ...atomic,
     asset_id: String(i + 1),
   }));
@@ -137,13 +137,13 @@ test("pages without accumulating cards, combines collections and resets the page
     .mockResolvedValueOnce({ results: [simple], extra: { total: 2 } })
     .mockRejectedValueOnce(new Error("Pricing unavailable"));
   await render("/account/alice?nodeUrl=local#nft-assets");
-  expect(cards()).toHaveLength(20);
+  expect(cards()).toHaveLength(24);
   expect(container.textContent).not.toContain("Estimated Value");
-  expect(container.textContent).toContain("Loaded 22 of 23 NFTs");
+  expect(container.textContent).toContain("Loaded 26 of 27 NFTs");
   await click("Next page");
   expect(cards()).toHaveLength(2);
   expect(
-    cards()[0].querySelector('a[href="/nft/atomicassets/21"]'),
+    cards()[0].querySelector('a[href="/nft/atomicassets/25"]'),
   ).toBeTruthy();
   expect(
     cards()[1].querySelector('a[href="/nft/simpleassets/123"]'),
@@ -154,7 +154,7 @@ test("pages without accumulating cards, combines collections and resets the page
   expect(options()).toHaveLength(0);
   await click("All collections");
   expect(options().map((option) => option.textContent)).toEqual([
-    "passes (21)",
+    "passes (25)",
     "Art & more (1)",
   ]);
   await searchCollections("missing");
@@ -171,7 +171,7 @@ test("pages without accumulating cards, combines collections and resets the page
     search: "?nodeUrl=local&nftCollection=Art+%26+more",
   });
   await act(async () => options()[0].click());
-  expect(container.textContent).toContain("Showing 1–20 of 22 NFTs");
+  expect(container.textContent).toContain("Showing 1–24 of 26 NFTs");
   expect(
     document.querySelectorAll('[role="option"][aria-selected="true"]'),
   ).toHaveLength(2);
@@ -185,7 +185,7 @@ test("pages without accumulating cards, combines collections and resets the page
 });
 
 test("estimates matching AtomicAssets once per collection across pages and sorts equal counts by name", async () => {
-  const holdings = Array.from({ length: 21 }, (_, i) => ({
+  const holdings = Array.from({ length: 25 }, (_, i) => ({
     ...atomic,
     asset_id: String(i + 1),
   }));
@@ -201,10 +201,10 @@ test("estimates matching AtomicAssets once per collection across pages and sorts
         ...holdings,
         {
           ...atomic,
-          asset_id: "22",
+          asset_id: "26",
           collection: { collection_name: "posters" },
         },
-        { ...atomic, asset_id: "23", collection: { collection_name: "art" } },
+        { ...atomic, asset_id: "27", collection: { collection_name: "art" } },
       ],
     })
     .mockResolvedValueOnce({
@@ -226,7 +226,7 @@ test("estimates matching AtomicAssets once per collection across pages and sorts
   expect(container.textContent).toContain("15 WAX ($1.50)");
   await click("All collections");
   expect(options().map((option) => option.textContent)).toEqual([
-    "passes (21)",
+    "passes (25)",
     "art (1)",
     "posters (1)",
   ]);

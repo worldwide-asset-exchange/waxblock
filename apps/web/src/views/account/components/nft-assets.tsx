@@ -27,7 +27,8 @@ import {
 } from "../../../app/utilities/nft";
 import AssetMedia from "../../nft/asset-media";
 
-const pageSize = 20;
+// A full page fits 2, 3, 4 or 6 columns without changing page links on resize.
+const pageSize = 24;
 
 export default function NftAssets() {
   const { t } = useTranslation();
@@ -42,7 +43,7 @@ export default function NftAssets() {
   if (!atomicassets) return <p role="status">{t("nft.unavailable")}</p>;
   if (isPending) return <p role="status">{t("account.loading")}</p>;
   return (
-    <div className="nft-view">
+    <div className="nft-view nft-gallery">
       {isError && (
         <div
           className="nft-toolbar nft-notice"
