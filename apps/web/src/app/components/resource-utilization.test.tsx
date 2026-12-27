@@ -47,7 +47,7 @@ test("exposes near-full RAM independently of idle CPU and NET", () => {
   expect(view.querySelector("a")).toBeNull();
 });
 
-test("shows unlimited and unavailable limits separately from a full meter", () => {
+test("distinguishes unlimited resources, zero usage at a zero limit, and full meters", () => {
   const view = render(
     {
       ram_quota: "-1",
@@ -59,10 +59,16 @@ test("shows unlimited and unavailable limits separately from a full meter", () =
   expect(view.querySelector('[data-resource="RAM"]')?.textContent).toContain(
     "Unlimited",
   );
+  expect(
+    view.querySelector('[data-resource="RAM"] .resource-track:empty'),
+  ).toBeTruthy();
   expect(view.querySelector('[data-resource="CPU"]')?.textContent).toContain(
-    "Unavailable",
+    "0%",
   );
-  expect(view.querySelectorAll("meter")).toHaveLength(1);
+  expect(
+    view.querySelector('[aria-label="CPU usage"]')?.getAttribute("value"),
+  ).toBe("0");
+  expect(view.querySelectorAll("meter")).toHaveLength(2);
   expect(view.querySelector('[data-resource="NET"]')?.textContent).toContain(
     "100%",
   );

@@ -28,6 +28,7 @@ const resource = (
         : microsecondsFormat(value, 2);
   const amount = used !== undefined && used >= 0 ? format(used) : null;
   if (max === -1) return { name, label: "Unlimited", amount, percent: null };
+  if (max === 0 && used === 0) return { name, label: "0%", amount, percent: 0 };
   if (used === undefined || used < 0 || max === undefined || max <= 0)
     return { name, label: "Unavailable", amount, percent: null };
 
@@ -68,6 +69,7 @@ const ResourceUtilization = ({
                 {amount && <span className="resource-amount">{amount}</span>}
                 <strong className="resource-value">{label}</strong>
               </div>
+              {label === "Unlimited" && <div className="resource-track" />}
               {percent !== null && (
                 <div className="resource-track">
                   <meter
