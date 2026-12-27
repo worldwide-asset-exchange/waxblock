@@ -1,4 +1,6 @@
+import { lazy, Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
+import Skeleton from "react-loading-skeleton";
 import { Outlet } from "react-router";
 
 import ErrorFallback from "../app/components/error-fallback";
@@ -7,8 +9,9 @@ import WalletTransactionAlert from "../app/components/wallet-transaction-alert";
 import config from "../app/config";
 import Footer from "./components/footer";
 import Header from "./components/header";
-import LocalnetSettings from "./components/localnet-settings";
 import Modals from "./components/modals";
+
+const LocalnetSettings = lazy(() => import("./components/localnet-settings"));
 
 const DefaultLayout = () => {
   if (config.network_type === "localnet" && !config.chain_id) {
@@ -17,7 +20,9 @@ const DefaultLayout = () => {
         <section id="layout" role="main">
           <div className="body_cont">
             <div className="wrapper">
-              <LocalnetSettings />
+              <Suspense fallback={<Skeleton height={38} count={4} />}>
+                <LocalnetSettings />
+              </Suspense>
             </div>
           </div>
         </section>

@@ -269,15 +269,21 @@ const getActionType = (abi: ABI, account: NameType, name: NameType) => {
 
 const createAbiCache = (url: string) => new ABICache(new APIClient({ url }));
 
-export const decodeProposal = async (
-  packedTransaction: string,
-  endpoint: string,
-) => {
-  const transaction = Serializer.decode({
+export const unpackProposal = (packedTransaction: string) =>
+  Serializer.decode({
     type: Transaction,
     data: packedTransaction,
     customTypes: [ProposalBytes],
   });
+
+export const decodeProposal = async (
+  packedTransaction: string | Transaction,
+  endpoint: string,
+) => {
+  const transaction =
+    typeof packedTransaction === "string"
+      ? unpackProposal(packedTransaction)
+      : packedTransaction;
   const abis = createAbiCache(endpoint);
   const json = Serializer.objectify(transaction) as {
     actions: Required<ChainAction>[];

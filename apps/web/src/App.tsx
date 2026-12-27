@@ -52,6 +52,7 @@ const Block = lazyPage(() => import("./views/block"));
 const Chain = lazyPage(() => import("./views/chain"));
 const Key = lazyPage(() => import("./views/key/key"));
 const MsigDetail = lazyPage(() => import("./views/msig"));
+const MsigExplorer = lazyPage(() => import("./views/msig/explorer"));
 const Namebids = lazyPage(() => import("./views/namebids/namebids"));
 const Nft = lazyPage(() => import("./views/nft"));
 const Portfolio = lazyPage(() => import("./views/portfolio/portfolio"));
@@ -116,6 +117,12 @@ function App() {
   const { t } = useTranslation();
 
   const location = useLocation();
+  const homeRedirect =
+    location.hash === "#multisigs"
+      ? "/msig"
+      : location.hash === "#transactions" && config.network_type !== "localnet"
+        ? "/transactions"
+        : null;
   return (
     <>
       <Helmet>
@@ -128,11 +135,10 @@ function App() {
           <Route
             index
             element={
-              location.hash === "#transactions" &&
-              config.network_type !== "localnet" ? (
+              homeRedirect ? (
                 <Navigate
                   replace
-                  to={{ pathname: "/transactions", search: location.search }}
+                  to={{ pathname: homeRedirect, search: location.search }}
                 />
               ) : (
                 <Home />
@@ -204,7 +210,7 @@ function App() {
           <Route path="nft" element={<Nft />} />
           <Route path="nft/:assetType/:assetId" element={<Nft />} />
           <Route path="portfolio" element={<Portfolio />} />
-          <Route path="msig" element={<MsigDetail />} />
+          <Route path="msig/:scope?" element={<MsigExplorer />} />
           <Route path="msig/:scope/:name" element={<MsigDetail />} />
           <Route path="tokens" element={<Tokens />}>
             <Route index element={<TokensList />} />
