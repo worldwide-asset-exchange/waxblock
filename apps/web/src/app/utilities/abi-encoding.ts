@@ -18,9 +18,11 @@ import {
   type ABISerializableConstructor,
 } from "@wharfkit/antelope";
 
+import { translate } from "../i18n";
+
 export const validateName = (value: unknown): string => {
   if (typeof value !== "string" || !/^[.1-5a-z]{0,12}[.1-5a-j]?$/.test(value)) {
-    throw new Error(`Invalid Antelope name: ${value}`);
+    throw new Error(translate("wallet.invalidName", { value }));
   }
   return value;
 };
@@ -53,7 +55,9 @@ const integerTypes = [
           (typeof value !== "number" && typeof value !== "string") ||
           (typeof value === "number" && !Number.isSafeInteger(value))
         ) {
-          throw new Error(`Expected an integer for ${type.abiName}`);
+          throw new Error(
+            translate("wallet.integerExpected", { type: type.abiName }),
+          );
         }
         const isVarInt = type === VarInt || type === VarUInt;
         const isWide = type.byteWidth >= 8 && !isVarInt;
@@ -65,7 +69,9 @@ const integerTypes = [
             ? !/^-?\d+$/.test(integer)
             : !Number.isSafeInteger(integer)
         ) {
-          throw new Error(`Expected an integer for ${type.abiName}`);
+          throw new Error(
+            translate("wallet.integerExpected", { type: type.abiName }),
+          );
         }
         const checked =
           type === VarInt

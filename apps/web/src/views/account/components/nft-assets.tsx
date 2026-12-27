@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import ImageLoader from "../../../app/components/image-loader";
+import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { numberFormat } from "../../../app/utilities/format";
 import {
@@ -14,6 +15,8 @@ import {
 } from "../../../app/utilities/nft";
 
 const NftAssets = () => {
+  const { t } = useTranslation();
+
   const params = useParams();
   const [filterCollections, setFilterCollections] = useState(
     () => new Set<string>(),
@@ -95,24 +98,26 @@ const NftAssets = () => {
 
   return (
     <>
-      {isLoading ? <p>Loading...</p> : null}
+      {isLoading ? <p>{t("account.loading")}</p> : null}
 
-      {error ? <p>Error fetching...</p> : null}
+      {error ? <p>{t("account.errorFetching")}</p> : null}
 
       {nfts ? (
         <>
           <h3>
-            Showing {numberFormat(filteredNfts.length)} /{" "}
-            {numberFormat(nfts.total)} NFTs
+            {t("account.nftCount", {
+              shown: numberFormat(filteredNfts.length),
+              total: numberFormat(nfts.total),
+            })}
           </h3>
 
           {filterCollections.size ? (
             <>
-              <h3>Filtered collections</h3>
+              <h3>{t("account.filteredCollections")}</h3>
               <p>{[...filterCollections].join(", ")}</p>
             </>
           ) : null}
-          <h3>Filter by Collection</h3>
+          <h3>{t("account.filterByCollection")}</h3>
           {collections.map((collection) => (
             <button
               type="button"
@@ -202,18 +207,23 @@ const NftAssets = () => {
                 </div>
                 <div className="text_row">
                   <h3>
-                    <span>ID: {getAssetId(nft)}</span>
-                  </h3>
-                </div>
-                <div className="text_row">
-                  <h3>
-                    <span> Collection: {getCollectionName(nft)}</span>
+                    <span>
+                      {t("account.id")} {getAssetId(nft)}
+                    </span>
                   </h3>
                 </div>
                 <div className="text_row">
                   <h3>
                     <span>
-                      Author:{" "}
+                      {" "}
+                      {t("account.collection")} {getCollectionName(nft)}
+                    </span>
+                  </h3>
+                </div>
+                <div className="text_row">
+                  <h3>
+                    <span>
+                      {t("account.author")}{" "}
                       <Link to={`/account/${getAuthor(nft)}`}>
                         {getAuthor(nft)}
                       </Link>
@@ -232,7 +242,7 @@ const NftAssets = () => {
                   handlePageClick(page + 1);
                 }}
               >
-                view more
+                {t("common.viewMore")}
               </button>
             </div>
           ) : null}

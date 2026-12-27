@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 
+import { useTranslation } from "../../../../app/i18n";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 import WalletSuggestion from "../../components/wallet-suggestion";
 import Authorizations from "./authorizations";
 
 const Actions = ({ formData, setFormData }) => {
+  const { t } = useTranslation();
+
   const addAction = () => {
     const action = {
       rowId: crypto.randomUUID(),
@@ -21,7 +24,9 @@ const Actions = ({ formData, setFormData }) => {
   return (
     <>
       <div className="field_row1 action_block">
-        {formData.actions.length === 0 ? <span>No Actions Found</span> : null}
+        {formData.actions.length === 0 ? (
+          <span>{t("msig.noActionsFound")}</span>
+        ) : null}
         {formData.actions.map((action, actionIndex) => (
           <ActionRow
             key={action.rowId}
@@ -33,7 +38,7 @@ const Actions = ({ formData, setFormData }) => {
         <input
           type="button"
           className="add_action"
-          value="Add NEW ACTION +"
+          value={t("msig.addNewAction")}
           onClick={addAction}
         />
       </div>
@@ -44,16 +49,20 @@ const Actions = ({ formData, setFormData }) => {
 export default Actions;
 
 function ActionDataFields({ action, updateData }) {
+  const { t } = useTranslation();
+
   return (
     <div style={{ marginTop: "15px" }}>
-      <span>Data</span>
+      <span>{t("common.data")}</span>
       {Object.keys(action.data).map((key) => (
         <div className="field_row1" key={key}>
           <label htmlFor={`msig-${action.rowId}-data-${key}`}>{key}</label>
           <input
             id={`msig-${action.rowId}-data-${key}`}
             type="text"
-            placeholder={action.data[key] == null ? "Omitted" : undefined}
+            placeholder={
+              action.data[key] == null ? t("msig.omitted") : undefined
+            }
             value={
               action.data[key] == null
                 ? ""
@@ -71,6 +80,8 @@ function ActionDataFields({ action, updateData }) {
   );
 }
 function ActionRow({ actionIndex, formData, setFormData }) {
+  const { t } = useTranslation();
+
   const action = formData.actions[actionIndex];
   const updateAction = (patch) =>
     setFormData((prev) => ({
@@ -129,12 +140,15 @@ function ActionRow({ actionIndex, formData, setFormData }) {
         }}
       >
         <label className="s_no">
-          Action {actionIndex + 1} - {action.account}::
-          {action.name}
+          {t("msig.actionHeading", {
+            number: actionIndex + 1,
+            account: action.account,
+            name: action.name,
+          })}
           <input
             type="button"
             className="delete_act"
-            defaultValue="Delete"
+            value={t("common.delete")}
             onClick={() =>
               setFormData((prev) => ({
                 ...prev,
@@ -145,7 +159,9 @@ function ActionRow({ actionIndex, formData, setFormData }) {
             }
           />
         </label>
-        <label htmlFor={`msig-${action.rowId}-contract`}>Contract</label>
+        <label htmlFor={`msig-${action.rowId}-contract`}>
+          {t("common.contract")}
+        </label>
         <input
           id={`msig-${action.rowId}-contract`}
           type="text"
@@ -185,7 +201,9 @@ function ActionRow({ actionIndex, formData, setFormData }) {
             updateAction({ showAutocompleteNames: false });
         }}
       >
-        <label htmlFor={`msig-${action.rowId}-action`}>Action</label>
+        <label htmlFor={`msig-${action.rowId}-action`}>
+          {t("common.action")}
+        </label>
         <input
           id={`msig-${action.rowId}-action`}
           type="text"

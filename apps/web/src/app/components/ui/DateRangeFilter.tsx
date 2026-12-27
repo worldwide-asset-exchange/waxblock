@@ -2,6 +2,8 @@ import { format, isValid, parseISO } from "date-fns";
 import { Calendar } from "lucide-react";
 import { DayPicker, DateRange } from "react-day-picker";
 
+import { useTranslation, dateLocale } from "../../i18n";
+
 import "react-day-picker/dist/style.css";
 
 import { useMemo, useState } from "react";
@@ -31,6 +33,8 @@ const toTimeInput = (value: string | null, fallback: string) => {
 };
 
 const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
+  const { t } = useTranslation();
+
   const [open, setOpen] = useState(false);
   const [today] = useState(() => new Date());
   const [startDate, setStartDate] = useState(() => toDateInput(value.start));
@@ -48,9 +52,10 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
 
   const label =
     value.start && value.end
-      ? `${format(parseISO(value.start), "EEE, MMM d, yyyy HH:mm")} - ${format(
+      ? `${format(parseISO(value.start), "EEE, MMM d, yyyy HH:mm", { locale: dateLocale })} - ${format(
           parseISO(value.end),
           "EEE, MMM d, yyyy HH:mm",
+          { locale: dateLocale },
         )}`
       : "";
 
@@ -79,14 +84,14 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
         onClick={() => setOpen((next) => !next)}
       >
         <Calendar size={16} aria-hidden="true" />
-        <span>{label || "Select date & time"}</span>
+        <span>{label || t("common.selectDateTime")}</span>
       </button>
       {value.start || value.end ? (
         <button
           className="reset_val"
           type="button"
           onClick={clear}
-          aria-label="Clear date range"
+          aria-label={t("common.clearDateRange")}
         >
           x
         </button>
@@ -94,6 +99,7 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
       {open ? (
         <div className="wb-date-range-popup">
           <DayPicker
+            locale={dateLocale}
             mode="range"
             selected={selectedRange}
             onSelect={(range) => {
@@ -104,7 +110,7 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
           />
           <div className="wb-date-range-times">
             <label>
-              Start
+              {t("common.start")}
               <input
                 type="time"
                 value={startTime}
@@ -112,7 +118,7 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
               />
             </label>
             <label>
-              End
+              {t("common.end")}
               <input
                 type="time"
                 value={endTime}
@@ -120,17 +126,19 @@ const DateRangeFilter = ({ value, onChange }: DateRangeFilterProps) => {
               />
             </label>
           </div>
-          {reversed && <p role="alert">End time must be after start time.</p>}
+          {reversed && (
+            <p role="alert">{t("common.endTimeMustBeAfterStartTime")}</p>
+          )}
           <div className="wb-date-range-actions">
             <button type="button" onClick={clear}>
-              Clear
+              {t("common.clear")}
             </button>
             <button
               type="button"
               onClick={apply}
               disabled={!start || !end || !!reversed}
             >
-              Apply
+              {t("common.apply")}
             </button>
           </div>
         </div>

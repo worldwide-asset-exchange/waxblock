@@ -10,6 +10,7 @@ import {
 } from "../../../app/components/blockchain/action/parse-transfer";
 import { TransferDetails } from "../../../app/components/blockchain/action/transfer";
 import Icon from "../../../app/components/ui/Icon";
+import { translate, useTranslation } from "../../../app/i18n";
 import { getContractUpdateAccount } from "../../../app/services/historyAdapters";
 import type { HyperionAction } from "../../../app/types/blockchain";
 import { formatTimestamp } from "../../../app/utilities/date";
@@ -22,6 +23,8 @@ const TransferSummary = ({
   data: Transfer;
   account: string;
 }) => {
+  const { t } = useTranslation();
+
   const { from, to, quantity } = data;
   const sender = <Link to={`/account/${from}`}>{from}</Link>;
   const receiver = <Link to={`/account/${to}`}>{to}</Link>;
@@ -29,22 +32,37 @@ const TransferSummary = ({
   return (
     <div className="activity-transfer">
       {from === account && to === account ? (
-        <strong>Self transfer {quantity}</strong>
+        <strong>
+          {t("account.selfTransfer")} <bdi dir="ltr">{quantity}</bdi>
+        </strong>
       ) : from === account ? (
         <>
-          <strong className="activity-sent">Sent {quantity}</strong>
-          <span> to {receiver}</span>
+          <strong className="activity-sent">
+            {t("account.sent")} <bdi dir="ltr">{quantity}</bdi>
+          </strong>
+          <span>
+            {" "}
+            {t("common.to")} {receiver}
+          </span>
         </>
       ) : to === account ? (
         <>
-          <strong className="activity-received">Received {quantity}</strong>
-          <span> from {sender}</span>
+          <strong className="activity-received">
+            {t("account.received")} <bdi dir="ltr">{quantity}</bdi>
+          </strong>
+          <span>
+            {" "}
+            {t("common.from")} {sender}
+          </span>
         </>
       ) : (
         <>
-          <strong>{quantity}</strong>
+          <strong>
+            <bdi dir="ltr">{quantity}</bdi>
+          </strong>
           <span>
-            {sender} <ArrowRight size={15} role="img" aria-label="to" />{" "}
+            {sender}{" "}
+            <ArrowRight size={15} role="img" aria-label={t("common.to")} />{" "}
             {receiver}
           </span>
         </>
@@ -54,7 +72,11 @@ const TransferSummary = ({
 };
 
 const RawData = ({ data }: { data?: Record<string, unknown> }) =>
-  data ? <pre>{JSON.stringify(data, null, 2)}</pre> : "Data unavailable";
+  data ? (
+    <pre dir="ltr">{JSON.stringify(data, null, 2)}</pre>
+  ) : (
+    translate("account.dataUnavailable")
+  );
 
 type ActivityRowProps = {
   action: HyperionAction;
@@ -71,13 +93,15 @@ const ActivityRow = ({
   datesInUtc,
   status,
 }: ActivityRowProps) => {
+  const { t } = useTranslation();
+
   const { act, trx_id: id } = action;
   const account = getContractUpdateAccount(act) ?? act?.account;
   const value = action.timestamp || action["@timestamp"];
   const date = formatTimestamp(value, "MMM dd yyyy, HH:mm:ss", datesInUtc);
   const fullDate = date + (datesInUtc ? " UTC" : "");
   const timestamp = !date ? (
-    "Time unavailable"
+    t("common.timeUnavailable")
   ) : compact ? (
     <CompactTimestamp
       value={value}
@@ -98,7 +122,7 @@ const ActivityRow = ({
       {status}
     </span>
   ) : (
-    "ID unavailable"
+    t("account.idUnavailable")
   );
   const actionType = activityAction(account, act);
   const { rawData, data } = activityData({ act, isTransfer, accountName });
@@ -141,6 +165,8 @@ const ActivityRow = ({
 export default ActivityRow;
 
 function CopyTransactionId({ id }: { id: string }) {
+  const { t } = useTranslation();
+
   const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(
     null,
   );
@@ -148,8 +174,8 @@ function CopyTransactionId({ id }: { id: string }) {
     <>
       <button
         type="button"
-        aria-label={`Copy transaction ID ${getShortTrxId(id)}`}
-        title="Copy transaction ID"
+        aria-label={t("account.copyTransactionId", { id: getShortTrxId(id) })}
+        title={t("account.copyIdLabel")}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(id);
@@ -163,9 +189,9 @@ function CopyTransactionId({ id }: { id: string }) {
       </button>
       <span role="status">
         {copyStatus === "copied"
-          ? "Copied"
+          ? t("common.copied")
           : copyStatus === "failed"
-            ? "Copy unavailable. Select the ID below."
+            ? t("account.copyUnavailableSelectTheIdBelow")
             : ""}
       </span>
       {copyStatus === "failed" && <code>{id}</code>}
@@ -243,7 +269,9 @@ function activityAction(account: string, act: HyperionAction["act"]) {
           <span className="type">{account}</span>
         </Link>
       )}{" "}
-      <span className="type">{act?.name || "Unknown action"}</span>
+      <span className="type">
+        {act?.name || translate("account.unknownAction")}
+      </span>
     </>
   );
 }

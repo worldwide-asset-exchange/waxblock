@@ -1,7 +1,7 @@
 /// <reference lib="es2023.intl" />
+import { numberFormatter } from "../../app/i18n";
 import ApiManager from "../../app/services/apiManager";
 import { positivePrice } from "../../app/utilities/account-prices";
-import { shortNumberFormat } from "../../app/utilities/format";
 import { isSystemToken } from "../../app/utilities/tokens";
 
 export const tokenStatsQuery = {
@@ -23,12 +23,36 @@ export function nonnegative(value: unknown) {
   return n !== null && n >= 0 ? n : null;
 }
 
-const twoDecimals = new Intl.NumberFormat(undefined, {
+const twoDecimals = {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
+};
+const small = { maximumSignificantDigits: 8 };
+const dollars = {
+  style: "currency",
+  currency: "USD",
+  currencyDisplay: "narrowSymbol",
+} as const;
+const usdPrice = numberFormatter(dollars);
+const smallUsdPrice = numberFormatter({ ...dollars, ...small });
+const compactUsd = numberFormatter({
+  ...dollars,
+  notation: "compact",
+  ...twoDecimals,
 });
-const small = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 8 });
-const quantity = new Intl.NumberFormat(undefined, {
+const tokenPrice = numberFormatter(twoDecimals);
+const smallTokenPrice = numberFormatter(small);
+
+function percentFormatters(signDisplay: "auto" | "exceptZero") {
+  return {
+    regular: numberFormatter({ style: "percent", signDisplay, ...twoDecimals }),
+    small: numberFormatter({ style: "percent", signDisplay, ...small }),
+  };
+}
+
+const percentage = percentFormatters("auto");
+const change = percentFormatters("exceptZero");
+const quantity = numberFormatter({
   maximumFractionDigits: 18,
 });
 
@@ -43,22 +67,23 @@ export function amount(value: unknown, unit = "") {
 export function price(value: unknown, unit = "USD") {
   const n = numeric(value);
   if (n === null || n < 0) return unavailable;
-  const formatted = n > 0 && n < 1 ? small.format(n) : twoDecimals.format(n);
-  return unit === "USD" ? "$" + formatted : formatted + " " + unit;
+  const fractional = n > 0 && n < 1;
+  if (unit === "USD") return (fractional ? smallUsdPrice : usdPrice).format(n);
+  return (fractional ? smallTokenPrice : tokenPrice).format(n) + " " + unit;
 }
 
 export function usd(value: unknown, compact = false) {
   const n = numeric(value);
   if (n === null || n < 0) return unavailable;
-  return compact && n >= 1000 ? "$" + shortNumberFormat(n) : price(n);
+  return compact && n >= 1000 ? compactUsd.format(n) : price(n);
 }
 
-export function percent(value: number | null) {
+export function percent(value: number | null, signed = false) {
   if (value === null || !Number.isFinite(value)) return unavailable;
-  return (
-    (value !== 0 && Math.abs(value) < 0.01 ? small : twoDecimals).format(
-      value,
-    ) + "%"
+  const fractional = value !== 0 && Math.abs(value) < 0.01;
+  const formatters = signed ? change : percentage;
+  return (fractional ? formatters.small : formatters.regular).format(
+    value / 100,
   );
 }
 
@@ -202,14 +227,21 @@ export function marketFor(
           ? nonnegative(issued * usdQuote.price_usd)
           : null));
   const lowVolume = !system && volume !== null && volume < minimumVolume;
-  let warning: string | null = null;
-  if (system && cap === null) warning = "Market cap unavailable";
+  let warning:
+    | "tokens.marketCapUnavailable"
+    | "tokens.flaggedByAlcor"
+    | "tokens.unreliablePrice"
+    | "tokens.volumeUnavailable"
+    | "tokens.noPositiveMarketCap"
+    | null = null;
+  if (system && cap === null) warning = "tokens.marketCapUnavailable";
   else if (!system) {
-    if (flagged) warning = "Flagged by Alcor";
-    else if (indicative) warning = "Unreliable price";
-    else if (volume === null) warning = "Volume unavailable";
-    else if (!lowVolume && cap === null) warning = "Market cap unavailable";
-    else if (!lowVolume && cap === 0) warning = "No positive market cap";
+    if (flagged) warning = "tokens.flaggedByAlcor";
+    else if (indicative) warning = "tokens.unreliablePrice";
+    else if (volume === null) warning = "tokens.volumeUnavailable";
+    else if (!lowVolume && cap === null)
+      warning = "tokens.marketCapUnavailable";
+    else if (!lowVolume && cap === 0) warning = "tokens.noPositiveMarketCap";
   }
 
   return {

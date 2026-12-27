@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
+import { useTranslation } from "../../i18n";
+
 import "./scrollable-tabs.css";
 
 type ScrollableTabsProps = {
@@ -16,6 +18,8 @@ export default function ScrollableTabs({
   children,
   id,
 }: ScrollableTabsProps) {
+  const { t, i18n } = useTranslation();
+
   const navRef = useRef<HTMLElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -24,8 +28,11 @@ export default function ScrollableTabs({
     const nav = navRef.current;
     if (!nav) return;
     const updateArrows = () => {
-      setCanScrollLeft(nav.scrollLeft > 1);
-      setCanScrollRight(nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 1);
+      // RTL scrollLeft starts at zero on the right and decreases toward the left.
+      const range = nav.scrollWidth - nav.clientWidth;
+      const left = nav.scrollLeft + (nav.matches(":dir(rtl)") ? range : 0);
+      setCanScrollLeft(left > 1);
+      setCanScrollRight(range - left > 1);
     };
     const observer = new ResizeObserver(() => {
       const current = nav.querySelector<HTMLElement>("[aria-current]");
@@ -39,13 +46,15 @@ export default function ScrollableTabs({
       updateArrows();
     });
     observer.observe(nav);
-    for (const tab of nav.children) observer.observe(tab);
+    // Mobile tab padding changes with the viewport, even when the text width stays the same.
+    for (const tab of nav.children)
+      observer.observe(tab, { box: "border-box" });
     nav.addEventListener("scroll", updateArrows);
     return () => {
       observer.disconnect();
       nav.removeEventListener("scroll", updateArrows);
     };
-  }, [activeTab, children.length]);
+  }, [activeTab, children.length, i18n.language]);
 
   const scrollTabs = (direction: number) => {
     const nav = navRef.current;
@@ -58,7 +67,7 @@ export default function ScrollableTabs({
         <button
           type="button"
           className="scroll-left"
-          aria-label={`Scroll ${label} left`}
+          aria-label={t("common.scrollLeft", { label })}
           onClick={() => scrollTabs(-1)}
         >
           <ChevronLeft size={18} aria-hidden="true" />
@@ -71,7 +80,7 @@ export default function ScrollableTabs({
         <button
           type="button"
           className="scroll-right"
-          aria-label={`Scroll ${label} right`}
+          aria-label={t("common.scrollRight", { label })}
           onClick={() => scrollTabs(1)}
         >
           <ChevronRight size={18} aria-hidden="true" />

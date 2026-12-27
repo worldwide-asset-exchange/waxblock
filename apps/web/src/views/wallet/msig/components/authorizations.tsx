@@ -1,7 +1,10 @@
+import { useTranslation } from "../../../../app/i18n";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 import PermissionFields from "./permission-fields";
 
 const Authorizations = ({ formData, setFormData, actionIndex }) => {
+  const { t } = useTranslation();
+
   const updateAuthorizations = (update) =>
     setFormData((prev) => ({
       ...prev,
@@ -53,7 +56,7 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
 
   return (
     <>
-      <span>Authorizations</span>
+      <span>{t("msig.authorizations")}</span>
       {formData.actions[actionIndex].authorization &&
         formData.actions[actionIndex].authorization.map(
           (authorization, index) => (
@@ -73,7 +76,7 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
                 <input
                   type="button"
                   className="delete_auth"
-                  value="Delete"
+                  value={t("common.delete")}
                   onClick={() =>
                     updateAuthorizations((rows) =>
                       rows.filter((row) => row.rowId !== authorization.rowId),
@@ -87,7 +90,7 @@ const Authorizations = ({ formData, setFormData, actionIndex }) => {
       <input
         type="button"
         className="clone_author"
-        value="Add NEW +"
+        value={t("msig.addNew")}
         onClick={() => {
           const entry = {
             rowId: crypto.randomUUID(),

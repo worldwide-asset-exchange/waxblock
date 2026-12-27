@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { LoadingRows } from "../../../app/components/table-parts";
 import Pagination from "../../../app/components/ui/Pagination";
 import config from "../../../app/config";
+import { useTranslation } from "../../../app/i18n";
 import { formatTimestamp } from "../../../app/utilities/date";
 import { tokenFormat } from "../../../app/utilities/format";
 
@@ -29,6 +30,8 @@ const NameBidsTableBody = ({
   paginated = false,
   amountAbs = false,
 }: NameBidsTableProps) => {
+  const { t } = useTranslation();
+
   const [page, setPage] = useState(0);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
@@ -47,10 +50,10 @@ const NameBidsTableBody = ({
     <table>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Bidder</th>
-          <th>Amount ({config.token_symbol})</th>
-          <th>Bid Time</th>
+          <th>{t("common.name")}</th>
+          <th>{t("namebids.bidder")}</th>
+          <th>{t("namebids.amountIn", { symbol: config.token_symbol })}</th>
+          <th>{t("namebids.bidTime")}</th>
         </tr>
       </thead>
       <tbody>
@@ -87,7 +90,7 @@ const NameBidsTableBody = ({
           setVisibleCount((count) => count + PAGE_SIZE);
         }}
       >
-        view more
+        {t("common.viewMore")}
       </button>
     </div>
   ) : null;

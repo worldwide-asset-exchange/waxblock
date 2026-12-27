@@ -1,0 +1,16 @@
+{
+  "bidder": "Bidder",
+  "amountIn": "Amount ({{symbol}})",
+  "bidTime": "Bid Time",
+  "refreshBids": "Refresh bids",
+  "refreshing": "Refreshing…",
+  "currentBids": "Current Bids",
+  "needToBeClaimed": "Need to be Claimed",
+  "yourAccountName": "Your Account Name",
+  "bidderLoginToWallet": "Bidder - Login to wallet",
+  "nameToBidOn": "Name to Bid On",
+  "nameToBuy": "Name to Buy",
+  "bidAmount": "Amount to Bid (in {{symbol}})",
+  "bidAmountExample": "e.g. 10000",
+  "bid": "Bid"
+}

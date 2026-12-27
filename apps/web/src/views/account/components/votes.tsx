@@ -1,10 +1,13 @@
 import { Link } from "react-router";
 
 import config from "../../../app/config";
+import { Trans, useTranslation } from "../../../app/i18n";
 import { calculateVotingPower } from "../../../app/utilities/account";
-import { tokenFormat } from "../../../app/utilities/format";
+import { currencyFormat, tokenFormat } from "../../../app/utilities/format";
 
 const Votes = ({ account }) => {
+  const { t } = useTranslation();
+
   if (!account) return;
 
   const votingPower = calculateVotingPower({ account });
@@ -18,33 +21,39 @@ const Votes = ({ account }) => {
             account.voter_info.producers.length) ? (
             <>
               <p style={{ paddingBottom: "10px" }}>
-                <strong>Account Vote Strength:</strong>{" "}
-                {(
+                <strong>{t("account.accountVoteStrength")}</strong>{" "}
+                {currencyFormat(
                   (votingPower.voting_power_decay / votingPower.voting_power) *
-                    100 || 0
-                ).toFixed(2)}
+                    100 || 0,
+                )}
                 % ({tokenFormat(votingPower.voting_power_decay)} /{" "}
                 {tokenFormat(votingPower.voting_power)} {config.token_symbol})
               </p>
 
               {account.voter_info && account.voter_info.is_proxy === 1 ? (
                 <p style={{ paddingBottom: "10px" }}>
-                  This account is a proxy with a vote weight of{" "}
-                  {tokenFormat(votingPower.voting_power_proxied)}{" "}
-                  {config.token_symbol}
+                  {t("account.proxyVoteWeight", {
+                    weight: tokenFormat(votingPower.voting_power_proxied),
+                    symbol: config.token_symbol,
+                  })}
                 </p>
               ) : null}
 
               {account.voter_info && account.voter_info.proxy !== "" ? (
                 <p style={{ paddingBottom: "10px" }}>
-                  This account is proxying all votes to{" "}
-                  <Link
-                    to={`/account/${account.voter_info.proxy}`}
-                    style={{ color: "#7D70F6" }}
-                  >
-                    {account.voter_info.proxy}
-                  </Link>
-                  .
+                  <Trans
+                    i18nKey="account.proxyAccount"
+                    components={{
+                      proxy: (
+                        <Link
+                          to={"/account/" + account.voter_info.proxy}
+                          style={{ color: "#7D70F6" }}
+                        >
+                          {account.voter_info.proxy}
+                        </Link>
+                      ),
+                    }}
+                  />
                 </p>
               ) : null}
 
@@ -53,9 +62,9 @@ const Votes = ({ account }) => {
           ) : (
             <>
               <p style={{ paddingBottom: "10px" }}>
-                This account has not voted for validators.{" "}
+                {t("account.thisAccountHasNotVotedForValidators")}{" "}
                 <Link to={`/wallet/vote`} className="more_btn">
-                  Vote now!
+                  {t("account.voteNow")}
                 </Link>
               </p>
             </>
@@ -69,11 +78,15 @@ const Votes = ({ account }) => {
 export default Votes;
 
 function ProducerVotes({ account }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {account.voter_info && account.voter_info.producers.length ? (
         <p style={{ paddingBottom: "10px" }}>
-          Voting for {account.voter_info.producers.length} Producers:
+          {t("account.votingFor", {
+            count: account.voter_info.producers.length,
+          })}
           <br />
           {account.voter_info.producers.map((producer) => (
             <span

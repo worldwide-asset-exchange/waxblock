@@ -1,6 +1,7 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 
+import { useTranslation } from "../../../app/i18n";
 import {
   initial,
   type ContractField,
@@ -14,12 +15,15 @@ type Props = {
 };
 
 export function FieldEditor({ field, path, value, onChange }: Props) {
+  const { t } = useTranslation();
+
   const title = (
     <>
       {field.name}{" "}
       <span>
-        {field.type}
-        {field.optional && " (optional)"}
+        {field.optional
+          ? t("account.optionalType", { type: field.type })
+          : field.type}
       </span>
     </>
   );
@@ -36,7 +40,7 @@ export function FieldEditor({ field, path, value, onChange }: Props) {
                 onChange(event.target.checked ? initial(field) : null)
               }
             />
-            Include {field.name}
+            {t("account.includeField", { field: field.name })}
           </label>
         )}
         {value != null &&
@@ -90,6 +94,8 @@ export function FieldEditor({ field, path, value, onChange }: Props) {
 }
 
 function ScalarInput({ field, path, value, onChange }: Props) {
+  const { t } = useTranslation();
+
   const props = {
     name: path,
     required: !field.optional && !field.allowEmpty,
@@ -106,9 +112,11 @@ function ScalarInput({ field, path, value, onChange }: Props) {
           )
         }
       >
-        <option value="">{field.optional ? "Omit" : "Choose a value"}</option>
-        <option value="true">true</option>
-        <option value="false">false</option>
+        <option value="">
+          {field.optional ? t("account.omit") : t("account.chooseAValue")}
+        </option>
+        <option value="true">{t("account.booleanTrue")}</option>
+        <option value="false">{t("account.booleanFalse")}</option>
       </select>
     );
   if (field.kind === "json")
@@ -121,7 +129,9 @@ function ScalarInput({ field, path, value, onChange }: Props) {
         }
         onChange={(event) => onChange(event.target.value)}
         placeholder={
-          field.variant ? '["type", value]' : "JSON · Quote large integers"
+          field.variant
+            ? '["type", value]'
+            : t("account.jsonQuoteLargeIntegers")
         }
         spellCheck={false}
       />
@@ -149,6 +159,8 @@ function ArrayEditor({
   value,
   onChange,
 }: Props & { value: unknown[] }) {
+  const { t } = useTranslation();
+
   const [keys, setKeys] = useState(() =>
     value.map((_, index) => String(index)),
   );
@@ -181,7 +193,7 @@ function ArrayEditor({
             <button
               type="button"
               className="icon-button"
-              aria-label={"Remove " + itemPath}
+              aria-label={t("account.removeItem", { path: itemPath })}
               onClick={() => {
                 setKeys(keys.filter((_, i) => i !== index));
                 onChange(value.filter((_, i) => i !== index));
@@ -201,7 +213,7 @@ function ArrayEditor({
         }}
       >
         <Plus size={16} />
-        Add item
+        {t("account.addItem")}
       </button>
     </div>
   );

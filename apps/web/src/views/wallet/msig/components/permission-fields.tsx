@@ -1,3 +1,5 @@
+import { useTranslation } from "../../../../app/i18n";
+
 type Permission = { actor: string; permission: string };
 export default function PermissionFields({
   entry,
@@ -10,14 +12,16 @@ export default function PermissionFields({
   onBlur?: () => void;
   required?: boolean;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="field_col autocomplete">
         <input
           type="text"
           name="actor"
-          aria-label="Actor"
-          placeholder="Actor"
+          aria-label={t("common.actor")}
+          placeholder={t("common.actor")}
           required={required}
           value={entry.actor}
           onChange={(event) =>
@@ -30,8 +34,8 @@ export default function PermissionFields({
         <input
           type="text"
           name="permission"
-          aria-label="Permission"
-          placeholder="Permission"
+          aria-label={t("common.permission")}
+          placeholder={t("common.permission")}
           required={required}
           value={entry.permission}
           onChange={(event) =>

@@ -8,6 +8,7 @@ import {
   type ABISerializableConstructor,
 } from "@wharfkit/antelope";
 
+import { translate } from "../i18n";
 import { abiEncodingTypes } from "./abi-encoding";
 
 export type ContractField = ABI.Field & {
@@ -95,7 +96,10 @@ export function actionFields(
   }
 }
 
-export function readActionJson(text: string, label = "action") {
+export function readActionJson(
+  text: string,
+  label = translate("account.actionLabel"),
+) {
   try {
     return JSON.parse(text, (_, value) => {
       if (
@@ -107,9 +111,7 @@ export function readActionJson(text: string, label = "action") {
       return value;
     });
   } catch {
-    throw new Error(
-      `Enter valid JSON for ${label}. Quote large integers to keep all digits.`,
-    );
+    throw new Error(translate("account.invalidActionJson", { label }));
   }
 }
 
@@ -124,7 +126,7 @@ function decimal(value: unknown, type: string) {
     typeof number !== "number" ||
     !Number.isFinite(type === "float32" ? Math.fround(number) : number)
   )
-    throw new Error(`Expected a finite decimal for ${type}.`);
+    throw new Error(translate("account.expectedDecimal", { type }));
   return number;
 }
 
@@ -136,13 +138,13 @@ function parseValue(
   if (input == null || input === "") {
     if (input === "" && field.allowEmpty) return "";
     if (field.optional) return null;
-    throw new Error(`Enter a value for ${field.name}.`);
+    throw new Error(translate("account.fieldRequired", { name: field.name }));
   }
   if (field.kind === "bool") {
     if (typeof input === "boolean") return input;
     if (allowTextBoolean && (input === "true" || input === "1")) return true;
     if (allowTextBoolean && (input === "false" || input === "0")) return false;
-    throw new Error(`Choose true or false for ${field.name}.`);
+    throw new Error(translate("account.booleanRequired", { name: field.name }));
   }
   if (field.kind === "text") {
     if (field.baseType === "float32" || field.baseType === "float64")
@@ -151,7 +153,9 @@ function parseValue(
       typeof input !== "string" &&
       (typeof input !== "number" || field.baseType === "string")
     )
-      throw new Error(`Check the value of ${field.name}.`);
+      throw new Error(
+        translate("account.invalidFieldValue", { name: field.name }),
+      );
     return input;
   }
   const value =
@@ -163,15 +167,18 @@ function parseValue(
       value.length !== 2 ||
       typeof value[0] !== "string")
   )
-    throw new Error(
-      `Enter ${field.name} as ["type", value] to specify the variant.`,
-    );
+    throw new Error(translate("account.variantFormat", { name: field.name }));
   if (field.item) {
     if (
       !Array.isArray(value) ||
       (field.size != null && value.length !== field.size)
     )
-      throw new Error(`Check the array for ${field.name} (${field.type}).`);
+      throw new Error(
+        translate("account.invalidArray", {
+          name: field.name,
+          type: field.type,
+        }),
+      );
     return value.map((item) => parseValue(field.item, item));
   }
   if (field.fields) return parseActionData(field.fields, value, false);
@@ -184,11 +191,12 @@ export function parseActionData(
   allowTextBoolean = true,
 ) {
   if (!inputs || typeof inputs !== "object" || Array.isArray(inputs))
-    throw new Error("Enter a JSON object with the action fields.");
+    throw new Error(translate("account.objectRequired"));
   const unknown = Object.keys(inputs).find(
     (name) => !fields.some((field) => field.name === name),
   );
-  if (unknown !== undefined) throw new Error(`Unknown field: ${unknown}`);
+  if (unknown !== undefined)
+    throw new Error(translate("account.unknownField", { unknown }));
   let omittedExtension = false;
   return Object.fromEntries(
     fields.map((field) => {
@@ -201,7 +209,7 @@ export function parseActionData(
       );
       if (omittedExtension && value != null)
         throw new Error(
-          `Fill in previous binary extensions before ${field.name}.`,
+          translate("account.missingExtension", { name: field.name }),
         );
       omittedExtension ||= field.extension && value == null;
       return [field.name, value];
@@ -213,7 +221,8 @@ export function parseActionData(
 class StrictBoolean extends UInt8 {
   static abiName = "bool";
   static toABI(value: unknown, encoder: ABIEncoder) {
-    if (typeof value !== "boolean") throw new Error("Expected true or false");
+    if (typeof value !== "boolean")
+      throw new Error(translate("account.booleanExpected"));
     encoder.writeByte(value ? 1 : 0);
   }
 }

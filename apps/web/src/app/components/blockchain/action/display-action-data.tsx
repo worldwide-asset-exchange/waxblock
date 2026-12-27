@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import config from "../../../config";
+import { Trans, translate, useTranslation } from "../../../i18n";
 import { getContractUpdateAccount } from "../../../services/historyAdapters";
 import { tokenFormat } from "../../../utilities/format";
 import { hexToString } from "../../../utilities/utility";
@@ -48,6 +49,9 @@ const DisplayActionData = ({
     renderMultisig(action) ?? <ActionFields action={action} />
   );
 };
+function accountLink(account: string | number) {
+  return <Link to={"/account/" + account}>{account}</Link>;
+}
 function renderResources(action: DisplayAction) {
   if (
     action.account === "eosio" &&
@@ -55,13 +59,17 @@ function renderResources(action: DisplayAction) {
     hasScalarFields(action.data, "payer", "receiver", "quant")
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.payer}`}>{action.data.payer}</Link>{" "}
-        bought {tokenFormat(action.data.quant)} {config.token_symbol} of RAM for{" "}
-        <Link to={`/account/${action.data.receiver}`}>
-          {action.data.receiver}
-        </Link>
-      </>
+      <Trans
+        i18nKey="blockchain.buyRam"
+        components={{
+          payer: accountLink(action.data.payer),
+          receiver: accountLink(action.data.receiver),
+        }}
+        values={{
+          amount: tokenFormat(action.data.quant),
+          symbol: config.token_symbol,
+        }}
+      />
     );
   }
   if (
@@ -70,13 +78,14 @@ function renderResources(action: DisplayAction) {
     hasScalarFields(action.data, "payer", "receiver", "bytes")
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.payer}`}>{action.data.payer}</Link>{" "}
-        bought {action.data.bytes} bytes of RAM for{" "}
-        <Link to={`/account/${action.data.receiver}`}>
-          {action.data.receiver}
-        </Link>
-      </>
+      <Trans
+        i18nKey="blockchain.buyBytes"
+        components={{
+          payer: accountLink(action.data.payer),
+          receiver: accountLink(action.data.receiver),
+          bytes: <>{String(action.data.bytes)}</>,
+        }}
+      />
     );
   }
 
@@ -86,10 +95,10 @@ function renderResources(action: DisplayAction) {
     hasScalarFields(action.data, "owner")
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.owner}`}>{action.data.owner}</Link>{" "}
-        claimed validator rewards
-      </>
+      <Trans
+        i18nKey="blockchain.claimRewards"
+        components={{ owner: accountLink(action.data.owner) }}
+      />
     );
   }
 
@@ -105,16 +114,18 @@ function renderResources(action: DisplayAction) {
     )
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>{" "}
-        staked {tokenFormat(action.data.stake_cpu_quantity)}{" "}
-        {config.token_symbol} of CPU and{" "}
-        {tokenFormat(action.data.stake_net_quantity)} {config.token_symbol} of
-        NET from{" "}
-        <Link to={`/account/${action.data.receiver}`}>
-          {action.data.receiver}
-        </Link>
-      </>
+      <Trans
+        i18nKey="blockchain.stake"
+        components={{
+          account: accountLink(action.data.from),
+          receiver: accountLink(action.data.receiver),
+        }}
+        values={{
+          cpu: tokenFormat(action.data.stake_cpu_quantity),
+          net: tokenFormat(action.data.stake_net_quantity),
+          symbol: config.token_symbol,
+        }}
+      />
     );
   }
 
@@ -130,16 +141,18 @@ function renderResources(action: DisplayAction) {
     )
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>{" "}
-        unstaked {tokenFormat(action.data.unstake_cpu_quantity)}{" "}
-        {config.token_symbol} of CPU and{" "}
-        {tokenFormat(action.data.unstake_net_quantity)} {config.token_symbol} of
-        NET from{" "}
-        <Link to={`/account/${action.data.receiver}`}>
-          {action.data.receiver}
-        </Link>
-      </>
+      <Trans
+        i18nKey="blockchain.unstake"
+        components={{
+          account: accountLink(action.data.from),
+          receiver: accountLink(action.data.receiver),
+        }}
+        values={{
+          cpu: tokenFormat(action.data.unstake_cpu_quantity),
+          net: tokenFormat(action.data.unstake_net_quantity),
+          symbol: config.token_symbol,
+        }}
+      />
     );
   }
 
@@ -149,12 +162,13 @@ function renderResources(action: DisplayAction) {
     hasScalarFields(action.data, "account", "bytes")
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.account}`}>
-          {action.data.account}
-        </Link>{" "}
-        sold {action.data.bytes} bytes of RAM{" "}
-      </>
+      <Trans
+        i18nKey="blockchain.sellRam"
+        components={{
+          account: accountLink(action.data.account),
+          bytes: <>{String(action.data.bytes)}</>,
+        }}
+      />
     );
   }
 }
@@ -166,11 +180,13 @@ function renderVotesAndTransfers(action: DisplayAction, account_name?: string) {
   ) {
     if (action.data.proxy !== "") {
       return (
-        <>
-          <Link to={`/account/${action.data.voter}`}>{action.data.voter}</Link>{" "}
-          voted for proxy{" "}
-          <Link to={`/account/${action.data.proxy}`}>{action.data.proxy}</Link>
-        </>
+        <Trans
+          i18nKey="blockchain.voteProxy"
+          components={{
+            voter: accountLink(action.data.voter),
+            proxy: accountLink(action.data.proxy),
+          }}
+        />
       );
     } else if (
       Array.isArray(action.data.producers) &&
@@ -178,8 +194,11 @@ function renderVotesAndTransfers(action: DisplayAction, account_name?: string) {
     ) {
       return (
         <>
-          <Link to={`/account/${action.data.voter}`}>{action.data.voter}</Link>{" "}
-          voted for producers <br />
+          <Trans
+            i18nKey="blockchain.voteProducers"
+            components={{ voter: accountLink(action.data.voter) }}
+          />
+          <br />
           {action.data.producers.map((producer) => (
             <span
               style={{ display: "inline-block", width: "150px" }}
@@ -202,11 +221,18 @@ function renderVotesAndTransfers(action: DisplayAction, account_name?: string) {
       if (action.data.from === account_name) {
         return (
           <>
-            <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>{" "}
-            sent {action.data.quantity} to{" "}
-            <Link to={`/account/${action.data.to}`}>{action.data.to}</Link>
+            <Trans
+              i18nKey="blockchain.sent"
+              components={{
+                from: accountLink(action.data.from),
+                to: accountLink(action.data.to),
+                quantity: <>{action.data.quantity}</>,
+              }}
+            />
             {typeof action.data.memo === "string" && action.data.memo ? (
-              <span style={{ display: "block" }}>Memo: {action.data.memo}</span>
+              <span style={{ display: "block" }}>
+                {translate("blockchain.memo")} {action.data.memo}
+              </span>
             ) : null}
           </>
         );
@@ -214,11 +240,18 @@ function renderVotesAndTransfers(action: DisplayAction, account_name?: string) {
 
       return (
         <>
-          <Link to={`/account/${action.data.to}`}>{action.data.to}</Link>{" "}
-          received {action.data.quantity} from{" "}
-          <Link to={`/account/${action.data.from}`}>{action.data.from}</Link>
+          <Trans
+            i18nKey="blockchain.received"
+            components={{
+              from: accountLink(action.data.from),
+              to: accountLink(action.data.to),
+              quantity: <>{action.data.quantity}</>,
+            }}
+          />
           {typeof action.data.memo === "string" && action.data.memo ? (
-            <span style={{ display: "block" }}>Memo: {action.data.memo}</span>
+            <span style={{ display: "block" }}>
+              {translate("blockchain.memo")} {action.data.memo}
+            </span>
           ) : null}
         </>
       );
@@ -262,7 +295,11 @@ function renderContractUpdate(action: DisplayAction) {
   if (contractAccount && action.name === "setabi") {
     return (
       <>
-        <div>The ABI for {contractAccount} was updated. </div>
+        <div>
+          {translate("blockchain.updatedAbi", {
+            account: contractAccount,
+          })}{" "}
+        </div>
         <div>SHA256: {sha256(`"${action.data.abi}"`)}</div>
         <br />
         <button
@@ -271,7 +308,7 @@ function renderContractUpdate(action: DisplayAction) {
             downloadAbi(action);
           }}
         >
-          Download ABI
+          {translate("blockchain.downloadAbi")}
         </button>
       </>
     );
@@ -280,7 +317,11 @@ function renderContractUpdate(action: DisplayAction) {
   if (contractAccount && action.name === "setcode") {
     return (
       <>
-        <div>The Code for {contractAccount} was updated. </div>
+        <div>
+          {translate("blockchain.updatedCode", {
+            account: contractAccount,
+          })}{" "}
+        </div>
         <div>
           SHA256: {action.data ? sha256(hexToString(action.data.code)) : null}
         </div>
@@ -291,7 +332,7 @@ function renderContractUpdate(action: DisplayAction) {
             downloadWasm(action);
           }}
         >
-          Download WASM
+          {translate("blockchain.downloadWasm")}
         </button>
       </>
     );
@@ -309,8 +350,8 @@ function renderAccountAction(action: DisplayAction) {
   ) {
     return (
       <>
-        Oracle: {action.data.owner} <br />
-        Prices: <br />
+        {translate("blockchain.oracle")} {action.data.owner} <br />
+        {translate("blockchain.prices")} <br />
         {action.data.quotes.map((quote) => (
           <span
             style={{ display: "inline-block", width: "150px" }}
@@ -330,18 +371,22 @@ function renderAccountAction(action: DisplayAction) {
   ) {
     return (
       <>
-        <Link to={`/account/${action.data.account}`}>
-          {action.data.account}
-        </Link>{" "}
-        set the permission{" "}
-        <strong style={{ textDecoration: "underline" }}>
-          {action.data.permission}
-        </strong>{" "}
-        with the parent permission{" "}
-        <strong style={{ textDecoration: "underline" }}>
-          {action.data.parent}
-        </strong>{" "}
-        to have the authentication
+        <Trans
+          i18nKey="blockchain.updateAuth"
+          components={{
+            account: accountLink(action.data.account),
+            permission: (
+              <strong style={{ textDecoration: "underline" }}>
+                {action.data.permission}
+              </strong>
+            ),
+            parent: (
+              <strong style={{ textDecoration: "underline" }}>
+                {action.data.parent}
+              </strong>
+            ),
+          }}
+        />
         <JsonViewer value={action.data.auth} />
       </>
     );
@@ -354,12 +399,13 @@ function renderAccountAction(action: DisplayAction) {
   ) {
     return (
       <>
-        <Link to={`/account/${action.data.creator}`}>
-          {action.data.creator}
-        </Link>{" "}
-        created the account{" "}
-        <Link to={`/account/${action.data.name}`}>{action.data.name}</Link> with
-        permissions set the permission
+        <Trans
+          i18nKey="blockchain.createAccount"
+          components={{
+            creator: accountLink(action.data.creator),
+            account: accountLink(action.data.name),
+          }}
+        />
         <br />
         <br />
         <div style={{ paddingBottom: "15px" }}>
@@ -383,17 +429,25 @@ function renderMultisig(action: DisplayAction) {
   ) {
     return (
       <>
-        <Link to={`/account/${action.data.level.actor}`}>
-          {action.data.level.actor}
-        </Link>{" "}
-        approved the proposal{" "}
-        <Link to={`/msig/${action.data.proposer}/${action.data.proposal_name}`}>
-          {action.data.proposal_name}
-        </Link>{" "}
-        from{" "}
-        <Link to={`/account/${action.data.proposer}`}>
-          {action.data.proposer}
-        </Link>
+        <Trans
+          i18nKey="blockchain.approvedTheProposal"
+          components={{
+            actor: accountLink(action.data.level.actor),
+            proposer: accountLink(action.data.proposer),
+            proposal: (
+              <Link
+                to={
+                  "/msig/" +
+                  action.data.proposer +
+                  "/" +
+                  action.data.proposal_name
+                }
+              >
+                {action.data.proposal_name}
+              </Link>
+            ),
+          }}
+        />
       </>
     );
   }
@@ -404,19 +458,25 @@ function renderMultisig(action: DisplayAction) {
     hasScalarFields(action.data, "executer", "proposer", "proposal_name")
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.executer}`}>
-          {action.data.executer}
-        </Link>{" "}
-        executed proposal{" "}
-        <Link to={`/msig/${action.data.proposer}/${action.data.proposal_name}`}>
-          {action.data.proposal_name}
-        </Link>{" "}
-        from{" "}
-        <Link to={`/account/${action.data.proposer}`}>
-          {action.data.proposer}
-        </Link>
-      </>
+      <Trans
+        i18nKey="blockchain.executedProposal"
+        components={{
+          actor: accountLink(action.data.executer),
+          proposer: accountLink(action.data.proposer),
+          proposal: (
+            <Link
+              to={
+                "/msig/" +
+                action.data.proposer +
+                "/" +
+                action.data.proposal_name
+              }
+            >
+              {action.data.proposal_name}
+            </Link>
+          ),
+        }}
+      />
     );
   }
   if (
@@ -425,23 +485,31 @@ function renderMultisig(action: DisplayAction) {
     hasScalarFields(action.data, "canceler", "proposer", "proposal_name")
   ) {
     return (
-      <>
-        <Link to={`/account/${action.data.canceler}`}>
-          {action.data.canceler}
-        </Link>{" "}
-        cancelled proposal{" "}
-        <Link to={`/msig/${action.data.proposer}/${action.data.proposal_name}`}>
-          {action.data.proposal_name}
-        </Link>{" "}
-        from{" "}
-        <Link to={`/account/${action.data.proposer}`}>
-          {action.data.proposer}
-        </Link>
-      </>
+      <Trans
+        i18nKey="blockchain.cancelledProposal"
+        components={{
+          actor: accountLink(action.data.canceler),
+          proposer: accountLink(action.data.proposer),
+          proposal: (
+            <Link
+              to={
+                "/msig/" +
+                action.data.proposer +
+                "/" +
+                action.data.proposal_name
+              }
+            >
+              {action.data.proposal_name}
+            </Link>
+          ),
+        }}
+      />
     );
   }
 }
 function ActionFields({ action }: { action: DisplayAction }) {
+  const { t } = useTranslation();
+
   const [toggleLargeData, setToggleLargeData] = useState<
     Record<string, boolean>
   >({});
@@ -458,15 +526,28 @@ function ActionFields({ action }: { action: DisplayAction }) {
     const dataKey = `${action.data.proposer}-${action.data.proposal_name}`;
     return (
       <>
-        <Link to={`/account/${action.data.proposer}`}>
-          {action.data.proposer}
-        </Link>{" "}
-        proposed multi-sig{" "}
-        <Link to={`/msig/${action.data.proposer}/${action.data.proposal_name}`}>
-          {action.data.proposal_name}
-        </Link>{" "}
-        with {action.data.trx.actions.length} actions and{" "}
-        {action.data.requested.length} requested approvals
+        <Trans
+          i18nKey="blockchain.proposal"
+          components={{
+            proposer: accountLink(action.data.proposer),
+            proposal: (
+              <Link
+                to={
+                  "/msig/" +
+                  action.data.proposer +
+                  "/" +
+                  action.data.proposal_name
+                }
+              >
+                {action.data.proposal_name}
+              </Link>
+            ),
+          }}
+          values={{
+            actions: action.data.trx.actions.length,
+            approvals: action.data.requested.length,
+          }}
+        />
         <br />
         <div
           style={{
@@ -499,8 +580,8 @@ function ActionFields({ action }: { action: DisplayAction }) {
             >
               (
               {toggleLargeData[dataKey]
-                ? "Hide Transaction"
-                : "View Transaction"}
+                ? t("blockchain.hideTransaction")
+                : t("blockchain.viewTransaction")}
               )
             </button>
           </span>
@@ -579,8 +660,8 @@ function ActionFields({ action }: { action: DisplayAction }) {
                     >
                       (
                       {toggleLargeData[dataKey]
-                        ? "Collapse to hide large data"
-                        : "Expand to show large data"}
+                        ? t("blockchain.collapseToHideLargeData")
+                        : t("blockchain.expandToShowLargeData")}
                       )
                     </button>
                   </span>

@@ -1,13 +1,17 @@
 import { Helmet } from "react-helmet-async";
 import { Link, Outlet, useLocation } from "react-router";
 
+import { useTranslation } from "../../../app/i18n";
+
 const CreateAccount = () => {
+  const { t } = useTranslation();
+
   const location = useLocation();
 
   return (
     <>
       <Helmet>
-        <title>Create Account | Wallet - WAX Explorer</title>
+        <title>{t("createAccount.createAccountWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="form_box permission_form active">
@@ -22,7 +26,9 @@ const CreateAccount = () => {
                 : ""
             }`}
           >
-            <Link to="/wallet/create-account/advanced">Advanced</Link>
+            <Link to="/wallet/create-account/advanced">
+              {t("common.advanced")}
+            </Link>
           </li>
         </ul>
         <Outlet />

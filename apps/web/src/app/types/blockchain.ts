@@ -1,3 +1,5 @@
+import type { ParseKeys } from "i18next";
+
 import type { BuiltAuthority } from "../utilities/authority";
 import type { ContractField } from "../utilities/contract-action";
 
@@ -74,7 +76,7 @@ export type TransactionAlert = {
     | "rejected"
     | "failed"
     | "unknown";
-  message: string;
+  message: string | { key: ParseKeys; block?: number };
   transactionId?: string;
   walletTransaction?: WalletTransaction | null;
 } | null;

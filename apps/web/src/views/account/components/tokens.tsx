@@ -7,6 +7,7 @@ import TokenLogo from "../../../app/components/token-logo";
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
+import { useTranslation, numberLocale } from "../../../app/i18n";
 import ApiManager from "../../../app/services/apiManager";
 import {
   formatUsdBalance,
@@ -35,19 +36,19 @@ const getTokenPriceUsd = (
     : positivePrice(token?.marketdata?.price_usd);
 
 const formatTokenPrice = (value: number) =>
-  value.toLocaleString(undefined, {
+  value.toLocaleString(numberLocale, {
     minimumFractionDigits: value >= 1 ? 0 : 2,
     maximumFractionDigits: 20,
   });
 
 const formatUsdTokenPrice = (value: number) =>
-  value.toLocaleString(undefined, {
+  value.toLocaleString(numberLocale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 20,
   });
 
 const formatTokenAmount = (value: number | string, precision: number) =>
-  Number(value).toLocaleString(undefined, {
+  Number(value).toLocaleString(numberLocale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: precision,
   });
@@ -59,6 +60,8 @@ const Tokens = ({
   balances: { balances?: Balance[] } | Balance[];
   showTransferAction?: boolean;
 }) => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const getLogoCandidates = useTokenLogos();
   const tokenPrice = positivePrice(wallet?.tokenPrice);
@@ -128,10 +131,12 @@ const Tokens = ({
       <table className="account-token-table">
         <thead>
           <tr>
-            <th>Token</th>
-            <th>Balance</th>
-            <th>Price</th>
-            {showTransferAction ? <th aria-label="Actions" /> : null}
+            <th>{t("common.token")}</th>
+            <th>{t("common.balance")}</th>
+            <th>{t("common.price")}</th>
+            {showTransferAction ? (
+              <th aria-label={t("common.actions")} />
+            ) : null}
           </tr>
         </thead>
         <tbody>
@@ -157,7 +162,7 @@ const Tokens = ({
           {balances && rows.length === 0 ? (
             <tr>
               <td colSpan={showTransferAction ? 4 : 3}>
-                No tokens in this account.
+                {t("account.noTokensInThisAccount")}
               </td>
             </tr>
           ) : null}
@@ -235,7 +240,7 @@ const Tokens = ({
                         }).toString(),
                       }}
                     >
-                      Transfer
+                      {t("common.transfer")}
                     </Link>
                   </td>
                 ) : null}

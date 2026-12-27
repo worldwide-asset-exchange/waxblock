@@ -1,9 +1,12 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 
+import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 
 const DownloadTransfersContent = ({ account_name }) => {
+  const { t } = useTranslation();
+
   const [downloader, setDownloader] = useState({
     isLoading: false,
     isError: false,
@@ -78,19 +81,19 @@ const DownloadTransfersContent = ({ account_name }) => {
     <div className="activity-export">
       <button
         type="button"
-        title="Download up to 5,000 recent WAX transfers, independent of filters"
-        aria-label="Download CSV of up to 5,000 recent WAX transfers, independent of filters"
+        title={t("account.downloadTransfers")}
+        aria-label={t("account.downloadTransfersCsv")}
         disabled={downloader.isLoading}
         onClick={downloadTransfers}
       >
         <Download size={16} aria-hidden="true" />
-        {downloader.isLoading ? "Preparing..." : "WAX CSV"}
+        {downloader.isLoading ? t("account.preparing") : t("account.waxCsv")}
       </button>
       <span role="status">
         {downloader.isError
-          ? "Download failed. Try again."
+          ? t("account.downloadFailedTryAgain")
           : downloader.isSuccess
-            ? "CSV ready"
+            ? t("account.csvReady")
             : ""}
       </span>
     </div>

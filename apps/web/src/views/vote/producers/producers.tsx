@@ -7,6 +7,7 @@ import { TableHead, LoadingRows } from "../../../app/components/table-parts";
 import Icon from "../../../app/components/ui/Icon";
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation, numberLocale } from "../../../app/i18n";
 import ApiManager from "../../../app/services/apiManager";
 import LocalnetManager from "../../../app/services/localnetManager";
 import { getMediaUrl } from "../../../app/utilities/media";
@@ -15,6 +16,8 @@ import { randomNoImageByName } from "../../../app/utilities/random";
 //import producersData from "../../../dummy-data/producers.json";
 
 const Producers = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session, setTransactionAlert } = wallet;
   //const [producers, setProducers] = useState(producersData);
@@ -56,26 +59,22 @@ const Producers = () => {
     return () => clearTimeout(timeoutId);
   }, [refetch]);
 
-  useEffect(() => {
-    if (voteProducers.length > 30) {
-      setTransactionAlert({
-        type: "warning",
-        message: "Please select a maximum of 30 producers to vote",
-      });
-    } else {
-      setTransactionAlert(null);
-    }
-  }, [setTransactionAlert, voteProducers]);
-
-  const addVoteProducer = (producer_owner) => {
-    setEditedVoteProducers([...voteProducers, producer_owner]);
-  };
-
-  const removeVoteProducer = (producer_owner) => {
-    setEditedVoteProducers(
-      voteProducers.filter((voteProducer) => producer_owner !== voteProducer),
+  const changeSelection = (next: string[]) => {
+    setEditedVoteProducers(next);
+    setTransactionAlert(
+      next.length > 30
+        ? {
+            type: "warning",
+            message: t("vote.pleaseSelectAMaximumOf30Producers"),
+          }
+        : null,
     );
   };
+
+  const addVoteProducer = (owner: string) =>
+    changeSelection([...voteProducers, owner]);
+  const removeVoteProducer = (owner: string) =>
+    changeSelection(voteProducers.filter((producer) => producer !== owner));
 
   const handleClick = () => {
     const voteProducersSorted = [...voteProducers].sort();
@@ -100,19 +99,21 @@ const Producers = () => {
   return (
     <>
       <Helmet>
-        <title>Vote Producers | Wallet - WAX Explorer</title>
+        <title>{t("vote.voteProducersWalletWaxExplorer")}</title>
       </Helmet>
 
       <div id="producers" className="forms_type active">
         <h3>
-          Selected Producers ({voteProducers.length}/30)
+          {t("vote.producersSelected", { count: voteProducers.length })}
           <input
             type="button"
             className="side_btn"
-            value="VOTE"
+            value={t("vote.vote")}
             onClick={() => handleClick()}
           />
-          <span className="select-ct">({voteProducers.length} Selected)</span>
+          <span className="select-ct">
+            {t("vote.selectedCount", { count: voteProducers.length })}
+          </span>
         </h3>
         {/* {walletAccount && walletAccount.account ? (
             <>
@@ -136,7 +137,7 @@ const Producers = () => {
                 {voteProducer}
                 <button
                   type="button"
-                  aria-label={`Remove ${voteProducer}`}
+                  aria-label={t("vote.remove", { producer: voteProducer })}
                   className="close_vote"
                   onClick={() => removeVoteProducer(voteProducer)}
                 >
@@ -151,11 +152,11 @@ const Producers = () => {
           <table>
             <TableHead
               columns={[
-                "Select",
-                "Rank",
-                "Account",
-                "Weighted Votes",
-                "Location",
+                t("common.select"),
+                t("common.rank"),
+                t("common.account"),
+                t("vote.weightedVotes"),
+                t("common.location"),
               ]}
             />
             <tbody>
@@ -166,7 +167,9 @@ const Producers = () => {
                     <td>
                       <button
                         type="button"
-                        aria-label={`Vote for ${producer.owner}`}
+                        aria-label={t("vote.voteFor", {
+                          producer: producer.owner,
+                        })}
                         aria-pressed={selected.has(producer.owner)}
                         className={`checkbox ${
                           selected.has(producer.owner) ? "active" : ""
@@ -199,7 +202,9 @@ const Producers = () => {
                         {producer.owner}
                       </Link>
                     </td>
-                    <td>{producer.weighted_votes.toLocaleString()}</td>
+                    <td>
+                      {producer.weighted_votes.toLocaleString(numberLocale)}
+                    </td>
                     <td>{producer.country_name || producer.location_name}</td>
                   </tr>
                 ))}

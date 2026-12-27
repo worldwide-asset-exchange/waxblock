@@ -4,81 +4,82 @@ import { Link, Outlet, useLocation } from "react-router";
 
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
+import { translate, useTranslation } from "../../app/i18n";
 import { getWalletActiveMenu } from "../../app/utilities/route-tabs";
 import AccountSummary from "./components/account-summary";
 
 const walletNavItems = [
   {
     key: "wallet",
-    label: "Wallet",
+    label: "common.wallet" as const,
     to: "/wallet",
     className: "wallet-nav-wallet",
   },
   {
     key: "transfer",
-    label: "Transfer Tokens",
+    label: "wallet.transferTokens" as const,
     to: "/wallet/transfer",
     className: "wallet-nav-transfer",
   },
   {
     key: "resources",
-    label: "Manage CPU / NET",
+    label: "wallet.manageCpuNet" as const,
     to: "/wallet/resources",
     className: "wallet-nav-resources",
   },
   {
     key: "ram",
-    label: "Buy / Sell RAM",
+    label: "wallet.buySellRam" as const,
     to: "/wallet/ram",
     className: "wallet-nav-ram",
   },
   {
     key: "create-account",
-    label: "Create Account",
+    label: "wallet.createAccount" as const,
     to: "/wallet/create-account",
     className: "wallet-nav-create",
   },
   {
     key: "permissions",
-    label: "Manage keys and permissions",
+    label: "wallet.manageKeysAndPermissions" as const,
     to: "/wallet/permissions",
     className: "wallet-nav-permissions",
   },
   {
     key: "msig",
-    label: "MSIG",
+    label: "wallet.msig" as const,
     to: "/wallet/msig",
     className: "wallet-nav-msig",
   },
   {
     key: "vote",
-    label: "Vote",
+    label: "common.vote" as const,
     to: "/wallet/vote",
     className: "wallet-nav-vote",
   },
   {
     key: "bidnames",
-    label: "Name Bids",
+    label: "common.nameBids" as const,
     to: "/wallet/bidnames",
     className: "wallet-nav-bidnames",
     publicNetworkOnly: true,
   },
   {
     key: "gbm-rewards",
-    label: "Claim Rewards",
+    label: "wallet.claimRewards" as const,
     to: "/wallet/gbm-rewards",
     className: "wallet-nav-rewards",
     publicNetworkOnly: true,
   },
   {
     key: "utilities",
-    label: "Utilities",
+    label: "wallet.utilities" as const,
     to: "/wallet/utilities",
     className: "wallet-nav-utilities",
   },
   {
     key: "powerup",
-    label: "PowerUp",
+    label: "common.powerup" as const,
     to: "/wallet/powerup",
     className: "wallet-nav-powerup powerup",
     publicNetworkOnly: true,
@@ -109,7 +110,7 @@ const WalletNavList = ({
           onClick={onNavigate}
           aria-current={activeMenu === item.key ? "page" : undefined}
         >
-          {item.label}
+          {translate(item.label)}
         </Link>
       </li>
     ))}
@@ -117,6 +118,8 @@ const WalletNavList = ({
 );
 
 function WalletTaskSummary() {
+  const { t } = useTranslation();
+
   const { session, walletAccount } = use(WalletContext);
   const [expanded, setExpanded] = useState(false);
   const actor = session.actor.toString();
@@ -131,18 +134,23 @@ function WalletTaskSummary() {
 
   return (
     <>
-      <section className="wallet-context" aria-label="Wallet account">
+      <section
+        className="wallet-context"
+        aria-label={t("wallet.walletAccount")}
+      >
         <div>
           <span>WAX {config.network_type}</span>
           <strong>{actor}</strong>
         </div>
         <div>
-          <span>Available</span>
+          <span>{t("common.available")}</span>
           <strong>
-            {available ||
-              (balance?.amount != null && (!account || current)
-                ? `${balance.amount} ${config.token_symbol}`
-                : "Unavailable")}
+            <bdi>
+              {available ||
+                (balance?.amount != null && (!account || current)
+                  ? `${balance.amount} ${config.token_symbol}`
+                  : t("common.unavailable"))}
+            </bdi>
           </strong>
         </div>
         {current && (
@@ -152,7 +160,8 @@ function WalletTaskSummary() {
             aria-controls="wallet-details"
             onClick={() => setExpanded(!expanded)}
           >
-            Account details <ChevronDown size={16} aria-hidden="true" />
+            {t("wallet.accountDetails")}{" "}
+            <ChevronDown size={16} aria-hidden="true" />
           </button>
         )}
       </section>
@@ -162,6 +171,8 @@ function WalletTaskSummary() {
 }
 
 const Wallet = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session, restoringSession } = wallet;
   const mobileNavRef = useRef<HTMLDialogElement>(null);
@@ -183,15 +194,15 @@ const Wallet = () => {
       <div className="mid_sec">
         <div className="form_sec full">
           <div className="form_box active">
-            <h2>Wallet</h2>
+            <h2>{t("common.wallet")}</h2>
             {restoringSession ? (
-              <p role="status">Restoring wallet session…</p>
+              <p role="status">{t("wallet.restoringWalletSession")}</p>
             ) : (
               <>
-                <p>Please log in to view your wallet.</p>
+                <p>{t("wallet.pleaseLogInToViewYourWallet")}</p>
                 <input
                   type="button"
-                  value="Login"
+                  value={t("common.login")}
                   onClick={() => wallet.showWalletConnectModal()}
                 />
               </>
@@ -217,12 +228,12 @@ const Wallet = () => {
           type="button"
           className="wallet_tools_trigger"
           aria-haspopup="dialog"
-          aria-label={`Wallet tools. Current page: ${activeNavItem.label}`}
+          aria-label={t("wallet.currentPage", { page: t(activeNavItem.label) })}
           onClick={() => mobileNavRef.current?.showModal()}
         >
           <LayoutGrid aria-hidden="true" />
-          <strong>Wallet tools</strong>
-          <span>{activeNavItem.label}</span>
+          <strong>{t("wallet.walletTools")}</strong>
+          <span>{t(activeNavItem.label)}</span>
           <ChevronDown aria-hidden="true" />
         </button>
         <dialog
@@ -234,16 +245,16 @@ const Wallet = () => {
           <div className="wallet_tools_sheet">
             <div className="wallet_tools_handle" aria-hidden="true" />
             <div className="wallet_tools_header">
-              <h2 id="wallet-tools-title">Wallet tools</h2>
+              <h2 id="wallet-tools-title">{t("wallet.walletTools")}</h2>
               <button
                 type="button"
                 onClick={closeMobileNav}
-                aria-label="Close wallet navigation"
+                aria-label={t("wallet.closeWalletNavigation")}
               >
                 <X aria-hidden="true" />
               </button>
             </div>
-            <nav aria-label="Wallet navigation">
+            <nav aria-label={t("wallet.walletNavigation")}>
               <WalletNavList
                 items={visibleNavItems}
                 activeMenu={activeMenu}
@@ -257,7 +268,7 @@ const Wallet = () => {
           key={session.actor.toString() + "@" + session.permission?.toString()}
           disabled={wallet.transactionPending}
           aria-busy={wallet.transactionPending}
-          aria-label={activeNavItem.label}
+          aria-label={t(activeNavItem.label)}
         >
           <Outlet />
         </fieldset>

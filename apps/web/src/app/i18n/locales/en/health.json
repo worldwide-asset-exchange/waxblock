@@ -1,0 +1,20 @@
+{
+  "healthCheckFailed": "Health check failed",
+  "healthy": "Healthy",
+  "checking": "Checking…",
+  "backendApi": "Backend API",
+  "apiHealthWaxExplorer": "API Health | WAX Explorer",
+  "apiHealth": "API Health",
+  "noBackendApisAreConfiguredForThis": "No backend APIs are configured for this network.",
+  "version": "Version",
+  "revision": "Revision",
+  "chainRpc": "Chain RPC",
+  "unhealthy": "Unhealthy",
+  "headBlock": "Head block",
+  "headBlockAge": "Head block age",
+  "rpcLatency": "RPC latency",
+  "producersCache": "Producers cache",
+  "ready": "Ready",
+  "empty": "Empty",
+  "tokensCache": "Tokens cache"
+}

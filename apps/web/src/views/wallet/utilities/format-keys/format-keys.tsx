@@ -2,10 +2,13 @@ import { PrivateKey } from "@wharfkit/antelope";
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 
+import { useTranslation } from "../../../../app/i18n";
 import { formatPublicKey } from "../../../../app/utilities/keys";
 import WalletInput from "../../components/wallet-input";
 
 const FormatKeys = () => {
+  const { t } = useTranslation();
+
   const [formData, setFormData] = useState({
     public_key: "",
     private_key: "",
@@ -50,19 +53,21 @@ const FormatKeys = () => {
   return (
     <>
       <Helmet>
-        <title>Format Keys | Wallet - WAX Explorer</title>
+        <title>{t("utilities.formatKeysWalletWaxExplorer")}</title>
       </Helmet>
 
       <form id="format-keys" className="forms_type active">
         <div className="field_row1">
           <WalletInput
             id="format-public"
-            label="Public key"
+            label={t("common.publicKey")}
             autoComplete="off"
             error={
-              invalid === "public" ? "Enter a valid public key." : undefined
+              invalid === "public"
+                ? t("utilities.enterAValidPublicKey")
+                : undefined
             }
-            placeholder="New Public Key (PUB_K1)"
+            placeholder={t("utilities.newPublicKeyPubK1")}
             value={formData.public_key}
             onChange={(event) => {
               setInvalid("");
@@ -73,19 +78,21 @@ const FormatKeys = () => {
         <div className="field_row1">
           <input
             type="button"
-            value="Format public key"
+            value={t("utilities.formatPublicKey")}
             onClick={() => formatKey("public")}
           />
         </div>
         <div className="field_row1">
           <WalletInput
             id="format-private"
-            label="Private key"
+            label={t("common.privateKey")}
             autoComplete="off"
             error={
-              invalid === "private" ? "Enter a valid private key." : undefined
+              invalid === "private"
+                ? t("utilities.enterAValidPrivateKey")
+                : undefined
             }
-            placeholder="New Private Key (PVT_K1)"
+            placeholder={t("utilities.newPrivateKeyPvtK1")}
             value={formData.private_key}
             onChange={(event) => {
               setInvalid("");
@@ -96,7 +103,7 @@ const FormatKeys = () => {
         <div className="field_row1">
           <input
             type="button"
-            value="Format private key"
+            value={t("utilities.formatPrivateKey")}
             onClick={() => formatKey("private")}
           />
         </div>

@@ -9,11 +9,14 @@ import { TableHead } from "../../app/components/table-parts";
 import JsonViewer from "../../app/components/ui/JsonViewer";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
+import { useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { formatTimestamp } from "../../app/utilities/date";
 import { decodeProposal } from "../../app/utilities/multisig";
 
 const Msig = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session, setMultisig, networkEndpoints } = wallet;
   const params = useParams();
@@ -156,13 +159,13 @@ const Msig = () => {
   };
 
   if (!params.name || !params.scope) {
-    <h2>The MSIG Proposal does not found</h2>;
+    <h2>{t("msig.theMsigProposalDoesNotFound")}</h2>;
   }
 
   return (
     <>
       <Helmet>
-        <title>MSIG | Block - WAX Explorer</title>
+        <title>{t("msig.msigBlockWaxExplorer")}</title>
       </Helmet>
 
       <ProposalError
@@ -178,8 +181,10 @@ const Msig = () => {
         <div className="block_detail_sec">
           <div className="cont_sec acc_sec">
             <h3>
-              The MSIG Proposal {params.name} by {params.scope} has already been
-              executed/cancelled or does not exist
+              {t("msig.missingProposal", {
+                name: params.name,
+                scope: params.scope,
+              })}
             </h3>
           </div>
         </div>
@@ -205,10 +210,10 @@ const Msig = () => {
           <div className="cont_sec tab_sec block_detail">
             <ul className="tabbbing">
               <li className="active">
-                <a href="#requestedApprovals">Requested Approvals</a>
+                <a href="#requestedApprovals">{t("msig.requestedApprovals")}</a>
               </li>
               <li>
-                <a href="#raw">MSIG Raw</a>
+                <a href="#raw">{t("msig.msigRaw")}</a>
               </li>
             </ul>
             <div
@@ -216,7 +221,14 @@ const Msig = () => {
               id="requestedApprovals"
             >
               <table>
-                <TableHead columns={["#", "Actor", "Permission", "Status"]} />
+                <TableHead
+                  columns={[
+                    "#",
+                    t("common.actor"),
+                    t("common.permission"),
+                    t("common.status"),
+                  ]}
+                />
                 <tbody>
                   {approval &&
                     [
@@ -231,9 +243,9 @@ const Msig = () => {
                         <td>{all_approval.level.permission}</td>
                         <td>
                           {all_approval.time === "1970-01-01T00:00:00.000" ? (
-                            <span className="type">Pending</span>
+                            <span className="type">{t("msig.pending")}</span>
                           ) : (
-                            <span className="type">Approved</span>
+                            <span className="type">{t("msig.approved")}</span>
                           )}
                         </td>
                       </tr>
@@ -269,21 +281,23 @@ function ProposalSummary({
   transaction,
   copyAsMsig,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="block_detail_sec">
       <div className="cont_sec acc_sec">
-        <h2>MSIG Details</h2>
+        <h2>{t("msig.msigDetails")}</h2>
         <div className="util_box">
           <div className="util_block">
             <div className="performance_box">
               <ul className="performance">
                 <li>
                   {params.scope}
-                  <span>Proposer</span>
+                  <span>{t("common.proposer")}</span>
                 </li>
                 <li>
                   {params.name}
-                  <span>Proposal name</span>
+                  <span>{t("msig.proposalName")}</span>
                 </li>
                 <li>
                   {approval ? (
@@ -299,7 +313,7 @@ function ProposalSummary({
                   ) : (
                     <Skeleton />
                   )}
-                  <span>Approval status</span>
+                  <span>{t("msig.approvalStatus")}</span>
                 </li>
               </ul>
             </div>
@@ -309,7 +323,7 @@ function ProposalSummary({
               style={{ display: "inline-block" }}
               onClick={approve}
             >
-              Approve
+              {t("msig.approve")}
             </button>
             <button
               type="button"
@@ -317,7 +331,7 @@ function ProposalSummary({
               style={{ display: "inline-block", marginLeft: "10px" }}
               onClick={execute}
             >
-              Execute
+              {t("msig.execute")}
             </button>
             {session && session.actor.toString() === params.scope ? (
               <button
@@ -330,7 +344,7 @@ function ProposalSummary({
                 }}
                 onClick={cancel}
               >
-                Cancel
+                {t("common.cancel")}
               </button>
             ) : null}
             {transaction ? (
@@ -340,7 +354,7 @@ function ProposalSummary({
                 style={{ display: "inline-block", marginLeft: "10px" }}
                 onClick={copyAsMsig}
               >
-                Copy
+                {t("msig.copy")}
               </button>
             ) : null}
           </div>
@@ -355,12 +369,14 @@ function ProposalActions({
   isLoadingProposal,
   isDecodingProposal,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="cont_sec tab_sec">
-      <h2 style={{ paddingBottom: "10px" }}>Multisig TX</h2>
+      <h2 style={{ paddingBottom: "10px" }}>{t("msig.multisigTx")}</h2>
 
       <h4>
-        Expiration:{" "}
+        {t("msig.expiration")}{" "}
         {transaction
           ? formatTimestamp(transaction.expiration, "MMM dd yyyy, HH:mm:ss")
           : null}
@@ -370,9 +386,9 @@ function ProposalActions({
         <table>
           <thead>
             <tr>
-              <th style={{ width: "20%" }}>Authorization</th>
-              <th style={{ width: "20%" }}>Action</th>
-              <th style={{ width: "60%" }}>Data</th>
+              <th style={{ width: "20%" }}>{t("common.authorization")}</th>
+              <th style={{ width: "20%" }}>{t("common.action")}</th>
+              <th style={{ width: "60%" }}>{t("common.data")}</th>
             </tr>
           </thead>
           <tbody>
@@ -443,15 +459,17 @@ function ProposalError({
   retryProposalLoad,
   retryProposalDecode,
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {approvalsLoadFailed || proposalLoadFailed || proposalDecodeFailed ? (
         <p className="cont_sec" role="alert">
           {proposalLoadFailed
-            ? "Unable to load this proposal."
+            ? t("msig.unableToLoadThisProposal")
             : proposalDecodeFailed
-              ? "Unable to decode this proposal."
-              : "Unable to load the proposal approvals."}{" "}
+              ? t("msig.unableToDecodeThisProposal")
+              : t("msig.unableToLoadTheProposalApprovals")}{" "}
           <button
             type="button"
             onClick={() => {
@@ -460,7 +478,7 @@ function ProposalError({
               if (proposalDecodeFailed) void retryProposalDecode();
             }}
           >
-            Retry
+            {t("common.retry")}
           </button>
         </p>
       ) : null}

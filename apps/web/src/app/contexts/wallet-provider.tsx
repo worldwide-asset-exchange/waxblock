@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import config from "../config";
+import { i18n, languages } from "../i18n";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { ensureHealthyEndpoint } from "../services/endpointHealth";
 import FetchManager from "../services/fetchManager";
@@ -352,6 +353,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
 export { WalletContextProvider };
 
 function useSessionKit() {
+  const uiRef = useRef<import("@wharfkit/web-ui").WebUI | null>(null);
+  useEffect(() => {
+    const updateLocale = (language: string) =>
+      uiRef.current?.setLocale(language);
+    i18n.on("languageChanged", updateLocale);
+    return () => {
+      i18n.off("languageChanged", updateLocale);
+    };
+  }, []);
   const [refresh, setRefresh] = useState(null);
   const [session, setSession] = useState<Session | null>(null);
 
@@ -404,28 +414,32 @@ function useSessionKit() {
       }
 
       const appName = config.app_name || "waxblock.io";
+      const ui = new WebUI({
+        appName,
+        // Keep WharfKit's own browser detection until WaxBlock offers a choice.
+        locale: Object.keys(languages).length > 1 ? i18n.language : undefined,
+        theme: "dark",
+        appearance: {
+          fontFamily: '"Open Sans", sans-serif',
+          background: "#151536",
+          surface: "#26264e",
+          border: "#52527a",
+          backdropColor: "#05051acc",
+          text: "#fff",
+          textSecondary: "#c6c3eb",
+          accent: "#b5aaff",
+          accentHover: "#c0b8ff",
+          accentText: "#0c0c2d",
+          success: "#72e7c2",
+          error: "#ffaaa8",
+        },
+      });
+      uiRef.current = ui;
       const kit = new SessionKit(
         {
           appName,
           chains: [chain],
-          ui: new WebUI({
-            appName,
-            theme: "dark",
-            appearance: {
-              fontFamily: '"Open Sans", sans-serif',
-              background: "#151536",
-              surface: "#26264e",
-              border: "#52527a",
-              backdropColor: "#05051acc",
-              text: "#fff",
-              textSecondary: "#c6c3eb",
-              accent: "#b5aaff",
-              accentHover: "#c0b8ff",
-              accentText: "#0c0c2d",
-              success: "#72e7c2",
-              error: "#ffaaa8",
-            },
-          }),
+          ui,
           walletPlugins,
         },
         { fetch: fetchWalletRpc },

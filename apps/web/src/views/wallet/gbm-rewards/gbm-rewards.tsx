@@ -7,6 +7,7 @@ import { Helmet } from "react-helmet-async";
 
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import {
   calculateVoterFunding,
@@ -25,6 +26,8 @@ function dateToBigInt(value: string) {
 }
 
 const GbmRewards = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
 
@@ -189,18 +192,14 @@ const GbmRewards = () => {
   return (
     <>
       <Helmet>
-        <title>GbmRewards | Wallet - WAX Explorer</title>
+        <title>{t("wallet.gbmrewardsWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="form_box active">
         <form className="forms_type active">
-          <h2>Genesis and voting rewards</h2>
+          <h2>{t("wallet.genesisAndVotingRewards")}</h2>
           {!session ? (
-            <p>
-              Please login to claim genesis (GBM) and voting rewards. Genesis
-              rewards will be liquid and voting rewards will be staked
-              automatically.
-            </p>
+            <p>{t("wallet.loginToClaim")}</p>
           ) : (
             <>
               <GenesisRewards
@@ -242,6 +241,8 @@ function GenesisRewards({
   calculateNextGenesisRewards,
   nextGenesisRewards,
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {genesis &&
@@ -252,39 +253,40 @@ function GenesisRewards({
         ) && (
           <>
             <p>
-              <strong>Last Genesis Claim:</strong>&nbsp;
+              <strong>{t("wallet.lastGenesisClaim")}</strong>&nbsp;
               {formatTimestamp(
                 genesis.rows[0].last_claim_time,
                 "MMM dd yyyy, HH:mm:ss",
               )}
             </p>
             <p>
-              <strong>Next Genesis Claim:</strong>&nbsp;
+              <strong>{t("wallet.nextGenesisClaim")}</strong>&nbsp;
               {nextGenesisClaimDate ? (
                 <Countdown
                   date={nextGenesisClaimDate}
                   renderer={({ hours, minutes, seconds, completed }) => {
                     if (completed) {
                       // Render a completed state
-                      return "Now";
+                      return t("wallet.now");
                     } else {
                       calculateNextGenesisRewards();
 
                       // Render a countdown
                       return (
                         <span>
-                          {hours} Hours {minutes} Minutes {seconds} Seconds
+                          {hours} {t("wallet.hours")} {minutes}{" "}
+                          {t("wallet.minutes")} {seconds} {t("wallet.seconds")}
                         </span>
                       );
                     }
                   }}
                 />
               ) : (
-                "Now"
+                t("wallet.now")
               )}
             </p>
             <p>
-              <strong>Next Genesis Rewards:</strong>&nbsp;
+              <strong>{t("wallet.nextGenesisRewards")}</strong>&nbsp;
               {tokenFormat(
                 nextGenesisRewards > 0 ? nextGenesisRewards : 0,
                 config.token_precision,
@@ -300,49 +302,52 @@ function GenesisRewards({
 }
 
 function VoterRewards({ voters, nextVotersClaimDate, nextVotersRewards }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {voters && voters.rows.length ? (
         <>
           <p>
-            <strong>Last Voter Claim:</strong>&nbsp;
+            <strong>{t("wallet.lastVoterClaim")}</strong>&nbsp;
             {formatTimestamp(
               voters && voters.rows[0] && voters.rows[0].last_claim_time,
               "MMM dd yyyy, HH:mm:ss",
             )}
           </p>
           <p>
-            <strong>Next Voter Claim:</strong>&nbsp;
+            <strong>{t("wallet.nextVoterClaim")}</strong>&nbsp;
             {nextVotersClaimDate ? (
               <Countdown
                 date={nextVotersClaimDate}
                 renderer={({ hours, minutes, seconds, completed }) => {
                   if (completed) {
                     // Render a completed state
-                    return "Now";
+                    return t("wallet.now");
                   } else {
                     // Render a countdown
                     return (
                       <span>
-                        {hours} Hours {minutes} Minutes {seconds} Seconds
+                        {hours} {t("wallet.hours")} {minutes}{" "}
+                        {t("wallet.minutes")} {seconds} {t("wallet.seconds")}
                       </span>
                     );
                   }
                 }}
               />
             ) : (
-              "Now"
+              t("wallet.now")
             )}
           </p>
           <p>
-            <strong>Next Voter Rewards:</strong>&nbsp;{" "}
+            <strong>{t("wallet.nextVoterRewards")}</strong>&nbsp;{" "}
             {nextVotersRewards === null
-              ? "Unavailable"
+              ? t("common.unavailable")
               : `${tokenFormat(Math.max(0, nextVotersRewards))} WAX`}
           </p>
         </>
       ) : (
-        <p>Not voting for BPs or a proxy.</p>
+        <p>{t("wallet.notVotingForBpsOrAProxy")}</p>
       )}
     </>
   );
@@ -356,6 +361,8 @@ function ClaimButtons({
   voters,
   nextVotersClaimDate,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="field_row1">
       {genesis &&
@@ -367,7 +374,7 @@ function ClaimButtons({
         <>
           <input
             type="button"
-            value="Claim Genesis"
+            value={t("wallet.claimGenesis")}
             style={{
               background: !nextGenesisClaimDate ? "#7D70F6" : "#404047",
             }}
@@ -383,7 +390,7 @@ function ClaimButtons({
         <>
           <input
             type="button"
-            value="Claim Vote"
+            value={t("wallet.claimVote")}
             style={{
               background: !nextVotersClaimDate ? "#7D70F6" : "#404047",
             }}
@@ -406,7 +413,7 @@ function ClaimButtons({
         <>
           <input
             type="button"
-            value="Claim Both"
+            value={t("wallet.claimBoth")}
             style={{
               background:
                 !nextGenesisClaimDate && !nextVotersClaimDate

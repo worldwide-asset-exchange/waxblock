@@ -27,6 +27,7 @@ import {
   type TimePointType,
 } from "@wharfkit/antelope";
 
+import { translate } from "../i18n";
 import type { ChainAction, WalletTransaction } from "../types/blockchain";
 import { AbiName, abiEncodingTypes, validateName } from "./abi-encoding";
 import { parseActionData, strictActionTypes } from "./contract-action";
@@ -40,7 +41,7 @@ class ProposalAsset extends Asset {
     const match =
       typeof value === "string" &&
       /^(-?\d+)(?:\.(\d*))?\s*([A-Z]{1,7})$/.exec(value.trim());
-    if (!match) throw new Error("Invalid asset string");
+    if (!match) throw new Error(translate("wallet.invalidAssetString"));
     const [, whole, fraction, symbol] = match;
     Asset.from(`${whole}${fraction ? `.${fraction}` : ""} ${symbol}`).toABI(
       encoder,
@@ -68,7 +69,7 @@ class ProposalBoolean extends UInt8 {
     } else if (value === false || value === 0) {
       encoder.writeByte(0);
     } else {
-      throw new Error("Expected a boolean or 0 or 1.");
+      throw new Error(translate("wallet.booleanExpected"));
     }
   }
 }
@@ -85,7 +86,7 @@ class ProposalTimePoint extends TimePoint {
     if (typeof value === "string") {
       const milliseconds = Date.parse(`${value}Z`);
       if (!Number.isFinite(milliseconds))
-        throw new Error("Invalid date string");
+        throw new Error(translate("wallet.invalidDateString"));
       Int64.from((BigInt(milliseconds) * 1000n).toString()).toABI(encoder);
     } else {
       TimePoint.from(value).toABI(encoder);
@@ -132,9 +133,12 @@ const proposalDecoders = (abi: ABI) => {
       abiName: variant.name,
       fromABI(decoder: ABIDecoder) {
         const type = variant.types[decoder.readVaruint32()];
-        if (!type) throw new Error(`Invalid variant index for ${variant.name}`);
+        if (!type)
+          throw new Error(
+            translate("wallet.invalidVariantIndexFor", { name: variant.name }),
+          );
         if (variantDepth >= 32)
-          throw new Error("Maximum decoding depth exceeded");
+          throw new Error(translate("wallet.maximumDecodingDepthExceeded"));
         variantDepth++;
         try {
           return [
@@ -230,7 +234,9 @@ const encodeProposalData = (
           }
           if (skippedExtension) {
             throw new Error(
-              `Unexpected field after an omitted extension: ${field.name}`,
+              translate("wallet.unexpectedFieldAfterAnOmittedExtension", {
+                name: field.name,
+              }),
             );
           }
           Serializer.encode({
@@ -249,16 +255,15 @@ const encodeProposalData = (
     : data;
   const encoded = Serializer.encode({ abi, type, object, customTypes });
   if (encoded.length > firstOmittedExtension) {
-    throw new Error(
-      "Binary extensions can only be omitted at the end of the action.",
-    );
+    throw new Error(translate("wallet.extensionOrder"));
   }
   return encoded;
 };
 
 const getActionType = (abi: ABI, account: NameType, name: NameType) => {
   const type = abi.getActionType(name);
-  if (!type) throw new Error(`Unknown action ${account}::${name}.`);
+  if (!type)
+    throw new Error(translate("wallet.unknownAction", { account, name }));
   return type;
 };
 

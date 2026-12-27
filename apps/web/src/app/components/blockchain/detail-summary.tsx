@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import Skeleton from "react-loading-skeleton";
 
+import { useTranslation } from "../../i18n";
 import { TransactionLookupError } from "../../services/transactionLookup";
 import { dateToISO, formatTimestamp } from "../../utilities/date";
 import Icon from "../ui/Icon";
@@ -12,61 +13,74 @@ type Lookup = {
   id?: string;
 };
 
+const lookupMessages = {
+  Block: {
+    loading: "blockchain.loadingBlock",
+    paused: "blockchain.pausedBlock",
+    required: "blockchain.blockRequired",
+    missing: "blockchain.blockNotFound",
+    failed: "blockchain.loadBlockFailed",
+    id: "blockchain.blockId",
+    copy: "blockchain.copyBlockId",
+  },
+  Transaction: {
+    loading: "blockchain.loadingTransaction",
+    paused: "blockchain.pausedTransaction",
+    required: "blockchain.transactionRequired",
+    missing: "blockchain.transactionNotFound",
+    failed: "blockchain.loadTransactionFailed",
+    id: "blockchain.transactionId",
+    copy: "blockchain.copyTransactionId",
+  },
+} as const;
+
 const transactionMessages = {
   invalid: {
-    title: "Invalid transaction ID",
-    description: "Enter a 64-character hexadecimal transaction ID.",
+    title: "blockchain.transactionInvalidTitle",
+    description: "blockchain.transactionInvalidDescription",
   },
   pending: {
-    checking: "Transaction pending. Checking again…",
-    title: "Transaction pending",
-    description:
-      "A provider reported this transaction as pending. Check again later for execution and finality.",
+    checking: "blockchain.transactionPendingChecking",
+    title: "blockchain.transactionPendingTitle",
+    description: "blockchain.transactionPendingDescription",
   },
   indexing: {
-    checking: "Transaction in a block. Waiting for history…",
-    title: "Transaction history delayed",
-    description:
-      "A chain node reported this transaction in a block. Retry later to load its details.",
+    checking: "blockchain.transactionIndexingChecking",
+    title: "blockchain.transactionIndexingTitle",
+    description: "blockchain.transactionIndexingDescription",
   },
   failed: {
-    checking: "A chain node reported a failure. Checking history…",
-    title: "Transaction reported as failed",
-    description:
-      "A chain node reported a failure. Transaction details are unavailable.",
+    checking: "blockchain.transactionFailedChecking",
+    title: "blockchain.transactionFailedTitle",
+    description: "blockchain.transactionFailedDescription",
   },
   forked: {
-    checking: "Transaction forked out. Checking history…",
-    title: "Transaction forked out",
-    description:
-      "A chain node reported that the block containing this transaction left the active chain. Check again later.",
+    checking: "blockchain.transactionForkedChecking",
+    title: "blockchain.transactionForkedTitle",
+    description: "blockchain.transactionForkedDescription",
   },
   missing: {
-    checking: "Transaction may still be indexing. Checking again…",
-    title: "Transaction not found",
-    description: "Check the ID or try again if this was just submitted.",
+    checking: "blockchain.transactionMissingChecking",
+    title: "blockchain.transactionNotFound",
+    description: "blockchain.checkId",
   },
   unavailable: {
-    checking: "Could not check all history providers. Retrying…",
-    title: "Unable to load transaction",
-    description:
-      "Some history providers could not be checked. Retry or switch providers in network settings.",
+    checking: "blockchain.transactionUnavailableChecking",
+    title: "blockchain.loadTransactionFailed",
+    description: "blockchain.transactionUnavailableDescription",
   },
-};
+} as const;
 
 function lookupMessage(
   kind: Lookup["kind"],
   id: string | undefined,
   error: Error | null,
-): {
-  title: string;
-  description: string;
-  checking?: string;
-} {
+) {
+  const labels = lookupMessages[kind];
   if (!id)
     return {
-      title: `${kind} ID required`,
-      description: "Enter an ID in the search bar.",
+      title: labels.required,
+      description: "blockchain.enterId" as const,
     };
   if (error instanceof TransactionLookupError)
     return transactionMessages[error.reason];
@@ -87,13 +101,12 @@ function lookupMessage(
       data?.message === "Block not found")
   )
     return {
-      title: "Block not found",
-      description: "Check the ID or try again if this was just submitted.",
+      title: labels.missing,
+      description: "blockchain.checkId" as const,
     };
   return {
-    title: `Unable to load ${kind.toLowerCase()}`,
-    description:
-      "The provider could not return this data. Try again or switch providers in network settings.",
+    title: labels.failed,
+    description: "blockchain.providerError" as const,
   };
 }
 
@@ -110,6 +123,8 @@ export function LookupState({
   paused?: boolean;
   retry: () => void;
 }) {
+  const { t } = useTranslation();
+  const labels = lookupMessages[kind];
   const message = lookupMessage(kind, id, error);
   const invalid =
     error instanceof TransactionLookupError && error.reason === "invalid";
@@ -122,8 +137,8 @@ export function LookupState({
       <section className="cont_sec chain-summary" aria-busy={initialLoad}>
         <h1 aria-live="polite">
           {paused
-            ? `${kind} lookup paused. It will resume automatically.`
-            : (message.checking ?? `Loading ${kind.toLowerCase()}…`)}
+            ? t(labels.paused)
+            : t("checking" in message ? message.checking : labels.loading)}
         </h1>
         {copy}
         {initialLoad && <Skeleton count={3} />}
@@ -133,12 +148,12 @@ export function LookupState({
 
   return (
     <section className="cont_sec chain-summary" role="alert">
-      <h1>{message.title}</h1>
-      <p>{message.description}</p>
+      <h1>{t(message.title)}</h1>
+      <p>{t(message.description)}</p>
       {copy || (id && <code>{id}</code>)}
       {id && !invalid && (
         <button type="button" className="chain-button" onClick={retry}>
-          <Icon name="refresh" /> Retry
+          <Icon name="refresh" /> {t("common.retry")}
         </button>
       )}
     </section>
@@ -152,39 +167,45 @@ export function Fact({
   label: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div>
       <dt>{label}</dt>
-      <dd>{children ?? "Unknown"}</dd>
+      <dd>{children ?? t("common.unknown")}</dd>
     </div>
   );
 }
 
 function CopyId({ kind, id }: Required<Lookup>) {
-  const [result, setResult] = useState("");
+  const { t } = useTranslation();
+
+  const [result, setResult] = useState<
+    "common.copied" | "blockchain.copyFailed" | null
+  >(null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(id);
-      setResult("Copied");
+      setResult("common.copied");
     } catch {
-      setResult("Copy failed. Select the ID to copy it manually.");
+      setResult("blockchain.copyFailed");
     }
   };
 
   return (
     <div className="chain-id">
-      <span>{kind} ID</span>
+      <span>{t(lookupMessages[kind].id)}</span>
       <code>{id}</code>
       <button
         type="button"
         className="chain-button"
-        aria-label={`Copy ${kind.toLowerCase()} ID`}
+        aria-label={t(lookupMessages[kind].copy)}
         onClick={copy}
       >
-        <Icon name={result === "Copied" ? "check" : "clipboard"} />
-        Copy ID
+        <Icon name={result === "common.copied" ? "check" : "clipboard"} />
+        {t("blockchain.copyIdLabel")}
       </button>
-      <span role="status">{result}</span>
+      <span role="status">{result && t(result)}</span>
     </div>
   );
 }
@@ -202,6 +223,8 @@ export function DetailSummary({
   children: ReactNode;
   metrics: ReactNode;
 }) {
+  const { t } = useTranslation();
+
   const iso = dateToISO(timestamp);
   return (
     <section className="cont_sec chain-summary">
@@ -212,7 +235,7 @@ export function DetailSummary({
             {formatTimestamp(iso, "MMM dd yyyy, HH:mm:ss.SSS 'UTC'", true)}
           </time>
         ) : (
-          <span>Time unavailable</span>
+          <span>{t("common.timeUnavailable")}</span>
         )}
       </div>
       {children}

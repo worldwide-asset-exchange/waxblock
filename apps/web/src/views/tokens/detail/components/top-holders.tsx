@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router";
 
 import Icon from "../../../../app/components/ui/Icon";
 import Pagination from "../../../../app/components/ui/Pagination";
+import { useTranslation } from "../../../../app/i18n";
 import ApiManager from "../../../../app/services/apiManager";
 import { amount, nonnegative, percent, usd } from "../../market";
 import TopHoldersChart from "./top-holders-chart";
@@ -18,6 +19,8 @@ type Props = {
 };
 
 const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
+  const { t } = useTranslation();
+
   const { key } = useParams();
   const { data, isLoading } = useQuery({
     queryKey: ["tokens_topHolders", key],
@@ -43,8 +46,12 @@ const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
   if (!holders?.length)
     return (
       <>
-        <h2>{symbol} holders</h2>
-        <p>{holders ? "No holders reported." : "Holder data unavailable."}</p>
+        <h2>{t("tokens.holdersForSymbol", { symbol })}</h2>
+        <p>
+          {holders
+            ? t("tokens.noHoldersReported")
+            : t("tokens.holderDataUnavailable")}
+        </p>
       </>
     );
 
@@ -61,12 +68,12 @@ const TopHolders = ({ symbol, issued, priceUsd }: Props) => {
         <span className="icon_box">
           <Icon name="layers" />
         </span>
-        Issued supply distribution
+        {t("tokens.issuedSupplyDistribution")}
       </h2>
       {validSupply && complete ? (
         <TopHoldersChart holders={holders.slice(0, 10)} issued={issued} />
       ) : (
-        <p className="token-note">Distribution unavailable.</p>
+        <p className="token-note">{t("tokens.distributionUnavailable")}</p>
       )}
       <HolderTable
         holders={holders}
@@ -91,6 +98,8 @@ function HolderTable({
   priceUsd,
   symbol,
 }: Props & { holders: Holder[] }) {
+  const { t } = useTranslation();
+
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -105,13 +114,13 @@ function HolderTable({
     <>
       <div className="token_search holder-search">
         <h2 ref={headingRef} tabIndex={-1}>
-          Top {holders.length} {symbol} holders
+          {t("tokens.holderCount", { count: holders.length, symbol })}
         </h2>
         {holders.length > 1 && (
           <input
             type="search"
-            aria-label="Search top holders"
-            placeholder="Search top holders"
+            aria-label={t("tokens.searchTopHolders")}
+            placeholder={t("tokens.searchTopHolders")}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -121,18 +130,18 @@ function HolderTable({
         )}
       </div>
       {!matches.length ? (
-        <p role="status">No matching holders.</p>
+        <p role="status">{t("tokens.noMatchingHolders")}</p>
       ) : (
         <>
           <div className="token-table-wrap">
             <table className="token-table token-holders">
               <thead>
                 <tr>
-                  <th>Rank</th>
-                  <th>Account</th>
-                  <th>{symbol} owned</th>
-                  <th>Est. value (USD)</th>
-                  <th>Issued supply (%)</th>
+                  <th>{t("common.rank")}</th>
+                  <th>{t("common.account")}</th>
+                  <th>{t("tokens.owned", { symbol })}</th>
+                  <th>{t("tokens.estValueUsd")}</th>
+                  <th>{t("tokens.issuedSupplyPercent")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -140,19 +149,21 @@ function HolderTable({
                   .slice(offset, offset + pageSize)
                   .map(({ account, balance, raw, rank }) => (
                     <tr key={account}>
-                      <td>{rank}</td>
+                      <td>{amount(rank)}</td>
                       <td>
                         <Link to={`/account/${account}`}>{account}</Link>
                       </td>
-                      <td data-label={`${symbol} owned`}>{amount(raw)}</td>
-                      <td data-label="Est. value (USD)">
+                      <td data-label={t("tokens.owned", { symbol })}>
+                        {amount(raw)}
+                      </td>
+                      <td data-label={t("tokens.estValueUsd")}>
                         {usd(
                           balance !== null && priceUsd !== null
                             ? balance * priceUsd
                             : null,
                         )}
                       </td>
-                      <td data-label="Issued supply">
+                      <td data-label={t("tokens.issuedSupply")}>
                         {percent(
                           issued !== null && balance !== null
                             ? (balance / issued) * 100
@@ -168,7 +179,7 @@ function HolderTable({
             <Pagination
               page={current}
               pageCount={pageCount}
-              ariaLabel="Holder pages"
+              ariaLabel={t("tokens.holderPages")}
               onPageChange={(next) => {
                 setPage(next);
                 headingRef.current?.focus({ preventScroll: true });

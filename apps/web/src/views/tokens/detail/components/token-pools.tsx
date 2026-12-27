@@ -5,10 +5,11 @@ import { TableHead } from "../../../../app/components/table-parts";
 import TokenLogo from "../../../../app/components/token-logo";
 import Pagination from "../../../../app/components/ui/Pagination";
 import type useTokenLogos from "../../../../app/hooks/useTokenLogos";
+import { useTranslation, numberFormatter } from "../../../../app/i18n";
 import { amount, nonnegative, percent, type Pool, usd } from "../../market";
 
 const pageSize = 25;
-const compact = new Intl.NumberFormat("en-US", {
+const compact = numberFormatter({
   notation: "compact",
   maximumSignificantDigits: 4,
 });
@@ -32,6 +33,8 @@ function PoolIdentity({
   pool: Pool;
   getLogoCandidates: LogoResolver;
 }) {
+  const { t } = useTranslation();
+
   const base = reserve(pool.baseReserve, pool.base);
   const quote = reserve(pool.quoteReserve, pool.quote);
   const label = `${pool.base}/${pool.quote}`;
@@ -65,18 +68,20 @@ function PoolIdentity({
             </a>
           ) : (
             <>
-              {label} <small>Inactive</small>
+              {label} <small>{t("tokens.inactive")}</small>
             </>
           )}
           {pool.fee != null && (
-            <span className="pool-fee" title="Swap fee">
+            <span className="pool-fee" title={t("tokens.swapFee")}>
               {percent(pool.fee)}
             </span>
           )}
         </div>
         {base && quote && (
           <small className="pool-reserves">
-            {base} + {quote}
+            <bdi dir="ltr">
+              {base} + {quote}
+            </bdi>
           </small>
         )}
       </div>
@@ -91,6 +96,8 @@ export default function TokenPools({
   pools: Pool[];
   getLogoCandidates: LogoResolver;
 }) {
+  const { t } = useTranslation();
+
   const [page, setPage] = useState(0);
   const tableRef = useRef<HTMLDivElement>(null);
   const pageCount = Math.ceil(pools.length / pageSize);
@@ -99,7 +106,15 @@ export default function TokenPools({
     <>
       <div className="token-table-wrap" id="pools" tabIndex={-1} ref={tableRef}>
         <table className="token-table token-pools">
-          <TableHead columns={["#", "Pool", "TVL", "Volume (24h)", "APR"]} />
+          <TableHead
+            columns={[
+              "#",
+              t("tokens.pool"),
+              t("tokens.tvl"),
+              t("tokens.volume24h"),
+              t("tokens.apr"),
+            ]}
+          />
           <tbody>
             {pools
               .slice(current * pageSize, (current + 1) * pageSize)
@@ -112,9 +127,11 @@ export default function TokenPools({
                       getLogoCandidates={getLogoCandidates}
                     />
                   </td>
-                  <td data-label="TVL">{usd(pool.tvl, true)}</td>
-                  <td data-label="Volume (24h)">{usd(pool.volume, true)}</td>
-                  <td data-label="APR">
+                  <td data-label={t("tokens.tvl")}>{usd(pool.tvl, true)}</td>
+                  <td data-label={t("tokens.volume24h")}>
+                    {usd(pool.volume, true)}
+                  </td>
+                  <td data-label={t("tokens.apr")}>
                     <span className={pool.apr > 0 ? "token-gain" : undefined}>
                       {percent(pool.apr)}
                     </span>
@@ -128,7 +145,7 @@ export default function TokenPools({
         <Pagination
           page={current}
           pageCount={pageCount}
-          ariaLabel="Pool pages"
+          ariaLabel={t("tokens.poolPages")}
           onPageChange={(next) => {
             setPage(next);
             tableRef.current?.focus({ preventScroll: true });

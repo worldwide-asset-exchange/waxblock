@@ -1,0 +1,10 @@
+{
+  "liveTransactions": "Live transactions",
+  "resume": "Resume",
+  "pause": "Pause",
+  "clearFilters": "Clear filters",
+  "pausedNoMatchingTransactions": "Paused. No matching transactions.",
+  "waitingForMatchingTransactions": "Waiting for matching transactions...",
+  "waitingForLiveTransactions": "Waiting for live transactions...",
+  "liveTransactionsWaxExplorer": "Live Transactions | WAX Explorer"
+}

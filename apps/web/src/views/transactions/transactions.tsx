@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
 import { SocketContext } from "../../app/contexts/socket-context";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
+import { useTranslation } from "../../app/i18n";
 import { getShortTrxId } from "../../app/utilities/transaction";
 
 import "./transactions.css";
@@ -22,11 +23,11 @@ type Entry = { id: string; actions: Action[] };
 
 const limit = 20;
 const fields = [
-  ["contract", "Contract"],
-  ["action", "Action"],
-  ["account", "Account"],
-  ["permission", "Permission"],
-  ["data", "Data"],
+  ["contract", "common.contract"],
+  ["action", "common.action"],
+  ["account", "common.account"],
+  ["permission", "common.permission"],
+  ["data", "common.data"],
 ] as const;
 const empty = {
   contract: "",
@@ -86,6 +87,8 @@ function actionFilter(filters: typeof empty) {
 }
 
 export function TransactionFeed() {
+  const { t } = useTranslation();
+
   const socket = use(SocketContext);
   const [paused, setPaused] = useState(false);
   const [params, setParams] = useSearchParams();
@@ -160,24 +163,24 @@ export function TransactionFeed() {
   return (
     <section className="cont_sec tab_sec live-transactions">
       <div className="feed-heading">
-        <h1>Live transactions</h1>
+        <h1>{t("transactions.liveTransactions")}</h1>
         <div className="feed-controls">
           <button type="button" onClick={() => setPaused(!paused)}>
-            {paused ? "Resume" : "Pause"}
+            {paused ? t("transactions.resume") : t("transactions.pause")}
           </button>
           <button
             type="button"
             disabled={!Object.values(filters).some(Boolean)}
             onClick={() => setFilters(empty)}
           >
-            Clear filters
+            {t("transactions.clearFilters")}
           </button>
         </div>
       </div>
       <div className="feed-filters">
         {fields.map(([key, label]) => (
           <label key={key}>
-            {label}
+            {t(label)}
             <input
               name={key}
               value={filters[key]}
@@ -197,11 +200,11 @@ export function TransactionFeed() {
         <table>
           <thead>
             <tr>
-              <th>TX ID</th>
-              <th>Contract</th>
-              <th>Action</th>
-              <th>Authorization</th>
-              <th>Data</th>
+              <th>{t("common.txId")}</th>
+              <th>{t("common.contract")}</th>
+              <th>{t("common.action")}</th>
+              <th>{t("common.authorization")}</th>
+              <th>{t("common.data")}</th>
             </tr>
           </thead>
           <tbody>
@@ -209,10 +212,10 @@ export function TransactionFeed() {
               <tr>
                 <td colSpan={5}>
                   {paused
-                    ? "Paused. No matching transactions."
+                    ? t("transactions.pausedNoMatchingTransactions")
                     : filtered
-                      ? "Waiting for matching transactions..."
-                      : "Waiting for live transactions..."}
+                      ? t("transactions.waitingForMatchingTransactions")
+                      : t("transactions.waitingForLiveTransactions")}
                 </td>
               </tr>
             )}
@@ -255,10 +258,12 @@ export function TransactionFeed() {
 }
 
 export default function Transactions() {
+  const { t } = useTranslation();
+
   return (
     <SocketContextProvider>
       <Helmet>
-        <title>Live Transactions | WAX Explorer</title>
+        <title>{t("transactions.liveTransactionsWaxExplorer")}</title>
       </Helmet>
       <TransactionFeed />
     </SocketContextProvider>

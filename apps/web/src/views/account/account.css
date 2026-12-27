@@ -312,6 +312,9 @@
     }
   }
 
+  .activity-transfer:dir(rtl) .lucide-arrow-right {
+    transform: scaleX(-1);
+  }
   .activity-transfer .activity-sent {
     color: #ffb76a;
   }

@@ -4,9 +4,12 @@ import Skeleton from "react-loading-skeleton";
 
 import Icon from "../../app/components/ui/Icon";
 import config from "../../app/config";
+import { useTranslation, numberLocale } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 
 const Chain = () => {
+  const { t } = useTranslation();
+
   const { data: chainInfo } = useQuery({
     queryKey: [`chain_info`],
     queryFn: () => BlockchainApiManager.getInfo(),
@@ -50,7 +53,7 @@ const Chain = () => {
   return (
     <>
       <Helmet>
-        <title>Chain | WAX Explorer</title>
+        <title>{t("chain.chainWaxExplorer")}</title>
       </Helmet>
       <div className="chain_info">
         <div className="cont_sec acc_sec">
@@ -63,7 +66,7 @@ const Chain = () => {
                       <Icon name="dice" />
                     </span>
                     {chainInfo ? chainInfo.chain_id : <Skeleton />}
-                    <span>CHAIN ID</span>
+                    <span>{t("chain.chainId")}</span>
                   </li>
                 </ul>
               </div>
@@ -80,7 +83,7 @@ const Chain = () => {
                     <span className="icon_box" />
                     {global ? (
                       (global.rows[0].max_ram_size / 1024).toLocaleString(
-                        undefined,
+                        numberLocale,
                         {
                           minimumFractionDigits: 0,
                           maximumFractionDigits: 0,
@@ -89,21 +92,21 @@ const Chain = () => {
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    KB<span>CHAIN RAM</span>
+                    KB<span>{t("chain.chainRam")}</span>
                   </li>
                   <li>
                     <span className="icon_box" />
                     {global ? (
                       (
                         global.rows[0].total_ram_bytes_reserved / 1024
-                      ).toLocaleString(undefined, {
+                      ).toLocaleString(numberLocale, {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    KB<span>RAM BOUGHT</span>
+                    KB<span>{t("chain.ramBought")}</span>
                   </li>
                   <li>
                     <span className="icon_box" />
@@ -112,14 +115,14 @@ const Chain = () => {
                         (global.rows[0].max_ram_size -
                           global.rows[0].total_ram_bytes_reserved) /
                         1024
-                      ).toLocaleString(undefined, {
+                      ).toLocaleString(numberLocale, {
                         minimumFractionDigits: 0,
                         maximumFractionDigits: 0,
                       })
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    KB<span>RAM FREE</span>
+                    KB<span>{t("chain.ramFree")}</span>
                   </li>
                   <li>
                     <span className="icon_box" />
@@ -128,14 +131,14 @@ const Chain = () => {
                         (global.rows[0].total_ram_bytes_reserved /
                           global.rows[0].max_ram_size) *
                         100
-                      ).toLocaleString(undefined, {
+                      ).toLocaleString(numberLocale, {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    %<span>RAM BOUGHT %</span>
+                    %<span>{t("chain.ramBoughtPercent")}</span>
                   </li>
                 </ul>
               </div>
@@ -150,27 +153,27 @@ const Chain = () => {
           <div className="util_box">
             <div className="util_block">
               <div className="performance_box">
-                <h2>Chain Limits</h2>
+                <h2>{t("chain.chainLimits")}</h2>
                 <ul className="performance">
                   <li>
                     <span className="icon_box" />
                     {chainInfo ? (
                       (
                         chainInfo.block_cpu_limit / Math.pow(10, 6)
-                      ).toLocaleString(undefined, {
+                      ).toLocaleString(numberLocale, {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    s<span>CPU LIMIT PER BLOCK</span>
+                    s<span>{t("chain.cpuLimitPerBlock")}</span>
                   </li>
                   <li>
                     <span className="icon_box" />
                     {chainInfo ? (
                       (chainInfo.block_net_limit / 1024).toLocaleString(
-                        undefined,
+                        numberLocale,
                         {
                           minimumFractionDigits: 0,
                           maximumFractionDigits: 0,
@@ -179,27 +182,27 @@ const Chain = () => {
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    KB<span>NET LIMIT PER BLOCK</span>
+                    KB<span>{t("chain.netLimitPerBlock")}</span>
                   </li>
                   <li>
                     <span className="icon_box" />
                     {chainInfo ? (
                       (
                         chainInfo.virtual_block_cpu_limit / Math.pow(10, 6)
-                      ).toLocaleString(undefined, {
+                      ).toLocaleString(numberLocale, {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    s<span>CHAIN CPU LIMIT</span>
+                    s<span>{t("chain.chainCpuLimit")}</span>
                   </li>
                   <li>
                     <span className="icon_box" />
                     {chainInfo ? (
                       (chainInfo.virtual_block_net_limit / 1024).toLocaleString(
-                        undefined,
+                        numberLocale,
                         {
                           minimumFractionDigits: 0,
                           maximumFractionDigits: 0,
@@ -208,7 +211,7 @@ const Chain = () => {
                     ) : (
                       <Skeleton />
                     )}{" "}
-                    KB<span>CHAIN NET LIMIT</span>
+                    KB<span>{t("chain.chainNetLimit")}</span>
                   </li>
                 </ul>
               </div>
@@ -223,32 +226,36 @@ const Chain = () => {
 export default Chain;
 
 function SupplyStats({ currencyStats, currencyBalance }) {
+  const { t } = useTranslation();
+
   return (
     <div className="cont_sec acc_sec">
       <div className="util_box">
         <div className="util_block">
           <div className="performance_box">
-            <h2>WAX Supply and Staking</h2>
+            <h2>{t("chain.waxSupplyAndStaking")}</h2>
             <ul className="performance">
               <li>
                 <span className="icon_box" />
                 {currencyStats ? (
                   Number(
                     parseFloat(currencyStats[config.token_symbol].supply),
-                  ).toLocaleString(undefined, {
+                  ).toLocaleString(numberLocale, {
                     minimumFractionDigits: 6,
                     maximumFractionDigits: 6,
                   })
                 ) : (
                   <Skeleton />
                 )}
-                <span>TOTAL {config.token_symbol}</span>
+                <span>
+                  {t("chain.total")} {config.token_symbol}
+                </span>
               </li>
               <li>
                 <span className="icon_box" />
                 {currencyBalance ? (
                   Number(parseFloat(currencyBalance[0])).toLocaleString(
-                    undefined,
+                    numberLocale,
                     {
                       minimumFractionDigits: 6,
                       maximumFractionDigits: 6,
@@ -257,7 +264,9 @@ function SupplyStats({ currencyStats, currencyBalance }) {
                 ) : (
                   <Skeleton />
                 )}
-                <span>STAKED {config.token_symbol}</span>
+                <span>
+                  {t("chain.staked")} {config.token_symbol}
+                </span>
               </li>
               <li>
                 <span className="icon_box" />
@@ -265,14 +274,16 @@ function SupplyStats({ currencyStats, currencyBalance }) {
                   Number(
                     parseFloat(currencyStats[config.token_symbol].supply) -
                       parseFloat(currencyBalance[0]),
-                  ).toLocaleString(undefined, {
+                  ).toLocaleString(numberLocale, {
                     minimumFractionDigits: 6,
                     maximumFractionDigits: 6,
                   })
                 ) : (
                   <Skeleton />
                 )}
-                <span>CIRCULATING {config.token_symbol}</span>
+                <span>
+                  {t("chain.circulating")} {config.token_symbol}
+                </span>
               </li>
               <li>
                 <span className="icon_box" />
@@ -281,14 +292,14 @@ function SupplyStats({ currencyStats, currencyBalance }) {
                     parseFloat(currencyBalance[0]) /
                       (parseFloat(currencyStats[config.token_symbol].supply) -
                         parseFloat(currencyBalance[0])),
-                  ).toLocaleString(undefined, {
+                  ).toLocaleString(numberLocale, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })
                 ) : (
                   <Skeleton />
                 )}
-                <span>STAKED TO CIRCULATION RATIO</span>
+                <span>{t("chain.stakedToCirculationRatio")}</span>
               </li>
             </ul>
           </div>

@@ -7,8 +7,7 @@ export default function Change({ value }: { value: number | null }) {
         value > 0 ? "token-gain" : value < 0 ? "token-loss" : undefined
       }
     >
-      {value > 0 ? "+" : ""}
-      {percent(value)}
+      {percent(value, true)}
     </span>
   );
 }

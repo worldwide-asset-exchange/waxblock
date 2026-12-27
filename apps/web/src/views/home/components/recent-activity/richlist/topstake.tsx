@@ -6,10 +6,13 @@ import {
   LoadingRows,
 } from "../../../../../app/components/table-parts";
 import config from "../../../../../app/config";
+import { useTranslation } from "../../../../../app/i18n";
 import BlockchainApiManager from "../../../../../app/services/blockchainApiManager";
 import { tokenFormat } from "../../../../../app/utilities/format";
 
 const TopStake = () => {
+  const { t } = useTranslation();
+
   const { error, data: topStakeHolders } = useQuery({
     queryKey: [`topStakeHolders`],
     queryFn: () => BlockchainApiManager.getTopStakeHolders(),
@@ -18,7 +21,7 @@ const TopStake = () => {
   if (error) {
     return (
       <>
-        <p>Error fetching</p>
+        <p>{t("common.errorFetching")}</p>
       </>
     );
   }
@@ -35,7 +38,13 @@ const TopStake = () => {
     <>
       <table>
         <TableHead
-          columns={["Rank", "Account", "CPU WAX", "NET WAX", "Total WAX"]}
+          columns={[
+            t("common.rank"),
+            t("common.account"),
+            t("home.cpuWax"),
+            t("home.netWax"),
+            t("common.totalWax"),
+          ]}
         />
         <tbody>
           {!topStakeHolders && <LoadingRows columns={5} />}

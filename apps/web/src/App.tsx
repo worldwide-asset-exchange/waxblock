@@ -4,6 +4,7 @@ import Skeleton from "react-loading-skeleton";
 import { Routes, Route, useLocation, Navigate } from "react-router";
 
 import ScrollToTop from "./app/components/scroll-to-top";
+import { useTranslation } from "./app/i18n";
 
 import "./App.css";
 
@@ -21,10 +22,12 @@ import WalletVote from "./views/wallet/vote/vote";
 function lazyPage(load: () => Promise<{ default: ComponentType }>) {
   const Page = lazy(load);
   return function LazyPage() {
+    const { t } = useTranslation();
+
     return (
       <Suspense
         fallback={
-          <div role="status" aria-label="Loading page">
+          <div role="status" aria-label={t("common.loadingPage")}>
             <Skeleton height={38} count={5} />
           </div>
         }
@@ -98,11 +101,14 @@ function LegacyVoteRedirect() {
 }
 
 function App() {
+  const { t } = useTranslation();
+
   const location = useLocation();
   return (
     <>
       <Helmet>
-        <title>WAX Block Explorer and Wallet</title>
+        <meta name="description" content={t("common.description")} />
+        <title>{t("common.pageTitle")}</title>
       </Helmet>
       <ScrollToTop />
       <Routes location={location}>

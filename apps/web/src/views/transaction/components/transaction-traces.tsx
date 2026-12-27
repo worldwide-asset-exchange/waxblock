@@ -2,8 +2,11 @@ import { Fragment, useMemo } from "react";
 import { Link } from "react-router";
 
 import DisplayActionData from "../../../app/components/blockchain/action/display-action-data";
+import { useTranslation } from "../../../app/i18n";
 
 const TransactionTrace = ({ trace }) => {
+  const { t } = useTranslation();
+
   const getTraceKey = (trace, index) =>
     trace.global_sequence || trace.action_ordinal || index;
 
@@ -61,7 +64,7 @@ const TransactionTrace = ({ trace }) => {
           {trace.act.data ? (
             <DisplayActionData action={trace.act} />
           ) : (
-            "Unavailable"
+            t("common.unavailable")
           )}
         </td>
       </tr>
@@ -115,6 +118,8 @@ function buildTransactionTracesTree(transactionTraces, parentId = 0) {
 }
 
 const TransactionTraces = ({ transactionTraces }) => {
+  const { t } = useTranslation();
+
   const transactionTracesTree = useMemo(
     () => buildTransactionTracesTree(transactionTraces),
     [transactionTraces],
@@ -124,11 +129,11 @@ const TransactionTraces = ({ transactionTraces }) => {
     <table>
       <thead>
         <tr>
-          <th style={{ width: "10%" }}>Contract</th>
-          <th style={{ width: "10%" }}>Name</th>
-          <th style={{ width: "15%" }}>Authorization</th>
-          <th style={{ width: "10%" }}>Notified</th>
-          <th style={{ width: "55%" }}>Data</th>
+          <th style={{ width: "10%" }}>{t("common.contract")}</th>
+          <th style={{ width: "10%" }}>{t("common.name")}</th>
+          <th style={{ width: "15%" }}>{t("common.authorization")}</th>
+          <th style={{ width: "10%" }}>{t("transaction.notified")}</th>
+          <th style={{ width: "55%" }}>{t("common.data")}</th>
         </tr>
       </thead>
       <tbody>

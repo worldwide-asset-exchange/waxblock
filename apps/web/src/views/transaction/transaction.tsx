@@ -11,12 +11,16 @@ import {
 import JsonViewer from "../../app/components/ui/JsonViewer";
 import ScrollableTabs from "../../app/components/ui/ScrollableTabs";
 import { WalletContext } from "../../app/contexts/wallet-context";
-import useBlockFinality from "../../app/hooks/useBlockFinality";
+import useBlockFinality, {
+  finalityLabel,
+} from "../../app/hooks/useBlockFinality";
+import { useTranslation, numberLocale } from "../../app/i18n";
 import {
   getTransaction,
   isTransactionId,
   TransactionLookupError,
 } from "../../app/services/transactionLookup";
+import { numberFormat } from "../../app/utilities/format";
 import TransactionActions from "./components/transaction-actions";
 import TransactionTraces from "./components/transaction-traces";
 
@@ -42,6 +46,8 @@ function useTransaction(id = "") {
 }
 
 const Transaction = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { setMultisig } = wallet;
   const params = useParams();
@@ -93,23 +99,36 @@ const Transaction = () => {
   return (
     <>
       <Helmet>
-        <title>{params.id} | Transaction - WAX Explorer</title>
+        <title>{t("transaction.pageTitle", { id: params.id })}</title>
       </Helmet>
       <DetailSummary
         kind="Transaction"
-        title="Transaction"
+        title={t("common.transaction")}
         id={transaction.id}
         timestamp={transaction.block_time}
         metrics={
           <>
-            <Fact label="CPU usage">
-              {cpu_usage_us != null ? `${cpu_usage_us} µs` : null}
+            <Fact label={t("common.cpuUsage")}>
+              {cpu_usage_us != null
+                ? t("transaction.microseconds", {
+                    amount: numberFormat(cpu_usage_us),
+                  })
+                : null}
             </Fact>
-            <Fact label="NET usage">
-              {net_usage_words != null ? `${net_usage_words * 8} bytes` : null}
+            <Fact label={t("common.netUsage")}>
+              {net_usage_words != null
+                ? t("transaction.bytes", {
+                    count: net_usage_words * 8,
+                    amount: numberFormat(net_usage_words * 8),
+                  })
+                : null}
             </Fact>
-            <Fact label="Actions">{actions.length}</Fact>
-            <Fact label="Traces">{transactionTraces.length}</Fact>
+            <Fact label={t("common.actions")}>
+              {numberFormat(actions.length)}
+            </Fact>
+            <Fact label={t("transaction.traces")}>
+              {numberFormat(transactionTraces.length)}
+            </Fact>
           </>
         }
       >
@@ -121,10 +140,10 @@ const Transaction = () => {
       </DetailSummary>
       <div className="cont_sec tab_sec block_detail">
         <div className="chain-heading">
-          <h2>Transaction details</h2>
+          <h2>{t("transaction.transactionDetails")}</h2>
           {actions.length > 0 && (
             <button type="button" className="chain-button" onClick={copyAsMsig}>
-              Copy as MSIG
+              {t("transaction.copyAsMsig")}
             </button>
           )}
         </div>
@@ -162,25 +181,38 @@ const Transaction = () => {
 
 export default Transaction;
 
+const failureLabels = {
+  soft_fail: "transaction.softFail",
+  hard_fail: "transaction.hardFail",
+  delayed: "transaction.delayed",
+  expired: "transaction.expired",
+  failed: "transaction.failed",
+} as const;
 function TransactionStats({ status, transaction, finality }) {
+  const { t } = useTranslation();
+
   return (
     <dl className="chain-facts">
-      <Fact label="Execution">
+      <Fact label={t("transaction.execution")}>
         {status === "executed" ? (
-          <span className="chain-success">Executed</span>
+          <span className="chain-success">{t("transaction.executed")}</span>
         ) : status === "unknown" || !status ? (
-          "Unknown"
+          t("common.unknown")
         ) : (
           <span className="chain-failure">
-            {status[0].toUpperCase() + status.slice(1).replace(/_/g, " ")}
+            {Object.prototype.hasOwnProperty.call(failureLabels, status)
+              ? t(failureLabels[status as keyof typeof failureLabels])
+              : status[0].toUpperCase() + status.slice(1).replace(/_/g, " ")}
           </span>
         )}
       </Fact>
-      <Fact label="Finality">{transaction.block_num ? finality : null}</Fact>
-      <Fact label="Block">
+      <Fact label={t("common.finality")}>
+        {transaction.block_num ? finalityLabel(finality) : null}
+      </Fact>
+      <Fact label={t("common.block")}>
         {transaction.block_num ? (
           <Link to={`/block/${transaction.block_num}`}>
-            {transaction.block_num.toLocaleString()}
+            {transaction.block_num.toLocaleString(numberLocale)}
           </Link>
         ) : null}
       </Fact>
@@ -189,14 +221,16 @@ function TransactionStats({ status, transaction, finality }) {
 }
 
 function RamDeltas({ activeTab, ramDeltas }) {
+  const { t } = useTranslation();
+
   return (
     <div className={`tab ram ${activeTab === "ram" ? "active" : ""}`} id="ram">
       {activeTab === "ram" && (
         <table>
           <thead>
             <tr>
-              <th>Account</th>
-              <th>Change</th>
+              <th>{t("common.account")}</th>
+              <th>{t("transaction.change")}</th>
             </tr>
           </thead>
           <tbody>
@@ -204,14 +238,23 @@ function RamDeltas({ activeTab, ramDeltas }) {
               <tr key={delta.account}>
                 <td>{delta.account}</td>
                 <td>
-                  {delta.delta > 0 ? "Consumed" : "Released"}{" "}
-                  {Math.abs(delta.delta)} Bytes
+                  {t(
+                    delta.delta > 0
+                      ? "transaction.consumed"
+                      : "transaction.released",
+                    {
+                      count: Math.abs(delta.delta),
+                      amount: numberFormat(Math.abs(delta.delta)),
+                    },
+                  )}
                 </td>
               </tr>
             ))}
             {!ramDeltas.length && (
               <tr>
-                <td colSpan={2}>No RAM Deltas for this transaction</td>
+                <td colSpan={2}>
+                  {t("transaction.noRamDeltasForThisTransaction")}
+                </td>
               </tr>
             )}
           </tbody>
@@ -222,13 +265,18 @@ function RamDeltas({ activeTab, ramDeltas }) {
 }
 
 function TransactionTabs({ activeTab, setSearchParams }) {
+  const { t } = useTranslation();
+
   return (
-    <ScrollableTabs label="Transaction details" activeTab={activeTab}>
+    <ScrollableTabs
+      label={t("transaction.transactionDetails")}
+      activeTab={activeTab}
+    >
       {Object.entries({
-        actions: "Actions",
-        traces: "Traces",
-        ram: "RAM Deltas",
-        raw: "Raw",
+        actions: t("common.actions"),
+        traces: t("transaction.traces"),
+        ram: t("transaction.ramDeltas"),
+        raw: t("common.raw"),
       }).map(([tab, label]) => (
         <a
           key={tab}

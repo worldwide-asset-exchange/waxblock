@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 
 import Icon from "../../app/components/ui/Icon";
 import config from "../../app/config";
+import { translate, useTranslation } from "../../app/i18n";
 
 const NetworkOptionList = () => (
   <ul className="network_list">
@@ -15,7 +16,7 @@ const NetworkOptionList = () => (
       >
         <div className="network_info">
           <img src="/common/images/wax_icon.png" alt="" />
-          <h4>WAX Mainnet</h4>
+          <h4>{translate("navigation.waxMainnet")}</h4>
         </div>
         {config.network_type === "mainnet" && (
           <span className="check_icon">
@@ -33,7 +34,7 @@ const NetworkOptionList = () => (
       >
         <div className="network_info">
           <img src="/common/images/wax_icon.png" alt="" />
-          <h4>WAX Testnet</h4>
+          <h4>{translate("navigation.waxTestnet")}</h4>
         </div>
         {config.network_type === "testnet" && (
           <span className="check_icon">
@@ -51,7 +52,7 @@ const NetworkOptionList = () => (
       >
         <div className="network_info">
           <img src="/common/images/wax_icon.png" alt="" />
-          <h4>Local Testnet</h4>
+          <h4>{translate("navigation.localTestnet")}</h4>
         </div>
         {config.network_type === "localnet" && (
           <span className="check_icon">
@@ -76,12 +77,14 @@ const NetworkSelector = ({
   portalContainer,
   side = "bottom",
 }: NetworkSelectorProps) => {
+  const { t } = useTranslation();
+
   const activeNetwork =
     config.network_type === "mainnet"
-      ? "WAX Mainnet"
+      ? t("navigation.waxMainnet")
       : config.network_type === "localnet"
-        ? "Local Testnet"
-        : "WAX Testnet";
+        ? t("navigation.localTestnet")
+        : t("navigation.waxTestnet");
 
   const popup = (
     <Popover.Positioner

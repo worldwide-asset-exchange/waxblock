@@ -13,6 +13,7 @@ In addition, the integrated web wallet allows users to manage their WAX account.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the frontend, the API and the multi-provider load balancing fit together |
 | [docs/API.md](docs/API.md) | REST routes, `/api/v1/health`, WebSocket events |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every environment variable of the API and the frontend |
+| [docs/LOCALIZATION.md](docs/LOCALIZATION.md) | Adding a language and translating the web app |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Running the API in production (Docker Compose, Kubernetes, TLS, health, upgrades) |
 | [docs/PROVIDERS.md](docs/PROVIDERS.md) | Infrastructure providers: checklist and handover information |
 | [docs/RELEASING.md](docs/RELEASING.md) | How maintainers release the frontend and API with a version tag |

@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
+import { translate } from "../i18n";
+
 const ChartBoundary = ({
   children,
   loading,
@@ -9,7 +11,7 @@ const ChartBoundary = ({
   loading: ReactNode;
 }) => (
   <ErrorBoundary
-    fallback={<p role="status">Chart unavailable. Reload the page to retry.</p>}
+    fallback={<p role="status">{translate("common.chartUnavailable")}</p>}
   >
     <Suspense fallback={loading}>{children}</Suspense>
   </ErrorBoundary>

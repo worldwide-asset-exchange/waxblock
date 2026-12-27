@@ -9,7 +9,8 @@
 
     header .header_logo {
         flex: 0 0 139px;
-        margin: 0 auto 0 0;
+        margin: 0;
+        margin-inline-end: auto;
     }
 
     header .search_box {
@@ -17,7 +18,8 @@
         width: auto;
         max-width: 500px;
         min-width: 260px;
-        margin: 0 8px 0 0;
+        margin: 0;
+        margin-inline-end: 8px;
     }
 
     header .search_box input {
@@ -46,7 +48,8 @@
     header .open_search,
     header .toggle_menu {
         flex: 0 0 auto;
-        margin: 0 8px 0 0;
+        margin: 0;
+        margin-inline-end: 8px;
     }
 
     header .toggle_menu {
@@ -99,7 +102,8 @@
     }
 
     header .header_logo {
-        margin: 0 auto 0 0;
+        margin: 0;
+        margin-inline-end: auto;
     }
 
     /* header nav ul.site_menu {
@@ -458,7 +462,7 @@
 
     header .user_box>button {
         font-size: 11px;
-        padding: 8px 24px 8px 30px;
+        padding-inline: 30px 24px;
     }
 
     /* header nav ul.site_menu li .sub_menu_inner {
@@ -740,7 +744,7 @@
     }
 
     header .user_box>button {
-        padding: 8px 20px 8px 22px;
+        padding-inline: 22px 20px;
     }
 
     header .user_box>button:after {
@@ -748,7 +752,7 @@
     }
 
     header .user_box>button span {
-        left: 4px;
+        inset-inline-start: 4px;
         margin: -7px 0 0;
         width: 14px;
         height: 14px;
@@ -757,7 +761,7 @@
     }
 
     header .user_box .user_detail {
-        right: -40px;
+        inset-inline-end: -40px;
     }
 
     .body_cont .cont_sec h2 {
@@ -1324,7 +1328,7 @@
 /*Extra CSS*/
 @media only screen and (max-width: 767px) {
     header .user_box>button {
-        padding: 8px 20px 8px 5px;
+        padding-inline: 5px 20px;
     }
 
     header .user_box>button span {

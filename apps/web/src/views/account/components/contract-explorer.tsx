@@ -4,6 +4,8 @@ import { Braces, RefreshCw, Table2, Terminal } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { useTranslation } from "../../../app/i18n";
+import { numberFormat } from "../../../app/utilities/format";
 import ContractAbi from "./contract-abi";
 import ContractActions from "./contract-actions";
 import { ActionBrowser } from "./contract-controls";
@@ -31,19 +33,20 @@ export default function ContractExplorer({
   activeTab,
   query,
 }: ExplorerProps) {
+  const { t } = useTranslation();
+
   const [search] = useSearchParams();
   const { schema, abi, changed, refresh } = useContractSchema(query);
   const { isFetching, isPending, isError } = query;
   const tables = contractNames(abi?.tables);
   const actions = contractNames(abi?.actions);
   let content;
-  if (isPending) content = <p role="status">Loading contract ABI...</p>;
+  if (isPending)
+    content = <p role="status">{t("account.loadingContractAbi")}</p>;
   else if (isError && !abi)
-    content = (
-      <p role="alert">Could not load the contract ABI. Refresh to try again.</p>
-    );
+    content = <p role="alert">{t("account.couldNotLoadTheContractAbi")}</p>;
   else if (!abi)
-    content = <p role="status">This account has no published ABI.</p>;
+    content = <p role="status">{t("account.thisAccountHasNoPublishedAbi")}</p>;
   else if (activeTab === "contract-abi")
     content = (
       <ContractAbi
@@ -73,15 +76,10 @@ export default function ContractExplorer({
         refresh={refresh}
       />
       {isError && abi && (
-        <p role="alert">
-          Could not refresh the ABI. Showing the last loaded version. Refresh
-          the ABI before submitting an action.
-        </p>
+        <p role="alert">{t("account.couldNotRefreshTheAbiShowing")}</p>
       )}
       {changed && !isError && (
-        <p role="status">
-          The ABI changed. Check the new fields before continuing.
-        </p>
+        <p role="status">{t("account.theAbiChangedCheckTheNew")}</p>
       )}
       {content}
     </div>
@@ -95,15 +93,32 @@ function ContractSelection({
   refresh,
   names,
 }: ExplorerProps & { refresh: () => Promise<boolean>; names: string[] }) {
+  const { t } = useTranslation();
+
   const [search] = useSearchParams();
   const tables = activeTab === "contract-tables";
   const kind = tables ? "table" : "action";
   const requested = search.get(kind);
   const selected = requested || (tables ? names[0] : "");
-  if (!names.length) return <p role="status">This ABI lists no {kind}s.</p>;
+  if (!names.length)
+    return (
+      <p role="status">
+        {t(
+          tables
+            ? "account.thisAbiListsNoTables"
+            : "account.thisAbiListsNoActions",
+        )}
+      </p>
+    );
   const valid = names.includes(selected);
   const missing = (
-    <p role="alert">The requested {kind} is missing from this ABI.</p>
+    <p role="alert">
+      {t(
+        tables
+          ? "account.theRequestedTableIsMissingFrom"
+          : "account.theRequestedActionIsMissingFrom",
+      )}
+    </p>
   );
   if (tables)
     return (
@@ -130,9 +145,7 @@ function ContractSelection({
         ) : requested ? (
           missing
         ) : (
-          <p role="status">
-            Choose an action to inspect its fields and prepare a transaction.
-          </p>
+          <p role="status">{t("account.chooseAnActionToInspectIts")}</p>
         )}
       </div>
     </div>
@@ -152,25 +165,27 @@ function ContractHeading({
   refreshing: boolean;
   refresh: () => Promise<boolean>;
 }) {
+  const { t } = useTranslation();
+
   const [search] = useSearchParams();
   const tabs = [
     {
       id: "contract-tables",
-      title: "Tables",
+      title: t("account.tables"),
       Icon: Table2,
       names: tables,
     },
     {
       id: "contract-actions",
-      title: "Actions",
+      title: t("common.actions"),
       Icon: Terminal,
       names: actions,
     },
-    { id: "contract-abi", title: "ABI", Icon: Braces, names: null },
+    { id: "contract-abi", title: t("account.abi"), Icon: Braces, names: null },
   ];
   return (
     <div className="contract-heading">
-      <nav aria-label="Contract sections">
+      <nav aria-label={t("account.contractSections")}>
         {tabs.map(({ id, title, Icon, names }) => (
           <Link
             key={id}
@@ -179,20 +194,20 @@ function ContractHeading({
           >
             <Icon size={16} aria-hidden="true" />
             {title}
-            {names && <small>{names.length}</small>}
+            {names && <small>{numberFormat(names.length)}</small>}
           </Link>
         ))}
       </nav>
       <button
         type="button"
-        aria-label="Refresh ABI"
-        title="Refresh ABI"
+        aria-label={t("account.refreshAbi")}
+        title={t("account.refreshAbi")}
         disabled={isFetching}
         onClick={() => void refresh()}
       >
         <RefreshCw size={15} aria-hidden="true" />
         <span className="desktop-label">
-          {isFetching ? "Loading ABI…" : "Refresh ABI"}
+          {isFetching ? t("account.loadingAbi") : t("account.refreshAbi")}
         </span>
       </button>
     </div>

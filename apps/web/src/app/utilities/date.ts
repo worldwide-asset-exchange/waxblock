@@ -6,6 +6,8 @@ import {
   parseISO,
 } from "date-fns";
 
+import { dateLocale } from "../i18n";
+
 const TIMEZONE_SUFFIX = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
 const parseDate = (value: string | number | Date) => {
@@ -40,12 +42,17 @@ const formatTimestamp = (
   const date = parseDate(dateString);
   if (!isValid(date)) return "";
 
-  return formatDate(date, pattern, { in: datesInUtc ? utc : undefined });
+  return formatDate(date, pattern, {
+    locale: dateLocale,
+    in: datesInUtc ? utc : undefined,
+  });
 };
 
 const fromNow = (dateString) => {
   const date = parseDate(dateString);
-  return isValid(date) ? formatDistanceToNow(date, { addSuffix: true }) : "";
+  return isValid(date)
+    ? formatDistanceToNow(date, { locale: dateLocale, addSuffix: true })
+    : "";
 };
 
 const unixSeconds = (dateString?: string | number | Date) => {

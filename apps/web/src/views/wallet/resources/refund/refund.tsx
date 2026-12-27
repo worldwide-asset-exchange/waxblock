@@ -1,11 +1,18 @@
-import { addHours, formatDistanceToNow } from "date-fns";
+import { addHours } from "date-fns";
 import { use, useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { WalletContext } from "../../../../app/contexts/wallet-context";
-import { formatTimestamp, unixSeconds } from "../../../../app/utilities/date";
+import { useTranslation } from "../../../../app/i18n";
+import {
+  formatTimestamp,
+  unixSeconds,
+  fromNow,
+} from "../../../../app/utilities/date";
 
 const Refund = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
   const { account } = walletAccount;
@@ -47,7 +54,7 @@ const Refund = () => {
   return (
     <>
       <Helmet>
-        <title>Refund | Wallet - WAX Explorer</title>
+        <title>{t("resources.refundWalletWaxExplorer")}</title>
       </Helmet>
 
       {session && account ? (
@@ -57,7 +64,7 @@ const Refund = () => {
               <table>
                 <tbody>
                   <tr>
-                    <td>Refund Request:</td>
+                    <td>{t("resources.refundRequest")}</td>
                     <td>
                       {formatTimestamp(
                         account.refund_request.request_time,
@@ -66,15 +73,15 @@ const Refund = () => {
                     </td>
                   </tr>
                   <tr>
-                    <td>CPU Amount:</td>
+                    <td>{t("resources.cpuAmount")}</td>
                     <td>{account.refund_request.cpu_amount}</td>
                   </tr>
                   <tr>
-                    <td>NET Amount:</td>
+                    <td>{t("resources.netAmount")}</td>
                     <td>{account.refund_request.net_amount}</td>
                   </tr>
                   <tr>
-                    <td>Expected Refund:</td>
+                    <td>{t("resources.expectedRefund")}</td>
                     <td>
                       {formatTimestamp(
                         addHours(
@@ -86,18 +93,17 @@ const Refund = () => {
                     </td>
                   </tr>
                   <tr>
-                    <td>Time Left</td>
+                    <td>{t("resources.timeLeft")}</td>
                     <td>
                       {refundEnabled
-                        ? "Refund available!"
-                        : formatDistanceToNow(
+                        ? t("resources.refundAvailable")
+                        : fromNow(
                             addHours(
                               new Date(
                                 `${account.refund_request.request_time}Z`,
                               ),
                               72,
                             ),
-                            { addSuffix: true },
                           )}
                     </td>
                   </tr>
@@ -105,7 +111,7 @@ const Refund = () => {
               </table>
               <input
                 type="button"
-                value={`Refund`}
+                value={t("resources.refund")}
                 style={{
                   background: refundEnabled ? "#7D70F6" : "#404047",
                 }}
@@ -118,14 +124,14 @@ const Refund = () => {
             </>
           ) : (
             <p>
-              No outstanding refund request for{" "}
+              {t("resources.noOutstandingRefundRequestFor")}{" "}
               {session ? session.actor.toString() : ""}
             </p>
           )}
         </>
       ) : (
         <>
-          <p>Please login to process manual refund.</p>
+          <p>{t("resources.pleaseLoginToProcessManualRefund")}</p>
         </>
       )}
     </>

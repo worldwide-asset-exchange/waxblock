@@ -4,6 +4,7 @@ import { useOutletContext } from "react-router";
 
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import {
   numberFormat,
   tokenFormat,
@@ -18,6 +19,8 @@ import {
 } from "../../use-wallet-form";
 
 const Buy = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const [ramPrice] = useOutletContext<[number]>();
@@ -33,7 +36,7 @@ const Buy = () => {
   const quantity = Number(formData.quantity);
   const estimate =
     formData.mode === "token"
-      ? `${numberFormat(Math.round(quantity / ramPrice))} bytes`
+      ? t("ram.bytes", { bytes: numberFormat(Math.round(quantity / ramPrice)) })
       : `${tokenFormat(quantity * ramPrice)} ${config.token_symbol}`;
 
   const { field, onSubmit } = useWalletForm(
@@ -70,7 +73,7 @@ const Buy = () => {
   return (
     <>
       <Helmet>
-        <title>Buy RAM | Wallet - WAX Explorer</title>
+        <title>{t("ram.buyRamWalletWaxExplorer")}</title>
       </Helmet>
 
       <form
@@ -82,7 +85,7 @@ const Buy = () => {
         <div className="field_row1">
           <WalletInput
             {...field("receiver")}
-            label="RAM receiver"
+            label={t("ram.ramReceiver")}
             required
             value={formData.receiver}
             onChange={(event) =>
@@ -95,7 +98,7 @@ const Buy = () => {
         </div>
 
         <div className="field_row1">
-          <p>Buy RAM in</p>
+          <p>{t("ram.buyRamIn")}</p>
           <span className="radiobox">
             <input
               type="radio"
@@ -119,14 +122,19 @@ const Buy = () => {
               checked={formData.mode === "bytes"}
               onChange={() => setFormData({ ...formData, mode: "bytes" })}
             />
-            &nbsp;<label htmlFor="mode_bytes">Bytes</label>
+            &nbsp;<label htmlFor="mode_bytes">{t("common.bytes")}</label>
           </span>
         </div>
 
         <div className="field_row1">
           <WalletInput
             {...field("quantity")}
-            label={`RAM to buy (${formData.mode === "token" ? config.token_symbol : "bytes"})`}
+            label={t("ram.ramToBuy", {
+              unit:
+                formData.mode === "token"
+                  ? config.token_symbol
+                  : t("ram.byteUnit"),
+            })}
             inputMode={formData.mode === "token" ? "decimal" : "numeric"}
             required
             value={formData.quantity}
@@ -139,7 +147,7 @@ const Buy = () => {
             Number.isFinite(ramPrice) &&
             Number.isFinite(quantity)
               ? `≈ ${estimate}`
-              : "RAM price unavailable."}
+              : t("ram.ramPriceUnavailable")}
           </p>
         </div>
 
@@ -148,12 +156,13 @@ const Buy = () => {
             type="submit"
             value={`${
               Number(formData.quantity) > 0
-                ? `Buy ${
-                    formData.mode === "token"
-                      ? `${formData.quantity} ${config.token_symbol}`
-                      : `${formData.quantity} Bytes`
-                  } of RAM`
-                : `Buy RAM`
+                ? t("ram.buyOfRam", {
+                    amount:
+                      formData.mode === "token"
+                        ? `${formData.quantity} ${config.token_symbol}`
+                        : `${formData.quantity} ${t("common.bytes")}`,
+                  })
+                : t("ram.buyRam")
             }`}
           />
         </div>

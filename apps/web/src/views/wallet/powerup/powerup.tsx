@@ -3,8 +3,9 @@ import { Helmet } from "react-helmet-async";
 
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
-import { tokenInputFormat } from "../../../app/utilities/format";
+import { tokenFormat, tokenInputFormat } from "../../../app/utilities/format";
 import WalletInput from "../components/wallet-input";
 import {
   useWalletForm,
@@ -13,6 +14,8 @@ import {
 } from "../use-wallet-form";
 
 const PowerUp = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const [powupState, setPowupState] = useState(null);
@@ -173,7 +176,7 @@ const PowerUp = () => {
       quote:
         powerUpFees.days && Number(powerUpFees.fee) > 0
           ? undefined
-          : "Enter an amount that produces a valid fee.",
+          : t("powerup.enterAnAmountThatProducesAValid"),
     },
     () => {
       wallet.submitTransaction({
@@ -201,16 +204,16 @@ const PowerUp = () => {
   return (
     <>
       <Helmet>
-        <title>PowerUp | Wallet - WAX Explorer</title>
+        <title>{t("powerup.powerupWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="form_box active">
-        <h2>PowerUp</h2>
+        <h2>{t("common.powerup")}</h2>
         <form noValidate onSubmit={onSubmit}>
           <div className="field_row1">
             <WalletInput
               {...field("receiver")}
-              label="PowerUp receiver"
+              label={t("powerup.powerupReceiver")}
               required
               value={formData.receiver}
               onChange={(event) =>
@@ -224,7 +227,7 @@ const PowerUp = () => {
           <div className="field_row1 short_space">
             <WalletInput
               {...field("cpu")}
-              label={`CPU to rent (${config.token_symbol})`}
+              label={t("powerup.cpuToRent", { symbol: config.token_symbol })}
               inputMode="decimal"
               value={formData.cpu_amount}
               onChange={(event) =>
@@ -233,14 +236,16 @@ const PowerUp = () => {
                   cpu_amount: event.target.value,
                 })
               }
-              placeholder={`Amount in ${config.token_symbol} to rent`}
+              placeholder={t("powerup.amountInToRent", {
+                symbol: config.token_symbol,
+              })}
             />
           </div>
 
           <div className="field_row1 short_space">
             <WalletInput
               {...field("net")}
-              label={`NET to rent (${config.token_symbol})`}
+              label={t("powerup.netToRent", { symbol: config.token_symbol })}
               inputMode="decimal"
               value={formData.net_amount}
               onChange={(event) =>
@@ -249,14 +254,20 @@ const PowerUp = () => {
                   net_amount: event.target.value,
                 })
               }
-              placeholder={`Amount in ${config.token_symbol} to rent`}
+              placeholder={t("powerup.amountInToRent", {
+                symbol: config.token_symbol,
+              })}
             />
           </div>
 
           <p>
             {powerUpFees.days
-              ? `Estimated fee ≈ ${powerUpFees.fee} ${config.token_symbol} · Maximum payment ${tokenInputFormat(powerUpFees.max_payment)} ${config.token_symbol}`
-              : "PowerUp pricing unavailable."}
+              ? t("powerup.feeEstimate", {
+                  fee: tokenFormat(powerUpFees.fee),
+                  symbol: config.token_symbol,
+                  maximum: tokenFormat(powerUpFees.max_payment),
+                })
+              : t("powerup.powerupPricingUnavailable")}
           </p>
           {field("quote").error && (
             <p
@@ -275,8 +286,10 @@ const PowerUp = () => {
               type="submit"
               value={
                 powerUpFees.days
-                  ? `PowerUp for ${powerUpFees.days} day${Number(powerUpFees.days) === 1 ? "" : "s"}`
-                  : "PowerUp"
+                  ? t("powerup.powerUpDays", {
+                      count: Number(powerUpFees.days),
+                    })
+                  : t("common.powerup")
               }
               disabled={!powerUpFees.days}
             />

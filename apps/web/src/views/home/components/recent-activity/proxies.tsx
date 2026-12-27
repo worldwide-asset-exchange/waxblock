@@ -3,11 +3,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { TableHead, LoadingRows } from "../../../../app/components/table-parts";
+import { useTranslation, numberLocale } from "../../../../app/i18n";
 import ApiManager from "../../../../app/services/apiManager";
 import { getMediaUrl } from "../../../../app/utilities/media";
 import { randomNoImageByName } from "../../../../app/utilities/random";
 
 const Proxies = React.memo(function Proxies() {
+  const { t } = useTranslation();
+
   const {
     //  isLoading,
     // error,
@@ -49,11 +52,11 @@ const Proxies = React.memo(function Proxies() {
       <table>
         <TableHead
           columns={[
-            "Rank",
-            "Account",
-            "Total WAX",
-            "Proxied Accounts",
-            "Voting For",
+            t("common.rank"),
+            t("common.account"),
+            t("common.totalWax"),
+            t("home.proxiedAccounts"),
+            t("home.votingFor"),
           ]}
         />
         <tbody>
@@ -81,9 +84,9 @@ const Proxies = React.memo(function Proxies() {
                   </Link>
                 </div>
               </td>
-              <td>{proxy.proxied_eos.toLocaleString()}</td>
-              <td>{proxy.vote_count.toLocaleString()}</td>
-              <td>{proxy.producer_count.toLocaleString()}</td>
+              <td>{proxy.proxied_eos.toLocaleString(numberLocale)}</td>
+              <td>{proxy.vote_count.toLocaleString(numberLocale)}</td>
+              <td>{proxy.producer_count.toLocaleString(numberLocale)}</td>
             </tr>
           ))}
         </tbody>
@@ -98,7 +101,7 @@ const Proxies = React.memo(function Proxies() {
               handlePageClick(page + 1);
             }}
           >
-            view more
+            {t("common.viewMore")}
           </button>
         </div>
       ) : null}

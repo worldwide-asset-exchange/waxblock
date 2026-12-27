@@ -1,6 +1,8 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { Check, ChevronsUpDown } from "lucide-react";
 
+import { useTranslation } from "../../i18n";
+
 export type ComboboxOption = {
   value: string;
   label: string;
@@ -19,6 +21,8 @@ const ComboboxSelect = ({
   placeholder,
   onValueChange,
 }: ComboboxSelectProps) => {
+  const { t } = useTranslation();
+
   const selectedOption =
     options.find((option) => option.value === value) || null;
 
@@ -40,7 +44,7 @@ const ComboboxSelect = ({
         />
         <Combobox.Trigger
           className="wb-combobox-trigger"
-          aria-label="Open options"
+          aria-label={t("common.openOptions")}
         >
           <ChevronsUpDown size={16} aria-hidden="true" />
         </Combobox.Trigger>

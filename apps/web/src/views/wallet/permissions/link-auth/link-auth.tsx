@@ -3,6 +3,7 @@ import { use, useState, type FormEvent } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 import type { WalletTransaction } from "../../../../app/types/blockchain";
 import WalletInput from "../../components/wallet-input";
@@ -24,6 +25,8 @@ function ContractRow({
   remove: () => void;
   submitted: boolean;
 }) {
+  const { t } = useTranslation();
+
   const { code, action } = contract;
   const id = `contract-${index}`;
   const { data: suggestions } = useQuery({
@@ -50,7 +53,7 @@ function ContractRow({
     <div className="field_row_inner del_row">
       <div className="field_col">
         <WalletInput
-          label="Contract name"
+          label={t("permissions.contractName")}
           id={id}
           required
           error={submitted ? accountError(code) : undefined}
@@ -67,9 +70,11 @@ function ContractRow({
         </datalist>
       </div>
       <div className="field_col">
-        <label htmlFor={id + "-action"}>Contract action</label>
+        <label htmlFor={id + "-action"}>
+          {t("permissions.contractAction")}
+        </label>
         <select
-          aria-label="Contract action"
+          aria-label={t("permissions.contractAction")}
           className="cars"
           id={id + "-action"}
           required
@@ -80,8 +85,8 @@ function ContractRow({
             submitted && !action ? id + "-action-error" : undefined
           }
         >
-          <option value="">Select action</option>
-          <option value="All">All actions</option>
+          <option value="">{t("permissions.selectAction")}</option>
+          <option value="All">{t("permissions.allActions")}</option>
           {abi?.abi?.actions?.map((item) => (
             <option key={item.name} value={item.name}>
               {item.name}
@@ -90,7 +95,7 @@ function ContractRow({
         </select>
         {submitted && !action && (
           <p className="wallet-error" id={id + "-action-error"} role="alert">
-            Choose a contract action.
+            {t("permissions.chooseAContractAction")}
           </p>
         )}
       </div>
@@ -99,7 +104,7 @@ function ContractRow({
           <input
             type="button"
             className="delete_req"
-            value="Remove"
+            value={t("permissions.remove")}
             onClick={remove}
           />
         </div>
@@ -109,6 +114,8 @@ function ContractRow({
 }
 
 const LinkAuth = () => {
+  const { t } = useTranslation();
+
   const { session, walletAccount } = use(WalletContext);
   const [permission, setPermission] = useState("");
   const [contracts, setContracts] = useState<(Contract & { rowId: string })[]>([
@@ -161,7 +168,7 @@ const LinkAuth = () => {
   return (
     <>
       <Helmet>
-        <title>Link Auth Permissions | Wallet - WAX Explorer</title>
+        <title>{t("permissions.linkAuthPermissionsWalletWaxExplorer")}</title>
       </Helmet>
       <form
         id="linkAuth"
@@ -171,7 +178,7 @@ const LinkAuth = () => {
       >
         <div className="field_row1">
           <label htmlFor="link-permission">
-            Permission (only needed for linking)
+            {t("permissions.permissionOnlyNeededForLinking")}
           </label>
           <select
             id="link-permission"
@@ -181,7 +188,7 @@ const LinkAuth = () => {
             aria-invalid={missingPermission}
             aria-describedby={missingPermission ? "link-error" : undefined}
           >
-            <option value="">Select permission</option>
+            <option value="">{t("permissions.selectPermission")}</option>
             {walletAccount.account?.permissions?.map((item) => (
               <option key={item.perm_name} value={item.perm_name}>
                 {item.perm_name}
@@ -190,7 +197,7 @@ const LinkAuth = () => {
           </select>
           {missingPermission && (
             <p role="alert" id="link-error" className="wallet-error">
-              Choose a permission to link.
+              {t("permissions.chooseAPermissionToLink")}
             </p>
           )}
         </div>
@@ -214,7 +221,7 @@ const LinkAuth = () => {
           <input
             type="button"
             className="clone_perm"
-            value="Add contract +"
+            value={t("permissions.addContract")}
             onClick={() =>
               setContracts([
                 ...contracts,
@@ -224,8 +231,16 @@ const LinkAuth = () => {
           />
         </div>
         <div className="field_row">
-          <input type="submit" id="linkauth" value="Review link" />
-          <input type="submit" id="unlinkauth" value="Review unlink" />
+          <input
+            type="submit"
+            id="linkauth"
+            value={t("permissions.reviewLink")}
+          />
+          <input
+            type="submit"
+            id="unlinkauth"
+            value={t("permissions.reviewUnlink")}
+          />
         </div>
       </form>
       {review && (

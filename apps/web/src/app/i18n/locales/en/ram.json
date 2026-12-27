@@ -1,0 +1,21 @@
+{
+  "bytes": "{{bytes}} bytes",
+  "buyRamWalletWaxExplorer": "Buy RAM | Wallet - WAX Explorer",
+  "ramReceiver": "RAM receiver",
+  "buyRamIn": "Buy RAM in",
+  "ramToBuy": "RAM to buy ({{unit}})",
+  "ramPriceUnavailable": "RAM price unavailable.",
+  "buyOfRam": "Buy {{amount}} of RAM",
+  "buyRam": "Buy RAM",
+  "buySellRam": "Buy/Sell RAM",
+  "sellRam": "Sell RAM",
+  "amountExceedsAvailableRam": "Amount exceeds available RAM.",
+  "sellRamWalletWaxExplorer": "Sell RAM | Wallet - WAX Explorer",
+  "ramPurchased": "RAM Purchased:",
+  "byteUnit": "bytes",
+  "ramInUse": "RAM In Use:",
+  "ramAvailable": "RAM Available:",
+  "ramToSellBytes": "RAM to sell (bytes)",
+  "estimatedProceeds": "Estimated proceeds ≈ {{amount}} {{symbol}}",
+  "sellBytesOfRam": "Sell {{bytes}} bytes of RAM"
+}

@@ -1,3 +1,5 @@
+import { numberLocale, translate, useTranslation } from "../../i18n";
+
 type PaginationProps = {
   page: number;
   pageCount: number;
@@ -39,8 +41,10 @@ const Pagination = ({
   pageRangeDisplayed = 3,
   marginPagesDisplayed = 1,
   onPageChange,
-  ariaLabel = "Pagination",
+  ariaLabel = translate("common.pagination"),
 }: PaginationProps) => {
+  const { t } = useTranslation();
+
   if (pageCount <= 0) return null;
 
   const pages = getPages(
@@ -60,7 +64,7 @@ const Pagination = ({
         <button
           type="button"
           className="page-link"
-          aria-label="Previous page"
+          aria-label={t("common.previousPage")}
           disabled={page === 0}
           onClick={() => onPageChange(page - 1)}
         >
@@ -79,7 +83,7 @@ const Pagination = ({
             aria-current={pageNumber === page ? "page" : undefined}
             onClick={() => onPageChange(pageNumber)}
           >
-            {pageNumber + 1}
+            {(pageNumber + 1).toLocaleString(numberLocale)}
           </button>
         </li>
       ))}
@@ -87,7 +91,7 @@ const Pagination = ({
         <button
           type="button"
           className="page-link"
-          aria-label="Next page"
+          aria-label={t("common.nextPage")}
           disabled={page >= pageCount - 1}
           onClick={() => onPageChange(page + 1)}
         >

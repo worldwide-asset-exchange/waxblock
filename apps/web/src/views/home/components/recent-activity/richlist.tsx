@@ -1,10 +1,13 @@
 import { useState } from "react";
 
+import { useTranslation } from "../../../../app/i18n";
 import TopHolders from "./richlist/topholders";
 import TopRam from "./richlist/topram";
 import TopStake from "./richlist/topstake";
 
 const Richlist = () => {
+  const { t } = useTranslation();
+
   const [activeTab, setActiveTab] = useState("topStake");
 
   return (
@@ -17,7 +20,7 @@ const Richlist = () => {
               setActiveTab("topStake");
             }}
           >
-            Top Stake
+            {t("home.topStake")}
           </button>
         </li>
         <li className={`${activeTab === "topHolders" ? "active" : ""}`}>
@@ -27,7 +30,7 @@ const Richlist = () => {
               setActiveTab("topHolders");
             }}
           >
-            Top Holders
+            {t("home.topHolders")}
           </button>
         </li>
         <li className={`${activeTab === "topRam" ? "active" : ""}`}>
@@ -37,7 +40,7 @@ const Richlist = () => {
               setActiveTab("topRam");
             }}
           >
-            Top RAM
+            {t("home.topRam")}
           </button>
         </li>
       </ul>

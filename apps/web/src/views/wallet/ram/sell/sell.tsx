@@ -4,11 +4,14 @@ import { useOutletContext } from "react-router";
 
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import { numberFormat, tokenFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
 import { useWalletForm, bytesError } from "../../use-wallet-form";
 
 const Sell = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session, walletAccount } = wallet;
   const { account } = walletAccount;
@@ -26,7 +29,7 @@ const Sell = () => {
         bytesError(formData.bytes) ||
         (account?.ram_quota >= 0 &&
         Number(formData.bytes) > account.ram_quota - account.ram_usage
-          ? "Amount exceeds available RAM."
+          ? t("ram.amountExceedsAvailableRam")
           : undefined),
     },
     () => {
@@ -49,7 +52,7 @@ const Sell = () => {
   return (
     <>
       <Helmet>
-        <title>Sell RAM | Wallet - WAX Explorer</title>
+        <title>{t("ram.sellRamWalletWaxExplorer")}</title>
       </Helmet>
 
       <form
@@ -61,16 +64,17 @@ const Sell = () => {
         {account?.ram_quota != null && account?.ram_usage != null ? (
           <>
             <p>
-              <strong>RAM Purchased:</strong> {numberFormat(account.ram_quota)}{" "}
-              bytes
+              <strong>{t("ram.ramPurchased")}</strong>{" "}
+              {numberFormat(account.ram_quota)} {t("ram.byteUnit")}
             </p>
             <p>
-              <strong>RAM In Use:</strong> {numberFormat(account.ram_usage)}{" "}
-              bytes
+              <strong>{t("ram.ramInUse")}</strong>{" "}
+              {numberFormat(account.ram_usage)} {t("ram.byteUnit")}
             </p>
             <p>
-              <strong>RAM Available:</strong>{" "}
-              {numberFormat(account.ram_quota - account.ram_usage)} bytes
+              <strong>{t("ram.ramAvailable")}</strong>{" "}
+              {numberFormat(account.ram_quota - account.ram_usage)}{" "}
+              {t("ram.byteUnit")}
             </p>
             <br />
           </>
@@ -79,7 +83,7 @@ const Sell = () => {
         <div className="field_row1">
           <WalletInput
             {...field("bytes")}
-            label="RAM to sell (bytes)"
+            label={t("ram.ramToSellBytes")}
             inputMode="numeric"
             required
             value={formData.bytes}
@@ -89,8 +93,11 @@ const Sell = () => {
           />
           <p>
             {ramPrice > 0 && Number.isFinite(ramPrice)
-              ? `Estimated proceeds ≈ ${tokenFormat(Number(formData.bytes) * ramPrice)} ${config.token_symbol}`
-              : "RAM price unavailable."}
+              ? t("ram.estimatedProceeds", {
+                  amount: tokenFormat(Number(formData.bytes) * ramPrice),
+                  symbol: config.token_symbol,
+                })
+              : t("ram.ramPriceUnavailable")}
           </p>
         </div>
 
@@ -99,8 +106,8 @@ const Sell = () => {
             type="submit"
             value={`${
               Number(formData.bytes) > 0
-                ? `Sell ${formData.bytes} bytes of RAM`
-                : `Sell RAM`
+                ? t("ram.sellBytesOfRam", { bytes: formData.bytes })
+                : t("ram.sellRam")
             }`}
           />
         </div>

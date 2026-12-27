@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
+import { useTranslation } from "../../app/i18n";
 import Explorer from "./components/explorer";
 import LatestActivity from "./components/latest-activity";
 import RecentActivity from "./components/recent-activity";
@@ -11,6 +12,8 @@ import { useNetworkActivity } from "./use-network-activity";
 import "./home.css";
 
 const Home = () => {
+  const { t } = useTranslation();
+
   const activity = useNetworkActivity();
   const explorerRef = useRef<HTMLDivElement>(null);
   const [showExplorer, setShowExplorer] = useState(false);
@@ -38,7 +41,7 @@ const Home = () => {
   return (
     <div className="wax-home">
       <Helmet>
-        <title>The Official WAX Blockchain Explorer</title>
+        <title>{t("home.theOfficialWaxBlockchainExplorer")}</title>
       </Helmet>
       <section
         className="cont_sec home-network"
@@ -54,7 +57,7 @@ const Home = () => {
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
-              Contract activity and network TPS
+              {t("home.contractActivityAndNetworkTps")}
               {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </button>
             <div id="home-charts" ref={explorerRef}>

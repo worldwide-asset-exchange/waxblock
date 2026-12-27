@@ -1,0 +1,14 @@
+{
+  "pageTitle": "{{id}} | Block - WAX Explorer",
+  "block": "Block #{{number}}",
+  "bytes": "{{bytes}} bytes",
+  "previousBlock": "Previous block",
+  "nextBlock": "Next block",
+  "blockDetails": "Block details",
+  "blockActivity": "Block activity",
+  "noTransactionsInThisBlock": "No transactions in this block.",
+  "expiration": "Expiration",
+  "cpuUsage": "CPU Usage",
+  "netUsage": "NET Usage",
+  "numberOfActions": "Number of Actions"
+}

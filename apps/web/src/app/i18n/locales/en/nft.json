@@ -1,0 +1,13 @@
+{
+  "noNftsFound": "No Nfts found",
+  "assetId": "Asset ID:",
+  "owner": "Owner:",
+  "author": "Author:",
+  "collection": "Collection:",
+  "schema": "Schema:",
+  "templateId": "Template ID:",
+  "transferrable": "Transferrable",
+  "burnable": "Burnable",
+  "immutableProperties": "Immutable Properties",
+  "mutableProperties": "Mutable Properties"
+}

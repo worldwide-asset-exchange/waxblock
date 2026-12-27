@@ -3,9 +3,12 @@ import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
 import { Link, useParams } from "react-router";
 
+import { useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 
 const Key = () => {
+  const { t } = useTranslation();
+
   const params = useParams();
 
   const {
@@ -19,26 +22,28 @@ const Key = () => {
   });
 
   if (!params.key) {
-    return <h2>No Account found</h2>;
+    return <h2>{t("key.noAccountFound")}</h2>;
   }
 
   return (
     <>
       <Helmet>
-        <title>Key | WAX Explorer</title>
+        <title>{t("key.keyWaxExplorer")}</title>
       </Helmet>
 
       <div className="block_detail_sec">
         <div className="cont_sec tab_sec">
-          <h2>WAX Accounts</h2>
-          <p>Key: {params.key}</p>
+          <h2>{t("key.waxAccounts")}</h2>
+          <p>
+            {t("key.key")} {params.key}
+          </p>
 
           <table>
             <tbody>
               {isLoading ? <Skeleton /> : null}
               {!isLoading && (error || !keyAccounts?.account_names?.length) ? (
                 <tr>
-                  <td>No Accounts found</td>
+                  <td>{t("key.noAccountsFound")}</td>
                 </tr>
               ) : null}
               {keyAccounts?.account_names &&

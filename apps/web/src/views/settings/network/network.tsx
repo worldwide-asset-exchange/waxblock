@@ -2,6 +2,8 @@ import { Select } from "@base-ui/react/select";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useCallback, use, useEffect, useRef, useState } from "react";
 
+import { i18n, translate, useTranslation } from "../../../app/i18n";
+
 import "./network.css";
 
 import config from "../../../app/config";
@@ -35,7 +37,12 @@ const EndpointLabel = ({
       </span>
       <span className="endpoint-details">
         {health?.dataSince !== undefined
-          ? `Data since ~${new Date(health.dataSince).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}`
+          ? translate("settings.dataSince", {
+              date: new Date(health.dataSince).toLocaleDateString(
+                i18n.language,
+                { year: "numeric", month: "short", day: "numeric" },
+              ),
+            })
           : endpoint}
       </span>
     </span>
@@ -48,9 +55,9 @@ const EndpointLabel = ({
     >
       <span>
         {!health
-          ? "Checking..."
+          ? translate("settings.checking")
           : health.ping === null
-            ? "Unavailable"
+            ? translate("common.unavailable")
             : `${health.ping} ms`}
       </span>
       {health?.coverage && (
@@ -62,10 +69,10 @@ const EndpointLabel = ({
           }
         >
           {health.coverage === "full"
-            ? "Full history"
+            ? translate("settings.fullHistory")
             : health.coverage === "partial"
-              ? "Partial history"
-              : "Unknown coverage"}
+              ? translate("settings.partialHistory")
+              : translate("settings.unknownCoverage")}
         </span>
       )}
     </span>
@@ -79,6 +86,8 @@ const EndpointSelector = ({
   setting: EndpointSetting;
   endpoints: string[];
 }) => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const [index, setIndex] = useState(() =>
     loadIndex(setting.storageKey, endpoints),
@@ -118,7 +127,7 @@ const EndpointSelector = ({
           id={`${setting.key}-label`}
           htmlFor={`${setting.key.toLowerCase()}-endpoint`}
         >
-          {setting.label}
+          {t(setting.labelKey)}
         </label>
       </div>
       <div className="field_col">
@@ -152,7 +161,7 @@ const EndpointSelector = ({
                     health={health[endpoints[selected]]}
                   />
                 ) : (
-                  "No endpoints configured"
+                  t("settings.noEndpointsConfigured")
                 )
               }
             </Select.Value>
@@ -198,9 +207,9 @@ const EndpointSelector = ({
         >
           {endpoints.length > 0 &&
           endpoints.every((endpoint) => health[endpoint]?.ping === null)
-            ? "No healthy endpoints available."
+            ? t("settings.noHealthyEndpointsAvailable")
             : health[endpoints[index]]?.ping === null
-              ? "Finding a healthy endpoint..."
+              ? t("settings.findingAHealthyEndpoint")
               : ""}
         </p>
       </div>
@@ -209,16 +218,18 @@ const EndpointSelector = ({
 };
 
 const Network = () => {
+  const { t } = useTranslation();
+
   const [lists] = useState(getEndpointLists);
   if (config.network_type === "localnet")
     return (
       <div className="form_box active">
-        <h2>Network settings are not available for localnet.</h2>
+        <h2>{t("settings.networkSettingsAreNotAvailableForLocalnet")}</h2>
       </div>
     );
   return (
     <div className="form_box active">
-      <h2>Network Settings</h2>
+      <h2>{t("settings.networkSettings")}</h2>
       <form>
         {endpointSettings.map((setting) => (
           <EndpointSelector

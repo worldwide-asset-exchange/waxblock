@@ -1,5 +1,13 @@
 import { X } from "lucide-react";
-import { useCallback, use, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   createSearchParams,
   Link,
@@ -9,10 +17,13 @@ import {
 
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
+import { languages, translate, useTranslation } from "../../app/i18n";
 import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
 import ManageAccounts from "./manage-accounts";
 import NetworkSelector from "./network-selector";
 import Search from "./search";
+
+const LanguageSelector = lazy(() => import("./language-selector"));
 
 type HeaderMenuProps = {
   activeMenu: string;
@@ -26,24 +37,58 @@ const collapsedHeaderQuery = "(max-width: 1200px)";
 
 const moreMenuGroups = [
   {
-    title: "Statistics",
+    title: "navigation.statistics" as const,
     links: [
-      { label: "Chain", to: "/chain" },
+      {
+        label: "navigation.chain" as const,
+        to: "/chain",
+      },
       ...(config.network_type === "localnet"
         ? []
-        : [{ label: "Transactions", to: "/transactions" }]),
-      { label: "Protocol Features", to: "/protocol-features" },
+        : [
+            {
+              label: "common.transactions" as const,
+              to: "/transactions",
+            },
+          ]),
+      {
+        label: "common.protocolFeatures" as const,
+        to: "/protocol-features",
+      },
     ],
   },
-  { title: "Validators", links: [{ label: "Vote", to: "/vote" }] },
-  { title: "Accounts", links: [{ label: "Name Bids", to: "/namebids" }] },
   {
-    title: "Misc",
-    links: [{ label: "Tokens", to: "/tokens" }],
+    title: "navigation.validators" as const,
+    links: [
+      {
+        label: "common.vote" as const,
+        to: "/vote",
+      },
+    ],
+  },
+  {
+    title: "common.accounts" as const,
+    links: [
+      {
+        label: "common.nameBids" as const,
+        to: "/namebids",
+      },
+    ],
+  },
+  {
+    title: "navigation.misc" as const,
+    links: [
+      {
+        label: "common.tokens" as const,
+        to: "/tokens",
+      },
+    ],
   },
 ];
 
 const MoreMenu = ({ active }: { active: boolean }) => {
+  const { t } = useTranslation();
+
   const [open, setOpen] = useState<"hover" | "pinned" | null>(null);
   const menuRef = useRef<HTMLLIElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -97,19 +142,19 @@ const MoreMenu = ({ active }: { active: boolean }) => {
         aria-controls="more-links"
         onClick={() => setOpen(open === "pinned" ? null : "pinned")}
       >
-        More
+        {t("navigation.more")}
       </button>
       <div className="sub_menu" id="more-links" hidden={!open}>
         <div className="sub_menu_inner">
           {moreMenuGroups.map(({ title, links }) => (
             <ul key={title}>
               <li>
-                <h3>{title}</h3>
+                <h3>{t(title)}</h3>
               </li>
               {links.map(({ label, to }) => (
                 <li key={to}>
                   <Link to={to} onClick={() => setOpen(null)}>
-                    {label}
+                    {t(label)}
                   </Link>
                 </li>
               ))}
@@ -131,17 +176,17 @@ const HeaderMenu = ({
   <ul className="site_menu">
     <li className={activeMenu === "home" ? "active" : ""}>
       <Link to="/" onClick={onNavigate}>
-        Home
+        {translate("navigation.home")}
       </Link>
     </li>
     <li className={activeMenu === "account" ? "active" : ""}>
       <Link to={`/account/${actor ?? ""}`} onClick={onNavigate}>
-        Account
+        {translate("common.account")}
       </Link>
     </li>
     <li className={activeMenu === "wallet" ? "active" : ""}>
       <Link to="/wallet" onClick={onNavigate}>
-        Wallet
+        {translate("common.wallet")}
       </Link>
     </li>
     {drawer ? (
@@ -149,7 +194,7 @@ const HeaderMenu = ({
         links.map(({ label, to }) => (
           <li key={to} className={currentPath === to ? "active" : ""}>
             <Link to={to} onClick={onNavigate}>
-              {label}
+              {translate(label)}
             </Link>
           </li>
         )),
@@ -161,13 +206,15 @@ const HeaderMenu = ({
       className={`mobile_settings ${activeMenu === "settings" ? "active" : ""}`}
     >
       <Link to="/settings" onClick={onNavigate}>
-        Settings
+        {translate("common.settings")}
       </Link>
     </li>
   </ul>
 );
 
 const Header = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -229,30 +276,33 @@ const Header = () => {
                   return (
                     <img
                       src="/common/images/wax-block-header-logo.png"
-                      alt="WAXBlock home"
+                      alt={t("navigation.waxblockHome")}
                     />
                   );
                 case "testnet":
                   return (
                     <img
                       src="/common/images/wax-testnet-block-header-logo.png"
-                      alt="WAXBlock home"
+                      alt={t("navigation.waxblockHome")}
                     />
                   );
                 case "localnet":
                   return (
                     <img
                       src="/common/images/wax-localnet-block-header-logo.png"
-                      alt="WAXBlock home"
+                      alt={t("navigation.waxblockHome")}
                     />
                   );
               }
             })()}
           </Link>
           <Link to="/" className="header_logo_mobile">
-            <img src="/common/images/wax-mobile-icon.png" alt="WAXBlock home" />
+            <img
+              src="/common/images/wax-mobile-icon.png"
+              alt={t("navigation.waxblockHome")}
+            />
           </Link>
-          <nav className="desktop_header_nav" aria-label="Main">
+          <nav className="desktop_header_nav" aria-label={t("common.main")}>
             <HeaderMenu
               activeMenu={activeMenu}
               actor={session?.actor.toString()}
@@ -271,11 +321,11 @@ const Header = () => {
             closedby="any"
           >
             <div className="mobile_nav_header">
-              <h2 id="mobile-nav-title">Menu</h2>
+              <h2 id="mobile-nav-title">{t("navigation.menu")}</h2>
               <button
                 type="button"
                 onClick={closeMobileMenu}
-                aria-label="Close navigation"
+                aria-label={t("navigation.closeNavigation")}
               >
                 <X aria-hidden="true" />
               </button>
@@ -288,7 +338,7 @@ const Header = () => {
               onNavigate={closeMobileMenu}
             />
             <div className="mobile_nav_network">
-              <h3>Network</h3>
+              <h3>{t("common.network")}</h3>
               <NetworkSelector
                 id="network_selector_mobile"
                 className="network_selector_mobile"
@@ -302,8 +352,8 @@ const Header = () => {
             <Link
               to="/settings"
               className="notifications settings_link"
-              aria-label="Settings"
-              title="Settings"
+              aria-label={t("common.settings")}
+              title={t("common.settings")}
             >
               <img src="/common/images/settings-icon.svg" alt="" />
             </Link>
@@ -311,8 +361,8 @@ const Header = () => {
               <Link
                 to="/wallet/msig"
                 className="notifications multisig_indicator"
-                aria-label="Open multisig transaction builder"
-                title="Multisig mode is on"
+                aria-label={t("navigation.openMultisigTransactionBuilder")}
+                title={t("navigation.multisigModeIsOn")}
               >
                 <img
                   src="/common/images/multisig-icon.png"
@@ -321,13 +371,18 @@ const Header = () => {
                 />
               </Link>
             ) : null}
+            {Object.keys(languages).length > 1 && (
+              <Suspense fallback={null}>
+                <LanguageSelector />
+              </Suspense>
+            )}
             <NetworkSelector className="network_selector_desktop" />
             <ManageAccounts />
           </div>
           <button
             type="button"
             className={`toggle_menu ${mobileMenuOpen ? "active" : ""}`}
-            aria-label="Open navigation"
+            aria-label={t("navigation.openNavigation")}
             aria-controls="mobile-nav"
             aria-expanded={mobileMenuOpen}
             onClick={openMobileMenu}

@@ -1,19 +1,22 @@
 import { Outlet } from "react-router";
 
+import { useTranslation } from "../../../app/i18n";
 import WalletTabs from "../components/wallet-tabs";
 
 const Resources = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="form_box manage_form active">
-      <h2>Manage CPU/NET</h2>
+      <h2>{t("resources.manageCpuNet")}</h2>
 
       <WalletTabs
-        label="Wallet resources"
+        label={t("resources.walletResources")}
         base="/wallet/resources"
         tabs={[
-          ["stake", "Stake"],
-          ["unstake", "Unstake"],
-          ["refund", "Refund"],
+          ["stake", t("resources.stake")],
+          ["unstake", t("resources.unstake")],
+          ["refund", t("resources.refund")],
         ]}
       />
 

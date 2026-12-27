@@ -2,6 +2,8 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
 
+import { useTranslation } from "../i18n";
+
 function ErrorFallback({
   error,
   resetErrorBoundary,
@@ -9,6 +11,8 @@ function ErrorFallback({
   error: Error;
   resetErrorBoundary: () => void;
 }) {
+  const { t } = useTranslation();
+
   const { pathname } = useLocation();
   const originalPathnameRef = useRef(pathname);
 
@@ -27,10 +31,10 @@ function ErrorFallback({
       style={{ height: "350px" }}
     >
       <div role="alert">
-        <p>Something went wrong:</p>
+        <p>{t("common.somethingWentWrong")}</p>
         <pre>{error.message}</pre>
         <button onClick={refreshPage} className="btn btn-primary">
-          Try Refresh
+          {t("common.tryRefresh")}
         </button>
       </div>
     </div>

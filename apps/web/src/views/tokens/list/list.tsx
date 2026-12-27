@@ -8,6 +8,7 @@ import TokenLogo from "../../../app/components/token-logo";
 import Pagination from "../../../app/components/ui/Pagination";
 import config from "../../../app/config";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
+import { useTranslation } from "../../../app/i18n";
 import ApiManager from "../../../app/services/apiManager";
 import Change from "../change";
 import {
@@ -28,32 +29,36 @@ type Listing = MarketToken & {
 };
 
 const sorts = {
-  rank: "Rank",
-  symbol: "Token",
-  cap: "Market cap",
-  priceUsd: "Price (USD)",
-  change: "24h change",
-  volume: "24h volume",
-  issued: "Issued supply",
-  account: "Contract",
-};
+  rank: "common.rank",
+  symbol: "common.token",
+  cap: "common.marketCap",
+  priceUsd: "tokens.priceUsd",
+  change: "tokens.dailyChange",
+  volume: "tokens.dailyVolume",
+  issued: "tokens.issuedSupply",
+  account: "common.contract",
+} as const;
 const filters = {
-  all: "All tokens",
-  priced: "Priced",
-  unpriced: "Unpriced",
-  included: "Included",
-  excluded: "Excluded",
-};
+  all: "tokens.allTokens",
+  priced: "tokens.priced",
+  unpriced: "tokens.unpriced",
+  included: "tokens.included",
+  excluded: "tokens.excluded",
+} as const;
 
 type Sort = keyof typeof sorts;
 const columns = Object.keys(sorts) as Sort[];
 
 function TokensList() {
+  const { t } = useTranslation();
+
   if (config.network_type !== "mainnet") {
     return (
       <div className="cont_sec token_sec">
-        <h2>WAX Tokens</h2>
-        <p>Token listings unavailable on {config.network_type}.</p>
+        <h2>{t("tokens.waxTokens")}</h2>
+        <p>
+          {t("tokens.listingsUnavailable", { network: config.network_type })}
+        </p>
       </div>
     );
   }
@@ -61,6 +66,8 @@ function TokensList() {
 }
 
 function MainnetTokens() {
+  const { t } = useTranslation();
+
   const getLogoCandidates = useTokenLogos();
   const { data: stats, isLoading: loadingStats } = useQuery(tokenStatsQuery);
   const { data: tokens, isLoading } = useQuery({
@@ -166,12 +173,15 @@ function MainnetTokens() {
       <div className="cont_sec tab_sec token_sec token-catalog">
         <div className="token-list-heading">
           <h2 ref={headingRef} tabIndex={-1}>
-            WAX Tokens
+            {t("tokens.waxTokens")}
             {rows.length > 0 && (
-              <span role="status">
+              <span role="status" dir="ltr">
                 {filteredTokens.length === rows.length
-                  ? rows.length
-                  : `${filteredTokens.length} / ${rows.length}`}
+                  ? amount(rows.length)
+                  : t("tokens.filteredCount", {
+                      shown: amount(filteredTokens.length),
+                      total: amount(rows.length),
+                    })}
               </span>
             )}
           </h2>
@@ -204,16 +214,16 @@ function MainnetTokens() {
                 <tr>
                   <td colSpan={8}>
                     {!Array.isArray(tokens)
-                      ? "Token data unavailable."
+                      ? t("tokens.tokenDataUnavailable")
                       : rows.length
-                        ? "No matching tokens."
-                        : "No tokens listed."}
+                        ? t("tokens.noMatchingTokens")
+                        : t("tokens.noTokensListed")}
                   </td>
                 </tr>
               )}
               {currentItems.map(({ token, market }, index) => (
                 <tr key={token.key}>
-                  <td>{offset + index + 1}</td>
+                  <td>{amount(offset + index + 1)}</td>
                   <td>
                     <Link
                       className="token-identity"
@@ -239,22 +249,26 @@ function MainnetTokens() {
                       </span>
                     </Link>
                   </td>
-                  <td data-label="Market cap">
+                  <td data-label={t("common.marketCap")}>
                     {usd(market.cap, true)}
                     {market.warning && (
-                      <small className="token-warning">{market.warning}</small>
+                      <small className="token-warning">
+                        {t(market.warning)}
+                      </small>
                     )}
                   </td>
-                  <td data-label="Price (USD)">
+                  <td data-label={t("tokens.priceUsd")}>
                     {market.indicative && (
                       <span
-                        title="Unreliable price"
-                        aria-label="Unreliable price"
+                        title={t("tokens.unreliablePrice")}
+                        aria-label={t("tokens.unreliablePrice")}
                       >
                         ≈
                       </span>
                     )}
-                    {market.flagged ? "Flagged" : price(market.priceUsd)}
+                    {market.flagged
+                      ? t("tokens.flagged")
+                      : price(market.priceUsd)}
                     {!market.system && market.priceWax !== null && (
                       <small
                         className={
@@ -267,14 +281,16 @@ function MainnetTokens() {
                       </small>
                     )}
                   </td>
-                  <td data-label="Change (24h)">
+                  <td data-label={t("tokens.change24h")}>
                     <Change value={market.change} />
                   </td>
-                  <td data-label="Volume (24h)">{usd(market.volume, true)}</td>
-                  <td data-label="Issued supply">
-                    {amount(market.issued, token.symbol)}
+                  <td data-label={t("tokens.volume24h")}>
+                    {usd(market.volume, true)}
                   </td>
-                  <td data-label="Contract">
+                  <td data-label={t("tokens.issuedSupply")}>
+                    <bdi dir="ltr">{amount(market.issued, token.symbol)}</bdi>
+                  </td>
+                  <td data-label={t("common.contract")}>
                     <Link to={`/account/${token.account}`}>
                       {token.account}
                     </Link>
@@ -308,6 +324,8 @@ type SortProps = {
 };
 
 function TokenHeaders({ sort, ascending, sortBy }: SortProps) {
+  const { t } = useTranslation();
+
   return (
     <thead>
       <tr>
@@ -322,7 +340,7 @@ function TokenHeaders({ sort, ascending, sortBy }: SortProps) {
             <th
               key={field}
               scope="col"
-              aria-label={sorts[field]}
+              aria-label={t(sorts[field])}
               aria-sort={
                 active
                   ? field === "rank"
@@ -335,10 +353,14 @@ function TokenHeaders({ sort, ascending, sortBy }: SortProps) {
             >
               <button
                 type="button"
-                aria-label={field === "rank" ? "Default ranking" : sorts[field]}
+                aria-label={
+                  field === "rank"
+                    ? t("tokens.defaultRanking")
+                    : t(sorts[field])
+                }
                 onClick={() => sortBy(field)}
               >
-                {field === "rank" ? "#" : sorts[field]}
+                {field === "rank" ? "#" : t(sorts[field])}
                 {field !== "rank" && <Arrow aria-hidden="true" size={14} />}
               </button>
             </th>
@@ -361,20 +383,22 @@ function TokenControls({
   filter: string;
   update: (changes: Record<string, string>) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="token_search token-controls">
       <label className="token-search-field">
         <Search size={17} aria-hidden="true" />
         <input
           type="search"
-          placeholder="Symbol, name or contract"
-          aria-label="Search tokens"
+          placeholder={t("tokens.symbolNameOrContract")}
+          aria-label={t("tokens.searchTokens")}
           value={search}
           onChange={(event) => update({ q: event.target.value })}
         />
       </label>
       <select
-        aria-label="Filter tokens"
+        aria-label={t("tokens.filterTokens")}
         value={filter}
         onChange={(event) =>
           update({
@@ -382,32 +406,34 @@ function TokenControls({
           })
         }
       >
-        <option value="all">{filters.all}</option>
-        <optgroup label="USD price">
-          <option value="priced">{filters.priced}</option>
-          <option value="unpriced">{filters.unpriced}</option>
+        <option value="all">{t(filters.all)}</option>
+        <optgroup label={t("tokens.usdPrice")}>
+          <option value="priced">{t(filters.priced)}</option>
+          <option value="unpriced">{t(filters.unpriced)}</option>
         </optgroup>
-        <optgroup label="Cap estimate">
-          <option value="included">{filters.included}</option>
-          <option value="excluded">{filters.excluded}</option>
+        <optgroup label={t("tokens.capEstimate")}>
+          <option value="included">{t(filters.included)}</option>
+          <option value="excluded">{t(filters.excluded)}</option>
         </optgroup>
       </select>
       <div className="token-sort">
         <select
-          aria-label="Sort tokens by"
+          aria-label={t("tokens.sortTokensBy")}
           value={sort}
           onChange={(event) => sortBy(event.target.value as Sort)}
         >
           {columns.map((key) => (
             <option key={key} value={key}>
-              {sorts[key]}
+              {t(sorts[key])}
             </option>
           ))}
         </select>
         {sort !== "rank" && (
           <button
             type="button"
-            aria-label={ascending ? "Sort descending" : "Sort ascending"}
+            aria-label={
+              ascending ? t("tokens.sortDescending") : t("tokens.sortAscending")
+            }
             onClick={() => sortBy(sort)}
           >
             {ascending ? <ArrowUp size={17} /> : <ArrowDown size={17} />}
@@ -420,7 +446,7 @@ function TokenControls({
           className="token-reset"
           onClick={() => update({ q: "", filter: "", sort: "", order: "" })}
         >
-          Reset
+          {t("tokens.reset")}
         </button>
       )}
     </div>
@@ -436,11 +462,13 @@ function TokenSummary({
   isLoading: boolean;
   waitingForWax: boolean;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="token-summary">
       <dl>
         <div>
-          <dt>WAX price</dt>
+          <dt>{t("common.waxPrice")}</dt>
           <dd>
             {waitingForWax && summary.waxPrice === null ? (
               <Skeleton />
@@ -450,7 +478,7 @@ function TokenSummary({
           </dd>
         </div>
         <div>
-          <dt>WAX market cap</dt>
+          <dt>{t("tokens.waxMarketCap")}</dt>
           <dd>
             {waitingForWax && summary.waxCap === null ? (
               <Skeleton />
@@ -462,11 +490,11 @@ function TokenSummary({
         {(isLoading || summary.subtotal !== null) && (
           <>
             <div>
-              <dt>Other tokens (est.)</dt>
+              <dt>{t("tokens.otherTokensEst")}</dt>
               <dd>{isLoading ? <Skeleton /> : usd(summary.subtotal)}</dd>
             </div>
             <div>
-              <dt>Combined cap (est.)</dt>
+              <dt>{t("tokens.combinedCapEst")}</dt>
               <dd>
                 {waitingForWax && summary.combined === null ? (
                   <Skeleton />

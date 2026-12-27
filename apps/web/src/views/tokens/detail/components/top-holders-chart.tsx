@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 
+import { useTranslation } from "../../../../app/i18n";
 import { percent } from "../../market";
 
 type Props = {
@@ -8,6 +9,8 @@ type Props = {
 };
 
 const TopHoldersChart = ({ holders, issued }: Props) => {
+  const { t } = useTranslation();
+
   const held = holders.reduce((sum, holder) => sum + holder.balance, 0);
   // Avoid displaying floating-point residue as a separate share.
   const remaining = issued - held;
@@ -23,7 +26,7 @@ const TopHoldersChart = ({ holders, issued }: Props) => {
   return (
     <ol
       className="holder-distribution"
-      aria-label="Top holders and remaining issued supply"
+      aria-label={t("tokens.topHoldersAndRemainingIssuedSupply")}
     >
       {rows.map(({ account, balance }, index) => {
         const share = (balance / issued) * 100;
@@ -35,7 +38,7 @@ const TopHoldersChart = ({ holders, issued }: Props) => {
                 {account}
               </Link>
             ) : (
-              <strong>Remaining supply</strong>
+              <strong>{t("tokens.remainingSupply")}</strong>
             )}
             <div className="holder-track" aria-hidden="true">
               <div style={{ width: `${share}%` }} />

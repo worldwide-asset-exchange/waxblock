@@ -1,0 +1,8 @@
+{
+  "protocolFeaturesWaxExplorer": "Protocol Features | WAX Explorer",
+  "activatedCount": "Activated Protocol Features ({{count}})",
+  "activationBlock": "Activation Block",
+  "feature": "Feature",
+  "featureDescription": "Feature Description",
+  "inactiveFeatures": "Not Activated Protocol Features (2)"
+}

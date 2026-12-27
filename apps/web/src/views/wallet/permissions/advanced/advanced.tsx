@@ -2,6 +2,7 @@ import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import type {
   ChainAction,
   WalletTransaction,
@@ -30,6 +31,8 @@ type PermissionFormProps = {
   setFormData: React.Dispatch<React.SetStateAction<AdvancedFormData>>;
 };
 const Advanced = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const { account } = wallet.walletAccount;
@@ -114,21 +117,22 @@ const Advanced = () => {
   const { field, onSubmit } = useWalletForm(
     {
       permission:
-        accountError(formData.permission) && "Enter a valid permission name.",
+        accountError(formData.permission) &&
+        t("permissions.enterAValidPermissionName"),
       parent:
         formData.permission === "owner"
           ? formData.parent
-            ? "Owner must have no parent."
+            ? t("permissions.ownerMustHaveNoParent")
             : undefined
           : accountError(formData.parent) ||
               formData.parent === formData.permission
-            ? "Enter a different, valid parent permission."
+            ? t("permissions.enterADifferentValidParentPermission")
             : undefined,
       threshold:
         Number.isInteger(Number(formData.threshold)) &&
         Number(formData.threshold) > 0
           ? undefined
-          : "Enter a positive whole number.",
+          : t("permissions.enterAPositiveWholeNumber"),
     },
     () => {
       const walletTransaction: WalletTransaction = {
@@ -157,7 +161,9 @@ const Advanced = () => {
         }
       } catch (error) {
         setAuthorityError(
-          error instanceof Error ? error.message : "Invalid authority.",
+          error instanceof Error
+            ? error.message
+            : t("permissions.invalidAuthority"),
         );
         return;
       }
@@ -187,7 +193,7 @@ const Advanced = () => {
   return (
     <>
       <Helmet>
-        <title>Advanced Permissions | Wallet - WAX Explorer</title>
+        <title>{t("permissions.advancedPermissionsWalletWaxExplorer")}</title>
       </Helmet>
 
       <form
@@ -199,7 +205,9 @@ const Advanced = () => {
       >
         <div className="field_row">
           <div className="field_col">
-            <label htmlFor="change-permission">Change permission</label>
+            <label htmlFor="change-permission">
+              {t("permissions.changePermission")}
+            </label>
             <select
               id="change-permission"
               className="cars"
@@ -208,7 +216,7 @@ const Advanced = () => {
                 setFormData(buildPermissionFormData(event.target.value))
               }
             >
-              <option value="">--New--</option>
+              <option value="">{t("permissions.new")}</option>
               {account?.permissions?.map((permission) => (
                 <option key={permission.perm_name} value={permission.perm_name}>
                   {permission.perm_name}
@@ -222,7 +230,9 @@ const Advanced = () => {
                 <input
                   type="button"
                   className="delete_pubkey"
-                  value={`Review deletion of ${formData.current_permission}`}
+                  value={t("permissions.reviewDeletionOf", {
+                    permission: formData.current_permission,
+                  })}
                   onClick={() => {
                     handleDeleteAuth(formData.current_permission);
                   }}
@@ -246,7 +256,7 @@ const Advanced = () => {
           <input
             type="button"
             className="clone_perm"
-            value="Add authority +"
+            value={t("permissions.addAuthority")}
             onClick={() => {
               addAuthority();
             }}
@@ -258,7 +268,10 @@ const Advanced = () => {
               {authorityError}
             </p>
           )}
-          <input type="submit" value="Review permission changes" />
+          <input
+            type="submit"
+            value={t("permissions.reviewPermissionChanges")}
+          />
         </div>
       </form>
       {review && (
@@ -275,6 +288,8 @@ function AuthorityFields({
   setFormData,
   removeAuthority,
 }: PermissionFormProps & { removeAuthority: (index: number) => void }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {formData.authorities.map((authority, index) => (
@@ -283,7 +298,9 @@ function AuthorityFields({
             <div className="field_col">
               <div className="field_row">
                 <div className="field_col">
-                  <label htmlFor={`authority-${index}-type`}>Type</label>
+                  <label htmlFor={`authority-${index}-type`}>
+                    {t("permissions.type")}
+                  </label>
                   <select
                     id={`authority-${index}-type`}
                     className="cars"
@@ -305,15 +322,15 @@ function AuthorityFields({
                       });
                     }}
                   >
-                    <option value="key">Key</option>
-                    <option value="account">Account</option>
-                    <option value="wait">Wait secs</option>
+                    <option value="key">{t("common.key")}</option>
+                    <option value="account">{t("common.account")}</option>
+                    <option value="wait">{t("permissions.waitSecs")}</option>
                   </select>
                 </div>
                 {authority.type === "key" ? (
                   <div className="field_col">
                     <label htmlFor={`authority-${index}-public-key`}>
-                      Public key
+                      {t("common.publicKey")}
                     </label>
                     <input
                       id={`authority-${index}-public-key`}
@@ -339,7 +356,7 @@ function AuthorityFields({
                 {authority.type === "account" ? (
                   <div className="field_col">
                     <label htmlFor={`authority-${index}-actor-permission`}>
-                      Actor@permission
+                      {t("permissions.actorPermission")}
                     </label>
                     <input
                       id={`authority-${index}-actor-permission`}
@@ -367,7 +384,7 @@ function AuthorityFields({
                     <label
                       htmlFor={`authority-${index}-time-in-seconds-to-wait`}
                     >
-                      Time in seconds to wait
+                      {t("permissions.timeInSecondsToWait")}
                     </label>
                     <input
                       id={`authority-${index}-time-in-seconds-to-wait`}
@@ -395,7 +412,9 @@ function AuthorityFields({
             <div className="field_col">
               <div className="field_row">
                 <div className="field_col">
-                  <label htmlFor={`authority-${index}-weight`}>Weight</label>
+                  <label htmlFor={`authority-${index}-weight`}>
+                    {t("permissions.weight")}
+                  </label>
                   <input
                     id={`authority-${index}-weight`}
                     type="number"
@@ -420,7 +439,7 @@ function AuthorityFields({
                   <input
                     type="button"
                     className="delete_pubkey"
-                    value="Delete"
+                    value={t("common.delete")}
                     onClick={() => {
                       removeAuthority(index);
                     }}
@@ -440,6 +459,8 @@ function PermissionFields({
   formData,
   setFormData,
 }: PermissionFormProps & { field: ReturnType<typeof useWalletForm>["field"] }) {
+  const { t } = useTranslation();
+
   return (
     <div className="field_row no-space">
       <div className="field_col">
@@ -447,7 +468,7 @@ function PermissionFields({
           <div className="field_col">
             <WalletInput
               {...field("permission")}
-              label="Permission name"
+              label={t("permissions.permissionName")}
               type="text"
               value={formData.permission}
               onChange={(event) =>
@@ -461,7 +482,7 @@ function PermissionFields({
           <div className="field_col">
             <WalletInput
               {...field("parent")}
-              label="Parent"
+              label={t("permissions.parent")}
               type="text"
               value={formData.parent}
               onChange={(event) =>
@@ -479,7 +500,7 @@ function PermissionFields({
           <div className="field_col">
             <WalletInput
               {...field("threshold")}
-              label="Threshold"
+              label={t("permissions.threshold")}
               type="number"
               value={formData.threshold}
               onChange={(event) =>
@@ -493,7 +514,7 @@ function PermissionFields({
           <div className="field_col">
             <WalletInput
               {...field("authorized_by")}
-              label="Authorized by (optional)"
+              label={t("permissions.authorizedByOptional")}
               type="text"
               value={formData.authorized_by}
               onChange={(event) =>

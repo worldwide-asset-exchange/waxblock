@@ -1,3 +1,5 @@
+import { translate } from "../../../i18n";
+
 export function parseTransfer(account: string, data: Record<string, unknown>) {
   const {
     from,
@@ -49,7 +51,7 @@ export function parseTransfer(account: string, data: Record<string, unknown>) {
     memo,
     extra,
     quantity: assets
-      ? `${assets.length} NFT${assets.length === 1 ? "" : "s"}`
+      ? translate("blockchain.nftCount", { count: assets.length })
       : value,
   };
 }
