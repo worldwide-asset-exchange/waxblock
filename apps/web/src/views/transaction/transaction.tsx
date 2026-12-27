@@ -12,9 +12,34 @@ import JsonViewer from "../../app/components/ui/JsonViewer";
 import ScrollableTabs from "../../app/components/ui/ScrollableTabs";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import useBlockFinality from "../../app/hooks/useBlockFinality";
-import BlockchainApiManager from "../../app/services/blockchainApiManager";
+import {
+  getTransaction,
+  isTransactionId,
+  TransactionLookupError,
+} from "../../app/services/transactionLookup";
 import TransactionActions from "./components/transaction-actions";
 import TransactionTraces from "./components/transaction-traces";
+
+function useTransaction(id = "") {
+  return useQuery({
+    queryKey: ["transaction", id],
+    enabled: Boolean(id),
+    // Malformed IDs fail locally even when the browser is offline.
+    networkMode: isTransactionId(id) ? "online" : "always",
+    queryFn: ({ signal, client, queryKey }) =>
+      getTransaction(
+        id,
+        signal,
+        client.getQueryState(queryKey)?.fetchFailureReason,
+      ),
+    retry: (failures, error) =>
+      failures < 2 &&
+      error instanceof TransactionLookupError &&
+      error.reason !== "invalid",
+    retryDelay: (failures) => 2000 * (failures + 1),
+    refetchOnReconnect: false,
+  });
+}
 
 const Transaction = () => {
   const wallet = use(WalletContext);
@@ -24,17 +49,13 @@ const Transaction = () => {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "actions";
-
   const {
     isPending,
+    isPaused,
     refetch,
-    error,
+    failureReason,
     data: transaction,
-  } = useQuery({
-    queryKey: [`transaction`, params.id],
-    enabled: Boolean(params.id),
-    queryFn: () => BlockchainApiManager.getTransaction(params.id),
-  });
+  } = useTransaction(params.id);
 
   const transactionTraces = transaction?.traces ?? [];
 
@@ -45,8 +66,9 @@ const Transaction = () => {
       <LookupState
         kind="Transaction"
         id={params.id}
-        error={error}
+        error={failureReason}
         loading={isPending}
+        paused={isPaused}
         retry={refetch}
       />
     );

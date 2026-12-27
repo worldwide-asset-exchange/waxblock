@@ -22,6 +22,8 @@ interface FetchParams {
   params?: Record<string, string>;
   timeout?: number;
   retries?: number;
+  /** Use only the supplied endpoint, without changing the network selection or health. */
+  singleEndpoint?: boolean;
   method?: string;
   data?: unknown;
   body?: BodyInit;
@@ -53,7 +55,7 @@ const FetchManager = {
     const path = params.path || "";
     const lists = getEndpointLists();
     const kind: EndpointKind | undefined =
-      config.network_type === "localnet"
+      params.singleEndpoint || config.network_type === "localnet"
         ? undefined
         : path.startsWith("/v1/chain/get_")
           ? "rpc"
@@ -135,7 +137,7 @@ const FetchManager = {
         return data;
       } catch (error) {
         if (params.signal?.aborted) throw params.signal.reason;
-        if (!readOnly || !retryable) throw error;
+        if (params.singleEndpoint || !readOnly || !retryable) throw error;
         params.onEndpointFailure?.(endpoint);
         if (managed) markEndpointFailed(managed, endpoint);
         if (attempt >= (params.retries ?? 5)) throw error;
