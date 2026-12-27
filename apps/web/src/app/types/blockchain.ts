@@ -32,6 +32,9 @@ export type HyperionAction = {
 
 export type HyperionTransactionResponse = {
   executed?: boolean;
+  pending?: boolean;
+  status?: string;
+  error?: unknown;
   trx_id?: string;
   actions?: HyperionAction[];
   total?: { value?: number };

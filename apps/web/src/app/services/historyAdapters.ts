@@ -1,5 +1,6 @@
 import {
   type ChainAction,
+  chainInteger,
   HyperionAction,
   HyperionTransactionResponse,
   toNumeric,
@@ -38,6 +39,27 @@ export const normalizeV2Transaction = (
   if (!Array.isArray(response?.actions) || !response.actions.length) {
     return null;
   }
+  // Only combine traces from one block. Never coerce an invalid height into
+  // an irreversible block or an unsafe ordinal into the trace allocator.
+  let blockNum: number | undefined;
+  for (const action of response.actions) {
+    if (!action) return null;
+    if (action.block_num != null) {
+      const height = chainInteger(action.block_num);
+      if (
+        height === undefined ||
+        height < 0 ||
+        (blockNum != null && blockNum !== height)
+      )
+        return null;
+      blockNum = height;
+    }
+    if (action.action_ordinal != null) {
+      const ordinal = chainInteger(action.action_ordinal);
+      if (ordinal === undefined || ordinal < 0 || ordinal > 0xffffffff)
+        return null;
+    }
+  }
 
   const rawActions = [...response.actions].sort((a, b) => {
     const globalDiff =
@@ -51,10 +73,23 @@ export const normalizeV2Transaction = (
     action: HyperionAction,
   ): action is HyperionAction & { act: ChainAction } => {
     const act = action.act;
-    if (!act?.account || !act.name) return false;
+    if (
+      typeof act?.account !== "string" ||
+      !act.account ||
+      typeof act.name !== "string" ||
+      !act.name
+    )
+      return false;
     return (
-      !act.authorization ||
-      act.authorization.every((auth) => auth.actor && auth.permission)
+      act.authorization == null ||
+      (Array.isArray(act.authorization) &&
+        act.authorization.every(
+          (auth) =>
+            typeof auth?.actor === "string" &&
+            auth.actor &&
+            typeof auth.permission === "string" &&
+            auth.permission,
+        ))
     );
   };
   if (!processedActions.every(hasAction)) return null;
@@ -93,7 +128,7 @@ export const normalizeV2Transaction = (
 
   return {
     id: response.trx_id || firstAction.trx_id,
-    block_num: toNumber(firstAction.block_num),
+    block_num: blockNum ?? 0,
     block_time: firstAction.timestamp || firstAction["@timestamp"],
     trx: {
       receipt: {

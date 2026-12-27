@@ -1,8 +1,12 @@
 // @vitest-environment happy-dom
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import config from "../app/config";
@@ -20,6 +24,7 @@ vi.mock("../app/services/fetchManager", () => ({
 }));
 
 const id = "a0b1c2d3".repeat(8);
+const otherId = "b".repeat(64);
 const timestamp = "2026-04-25T00:00:00.500";
 const block = {
   id,
@@ -47,6 +52,7 @@ let client: QueryClient;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubEnv("VITE_HISTORY_ENDPOINTS", "https://history.example");
   vi.useFakeTimers();
   container = document.body.appendChild(document.createElement("div"));
   root = createRoot(container);
@@ -57,15 +63,17 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   client.clear();
+  onlineManager.setOnline(true);
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
-const flush = () =>
+const flush = (ms = 1) =>
   act(async () => {
-    await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(ms);
   });
 
 async function render(path: string) {
@@ -75,7 +83,12 @@ async function render(path: string) {
       <WalletContext value={wallet as WalletContextType}>
         <QueryClientProvider client={client}>
           <MemoryRouter initialEntries={[path]}>
+            <Link
+              to={`/transaction/${otherId}`}
+              aria-label="Next transaction"
+            />
             <Routes>
+              <Route path="/transaction" element={<Transaction />} />
               <Route path="/block/:id" element={<Block />} />
               <Route path="/transaction/:id" element={<Transaction />} />
               <Route path="/wallet/msig" element={<span>MSIG draft</span>} />
@@ -165,15 +178,19 @@ test("shows the transfer and execution while finality is pending, copies the ful
 });
 
 test("a retry can return sparse history without inventing success, usage, time or finality", async () => {
-  get.mockRejectedValueOnce(new Error("Timeout")).mockResolvedValueOnce({
-    actions: [{ trx_id: id, act: actData }],
-  });
+  get.mockRejectedValue(new Error("Timeout"));
   await render(`/transaction/${id}`);
+  expect(container.textContent).toContain("Retrying");
+  await flush(60_000);
+  expect(get).toHaveBeenCalledTimes(3);
   expect(container.querySelector('[role="alert"] h1').textContent).toBe(
     "Unable to load transaction",
   );
+  get.mockResolvedValueOnce({ actions: [{ trx_id: id, act: actData }] });
   await act(async () =>
-    container.querySelector<HTMLButtonElement>('[role="alert"] button').click(),
+    container
+      .querySelector<HTMLButtonElement>('[role="alert"] > button')
+      .click(),
   );
   await flush();
   expect(fact("Execution")).toBe("Unknown");
@@ -183,6 +200,146 @@ test("a retry can return sparse history without inventing success, usage, time o
     "From alice to bob",
   );
   expect(container.querySelector("time")).toBeNull();
+});
+
+test("rechecks a recent miss and stops as soon as history contains the requested transaction", async () => {
+  vi.stubEnv(
+    "VITE_HISTORY_ENDPOINTS",
+    "https://one.example,https://two.example,https://three.example",
+  );
+  get
+    .mockResolvedValueOnce({ executed: false, trx_id: id })
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce({
+      executed: true,
+      trx_id: id,
+      actions: [{ act: actData }],
+    });
+  post.mockResolvedValue({ state: "IN_BLOCK" });
+  await render(`/transaction/${id}`);
+  expect(container.textContent).toContain("Waiting for history");
+  expect(container.querySelector("code").textContent).toBe(id);
+  expect(fact("Execution")).toBeUndefined();
+  expect(fact("Finality")).toBeUndefined();
+  await flush(2000);
+  await flush();
+  expect(fact("Execution")).toBe("Executed");
+  expect(container.textContent).toContain("0.00000001 WAX");
+  await flush(60_000);
+  expect(get.mock.calls.map(([endpoint]) => endpoint)).toEqual([
+    "https://one.example",
+    "https://two.example",
+    "https://three.example",
+  ]);
+  expect(post).toHaveBeenCalledOnce();
+});
+
+test.each([
+  ["LOCALLY_APPLIED", "Transaction pending"],
+  ["IRREVERSIBLE", "Transaction history delayed"],
+  ["FAILED", "Transaction reported as failed"],
+  ["FORKED_OUT", "Transaction forked out"],
+  ["UNKNOWN", "Transaction not found"],
+])(
+  "keeps the ID and reports %s after bounded retries",
+  async (state, title) => {
+    get.mockResolvedValue({ executed: false, actions: [] });
+    post.mockResolvedValue({ state });
+    await render(`/transaction/${id}`);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    await flush(60_000);
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(post).toHaveBeenCalledTimes(state === "IRREVERSIBLE" ? 1 : 3);
+    expect(container.querySelector('[role="alert"] h1').textContent).toBe(
+      title,
+    );
+    expect(container.querySelector("code").textContent).toBe(id);
+    expect(fact("Execution")).toBeUndefined();
+    expect(fact("Finality")).toBeUndefined();
+  },
+);
+
+test("later partial-index misses don't erase an unresolved outage", async () => {
+  vi.stubEnv(
+    "VITE_HISTORY_ENDPOINTS",
+    "https://one.example,https://two.example,https://three.example,https://four.example,https://five.example,https://six.example",
+  );
+  get
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValue({ executed: false, trx_id: id });
+  await render(`/transaction/${id}`);
+  await flush(60_000);
+  expect(get).toHaveBeenCalledTimes(6);
+  expect(container.querySelector("h1").textContent).toBe(
+    "Unable to load transaction",
+  );
+});
+
+test("skips unsupported RPCs and rechecks a forked transaction for inclusion", async () => {
+  const nodes = ["one", "two", "three", "four", "five"].map(
+    (name) => `https://${name}.example`,
+  );
+  vi.stubEnv("VITE_RPC_ENDPOINTS", nodes.join(","));
+  get.mockResolvedValue({ executed: false, trx_id: id });
+  for (let i = 0; i < 3; i++)
+    post.mockRejectedValueOnce({ data: { status: 404 } });
+  post
+    .mockResolvedValueOnce({ state: "FORKED_OUT" })
+    .mockResolvedValue({ state: "IN_BLOCK" });
+  await render(`/transaction/${id}`);
+  await flush(2100);
+  expect(container.querySelector("h1").textContent).toContain("forked out");
+  await flush(60_000);
+  expect(post.mock.calls.map(([endpoint]) => endpoint)).toEqual(nodes);
+  expect(container.querySelector("h1").textContent).toBe(
+    "Transaction history delayed",
+  );
+});
+
+test.each(["in flight", "retrying"])(
+  "changing IDs cancels a lookup while %s",
+  async (phase) => {
+    let finish: (response: unknown) => void;
+    get
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockResolvedValue({
+        executed: false,
+        trx_id: otherId,
+        actions: [{ act: actData }],
+      });
+    if (phase === "retrying") finish({ executed: false, actions: [] });
+    await render(`/transaction/${id}`);
+    const signal = get.mock.calls[0][1].signal;
+    expect(container.querySelector("code").textContent).toBe(id);
+    await act(async () =>
+      container
+        .querySelector<HTMLAnchorElement>('a[aria-label="Next transaction"]')
+        .click(),
+    );
+    await flush();
+    expect(signal.aborted).toBe(true);
+    finish({ executed: true, trx_id: id, actions: [{ act: actData }] });
+    await flush(60_000);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(container.querySelector("code").textContent).toBe(otherId);
+    expect(fact("Execution")).toBe("Not executed");
+    expect(container.textContent).not.toContain(id);
+  },
+);
+
+test.each([
+  ["/transaction", "Transaction ID required"],
+  ["/transaction/abc", "Invalid transaction ID"],
+])("does not query providers for %s", async (path, title) => {
+  onlineManager.setOnline(false);
+  await render(path);
+  expect(container.querySelector("h1").textContent).toBe(title);
+  expect(get).not.toHaveBeenCalled();
+  expect(post).not.toHaveBeenCalled();
 });
 
 test("keeps a non-executed result with actions distinct from an empty history lookup", async () => {
@@ -392,18 +549,8 @@ test.each([
   ["/block/100", "Unable to load block", { data: { status: 404 } }],
   [
     `/transaction/${id}`,
-    "Transaction not found",
-    { executed: false, actions: [] },
-  ],
-  [
-    `/transaction/${id}`,
     "Unable to load transaction",
     { executed: true, actions: [] },
-  ],
-  [
-    `/transaction/${id}`,
-    "Unable to load transaction",
-    { executed: true, trx_id: id, actions: [{}] },
   ],
 ])(
   "distinguishes lookup errors for %s as %s",
@@ -411,6 +558,7 @@ test.each([
     post.mockRejectedValue(response);
     get.mockResolvedValue(response);
     await render(path);
+    await flush(10_000);
     expect(container.querySelector('[role="alert"] h1')?.textContent).toBe(
       expected,
     );
