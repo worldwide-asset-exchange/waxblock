@@ -1,12 +1,10 @@
 # AGENTS.md
 
-Waxblock is a WAX block explorer. The React/Vite frontend lives in `apps/web` and the Fastify/Socket.IO API in `apps/api`. Run npm from the repository root and keep a single root `package-lock.json`.
+Prioritize correctness, reliability, and performance. Follow YAGNI and choose the simplest maintainable solution. Reuse shared logic where it reduces duplication. Add abstractions only when they make the code easier to understand or change.
 
-Prioritize correctness, reliability and performance. Choose the simplest maintainable solution. Keep single-use logic inline and reuse existing code. Extract a function when it removes meaningful duplication, clarifies complex logic or isolates behaviour worth testing independently.
+Keep simple, single-use logic inline. Extract a function when it removes meaningful duplication, hides enough complexity to make the caller easier to read, or isolates behavior that needs independent testing. Avoid wrappers that merely forward arguments or move a few obvious lines out of sight. Keep API business logic in services and transport handling in routes and socket handlers.
 
-Keep API business logic in services and transport handling in routes and socket handlers. For new blockchain features, use `@wharfkit/antelope` and related WharfKit packages. Do not use `waxjs` or `eosjs` for new features.
-
-Before handing back changes, ensure `npm run lint` and `npm run build` pass. Use `npm test` for the web and API suites and `npm run format` for Prettier fixes. Never regenerate `eslint-suppressions.json` to accept new violations. Report any check that fails or cannot run.
+Before handing back repository changes, format changed files with Prettier where supported and run `npm verify` from the repository root. Report any check that fails or cannot run.
 
 Reuse a running development server when it serves the intended checkout.
 

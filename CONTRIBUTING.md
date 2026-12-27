@@ -14,8 +14,7 @@
 
 4. Describe what changed and why, and how you tested it. Screenshots help for UI changes.
 
-Conventions are in [AGENTS.md](AGENTS.md) (they apply to people and coding agents alike). New wallet and chain
-features use `@wharfkit/antelope`, not `eosjs` or `waxjs`.
+Conventions are in [AGENTS.md](AGENTS.md) (they apply to people and coding agents alike).
 
 Pull requests and pushes to `main` run [automated checks](.github/workflows/test.yml). Merging a change
 does not deploy it. An admin [pushes a release tag](docs/RELEASING.md) (`vX.Y.Z`) to deploy the frontend

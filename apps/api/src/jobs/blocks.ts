@@ -67,6 +67,7 @@ export default function createBlocksJob(io: Pick<Server, "emit" | "to">) {
           }
         }
         lastBlockId = block.block_num;
+        if (state.realtime) state.realtime.lastBlockAt = Date.now();
         io.to("transactions").emit("transactions", block.transactions);
       }
       state.topDapps = topFive(totals);

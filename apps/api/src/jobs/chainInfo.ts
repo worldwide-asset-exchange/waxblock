@@ -26,5 +26,7 @@ export default async function (io: Pick<Server, "emit">) {
     cacheData.chainInfo = chainInfo;
 
     io.emit("chainInfo", chainInfo);
-  } catch {}
+  } catch (err) {
+    logger.warn({ err }, "Chain info update failed");
+  }
 }

@@ -28,6 +28,8 @@ export interface CacheData {
   producers: ProducerData["producers"];
   producer_metadata: Omit<ProducerData, "producers">;
   proxies: unknown[];
+  producersUpdatedAt?: number;
+  proxiesUpdatedAt?: number;
   tokens: Token[];
   tokenCatalog?: Catalog;
   tokensUpdatedAt?: number;
@@ -42,6 +44,13 @@ export interface DappActivity {
 }
 
 export interface ApiState {
+  refreshFailures?: Partial<
+    Record<
+      "producers" | "proxies" | "tokens" | "market_data" | "atomic_transfers",
+      number
+    >
+  >;
+  realtime?: { startedAt: number; lastBlockAt?: number };
   cacheData: CacheData;
   topDapps: DappActivity[];
 }

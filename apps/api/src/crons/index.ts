@@ -10,6 +10,12 @@ import chainInfoJob from "../jobs/chainInfo.js";
 import { logger } from "../server.js";
 import BlockchainApiManager from "../services/blockchainApiManager.js";
 import { state } from "../state.js";
+import type { ApiState } from "../types/state.js";
+
+function recordFailure(job: keyof NonNullable<ApiState["refreshFailures"]>) {
+  state.refreshFailures ??= {};
+  state.refreshFailures[job] = Date.now();
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHUTDOWN_REFRESH_TIMEOUT_MS = 5_000;
@@ -45,7 +51,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
   const marketDataCronJob = scheduleRefresh("*/5 * * * *", async function () {
     try {
       const marketData = await tokenHelper.getMarketData();
-      if (!marketData) return;
+      if (!marketData) return recordFailure("market_data");
       const { cacheData } = state;
       cacheData.marketDataUpdatedAt = Date.now();
       const wax = cacheData.tokens?.find(
@@ -65,7 +71,10 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
       };
 
       io.emit("statistics", cacheData.statistics);
-    } catch {}
+    } catch (err) {
+      recordFailure("market_data");
+      logger.warn({ err }, "Market data refresh failed");
+    }
   });
 
   const totalAccountsCountCronJob = scheduleRefresh(
@@ -83,7 +92,9 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
         };
 
         io.emit("statistics", cacheData.statistics);
-      } catch {}
+      } catch (err) {
+        logger.warn({ err }, "Account count refresh failed");
+      }
     },
   );
 
@@ -112,16 +123,21 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
       };
 
       io.emit("statistics", cacheData.statistics);
-    } catch {}
+    } catch (err) {
+      logger.warn({ err }, "RAM and CPU statistics refresh failed");
+    }
   });
 
   const producersCronJob = scheduleRefresh("*/45 * * * *", async function () {
     try {
       const producerData = await producerHelper.generateProducersRank();
+      if (!producerData.producers.length)
+        throw new Error("Empty producer ranking");
       const { cacheData } = state;
 
       // Store both the producer list and metadata
       cacheData.producers = producerData.producers;
+      cacheData.producersUpdatedAt = Date.now();
       cacheData.producer_metadata = {
         active_producer_count: producerData.active_producer_count,
         num_standby_slots: producerData.num_standby_slots,
@@ -130,6 +146,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
         bp_score_scaling_factor: producerData.bp_score_scaling_factor,
       };
     } catch (error) {
+      recordFailure("producers");
       logger.error({ err: error }, "producers cron error");
     }
   });
@@ -137,9 +154,15 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
   const proxiesCronJob = scheduleRefresh("*/30 * * * *", async function () {
     try {
       const proxies = await proxyHelper.generateProxiesRank();
+      if (!Array.isArray(proxies) || !proxies.length)
+        throw new Error("Empty proxy ranking");
       const { cacheData } = state;
       cacheData.proxies = proxies;
-    } catch {}
+      cacheData.proxiesUpdatedAt = Date.now();
+    } catch (err) {
+      recordFailure("proxies");
+      logger.warn({ err }, "Proxy refresh failed");
+    }
   });
 
   //Only mainnet crons
@@ -152,8 +175,10 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
       refreshingTokens = true;
       const { cacheData } = state;
       try {
-        await tokenHelper.refreshTokens(cacheData);
+        if (!(await tokenHelper.refreshTokens(cacheData)))
+          recordFailure("tokens");
       } catch (err) {
+        recordFailure("tokens");
         logger.warn({ err }, "Token refresh failed");
       } finally {
         refreshingTokens = false;
@@ -199,6 +224,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
         };
         io.emit("statistics", cacheData.statistics);
       } catch (err) {
+        recordFailure("atomic_transfers");
         logger.warn({ err }, "getAtomicAssetsTransfersCount error");
       } finally {
         refreshingAtomicTransfers = false;
@@ -301,19 +327,24 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
           tokensCronJob.fireOnTick();
         }
       }
-    } catch {}
+    } catch (err) {
+      logger.warn({ err }, "Failed to start initial cache refreshes");
+    }
   })();
 };
 
 const startRealtimeCronJobs = () => {
+  state.realtime ??= { startedAt: Date.now() };
   realtimeJobs.forEach((job) => job.start());
 };
 
 const stopRealtimeCronJobs = () => {
+  delete state.realtime;
   realtimeJobs.forEach((job) => job.stop());
 };
 
 const stopCronJobs = async () => {
+  delete state.realtime;
   for (const job of [...refreshJobs.splice(0), ...realtimeJobs.splice(0)]) {
     job.stop();
   }

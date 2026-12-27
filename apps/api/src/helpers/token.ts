@@ -164,7 +164,7 @@ async function refreshTokens(cache: CacheData) {
     refreshMetadata(catalog, "eosCafe"),
   ]);
   const previous = new Map(cache.tokens?.map((token) => [token.key, token]));
-  if (!analytics && previous.size) return;
+  if (!analytics && previous.size) return false;
   const waxfp = catalog.waxfp?.entries ?? {};
   const eosCafe = catalog.eosCafe?.entries ?? {};
   if (!analytics && !catalog.waxfp && !catalog.eosCafe)
@@ -243,6 +243,7 @@ async function refreshTokens(cache: CacheData) {
   // Publish in the same turn as the supply read, before another scan can finish.
   cache.tokens = rank(tokens);
   cache.tokensUpdatedAt = Date.now();
+  return true;
 }
 
 interface TokenSupplyRow {

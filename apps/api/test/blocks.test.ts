@@ -42,7 +42,18 @@ const setup = () => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete state.cacheData.chainInfo;
+  delete state.realtime;
   state.topDapps = [];
+});
+
+it("updates feed health only when block processing advances", async () => {
+  const { advance } = setup();
+  state.realtime = { startedAt: Date.now() };
+  await advance(9);
+  expect(state.realtime.lastBlockAt).toEqual(expect.any(Number));
+  state.realtime.lastBlockAt = 1;
+  await advance(9);
+  expect(state.realtime.lastBlockAt).toBe(1);
 });
 
 it("publishes complete seconds in order, ignoring overlapping polls and repeated heads", async () => {

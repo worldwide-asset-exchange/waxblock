@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import config from "../src/config/config.js";
 import crons from "../src/crons/index.js";
+import proxyHelper from "../src/helpers/proxy.js";
 import tokenHelper from "../src/helpers/token.js";
 import createBlocksJob from "../src/jobs/blocks.js";
 import blockchain from "../src/services/blockchainApiManager.js";
+import { state } from "../src/state.js";
 import type { CacheData } from "../src/types/state.js";
 
 const { refreshTokens, getCacheData } = vi.hoisted(() => ({
@@ -94,6 +96,7 @@ describe("API cron startup", () => {
   };
 
   beforeEach(() => {
+    delete state.refreshFailures;
     vi.clearAllMocks();
     jobs.length = 0;
     config.network_type = "mainnet";
@@ -105,7 +108,7 @@ describe("API cron startup", () => {
     getTransfersCount
       .mockReset()
       .mockResolvedValue({ data: "44033", query_time: 0 });
-    refreshTokens.mockResolvedValue(undefined);
+    refreshTokens.mockResolvedValue(true);
     getCacheData.mockReturnValue(cacheData);
   });
 
@@ -170,6 +173,29 @@ describe("API cron startup", () => {
     await gecko.onTick();
     await gecko.onTick();
     assert.deepEqual(cacheData.statistics.market_data, market);
+    expect(state.refreshFailures?.market_data).toEqual(expect.any(Number));
+  });
+
+  it("keeps the last proxy ranking and its timestamp when the next response is empty", async () => {
+    const refresh = vi
+      .spyOn(proxyHelper, "generateProxiesRank")
+      .mockResolvedValueOnce([{ owner: "alice" }])
+      .mockResolvedValueOnce([]);
+    const cache = { ...cacheData, proxiesUpdatedAt: 1 };
+    getCacheData.mockReturnValue(cache);
+    try {
+      crons.createCronJobs(io);
+      const job = jobs.find((job) => job.schedule === "*/30 * * * *")!;
+      await job.onTick();
+      const updated = cache.proxiesUpdatedAt;
+      expect(updated).toBeGreaterThan(1);
+      await job.onTick();
+      expect(cache.proxies).toEqual([{ owner: "alice" }]);
+      expect(cache.proxiesUpdatedAt).toBe(updated);
+      expect(state.refreshFailures?.proxies).toBeGreaterThanOrEqual(updated);
+    } finally {
+      refresh.mockRestore();
+    }
   });
 
   it("refreshes prices during a long supply scan without starting another", async () => {

@@ -89,11 +89,6 @@ Run these commands from the repository root:
 - `npm run format`: apply the shared Prettier configuration.
 - `npm run format:check`: check formatting with the shared Prettier configuration.
 
-The remaining API ESLint suppressions are recorded by file and rule
-in `eslint-suppressions.json`. New violations fail lint. Remove resolved entries
-with `npm run lint -- --prune-suppressions`; do not regenerate the baseline to accept
-new violations.
-
 ## Docker and deployment
 
 Build both services from the repository root with `docker compose build`, then

@@ -251,8 +251,11 @@ const FetchManager = {
     if (!order.length) throw new CustomError({}, "NetworkRequestFailed");
     let lastError;
     for (const candidate of order) {
+      const started = performance.now();
       try {
-        return await fetchOnce<Result>(candidate, attemptParams);
+        const result = await fetchOnce<Result>(candidate, attemptParams);
+        endpoint.recordSuccess(Math.round(performance.now() - started));
+        return result;
       } catch (error) {
         lastError = error;
         if (shouldFailOver(error, attemptParams)) {

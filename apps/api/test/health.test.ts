@@ -51,13 +51,124 @@ describe("GET /api/v1/health", function () {
     ({ default: app } = await import("../src/app.js"));
   });
 
-  afterEach(() => app.close());
+  afterEach(async () => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    const { state } = await import("../src/state.js");
+    delete state.realtime;
+    await app.close();
+  });
 
   const populated = () =>
     getCacheData.mockReturnValue({
       producers: [{ owner: "a" }],
       tokens: [{ key: "t" }],
     });
+
+  it("shares a probe and falls back when the primary hangs, without leaking provider details", async () => {
+    config.endpoints.default =
+      "https://primary.invalid/private;https://backup.invalid";
+    populated();
+    await app.ready();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const calls = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementationOnce(
+        (_, options) =>
+          new Promise<Response>((_, reject) => {
+            options!.signal!.addEventListener("abort", () =>
+              reject(options!.signal!.reason),
+            );
+          }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          head_block_num: 456,
+          head_block_time: new Date().toISOString().slice(0, -1),
+        }),
+      );
+    const requests = Promise.all([
+      app.inject("/api/v1/health"),
+      app.inject("/api/v1/health/details"),
+    ]);
+    await vi.advanceTimersByTimeAsync(2500);
+    const responses = await requests;
+    expect(calls).toHaveBeenCalledTimes(2);
+    expect(calls.mock.calls[1][0]).toBe(
+      "https://backup.invalid/v1/chain/get_info",
+    );
+    for (const response of responses) {
+      expect(response.statusCode).toBe(200);
+      expect(response.body).not.toContain(".invalid");
+      expect(response.json().degraded).toEqual([]);
+    }
+    expect(responses[0].json()).not.toHaveProperty("diagnostics");
+    const { diagnostics, ...summary } = responses[1].json();
+    expect(summary).toEqual(responses[0].json());
+    expect(diagnostics.upstreams.default).toMatchObject({
+      configured: 2,
+      cooling_down: 1,
+      last_failure_at: expect.any(Number),
+      last_success_at: expect.any(Number),
+    });
+  });
+
+  it("flags history only when the entire pool has failed and clears it on recovery", async () => {
+    const { getPool } = await import("../src/services/roundRobin.js");
+    config.endpoints.default = rpcUrl;
+    config.endpoints.history = "https://one.invalid;https://two.invalid";
+    headTime = new Date().toISOString().slice(0, -1);
+    populated();
+    const pool = getPool(config.endpoints.history);
+    const flags = async () =>
+      (await app.inject("/api/v1/health")).json().degraded;
+    pool.markFailed(pool.endpoints[0]);
+    expect(await flags()).toEqual([]);
+    pool.markFailed(pool.endpoints[1]);
+    expect(await flags()).toEqual(["history_unavailable"]);
+    pool.recordSuccess(5);
+    expect(await flags()).toEqual([]);
+  });
+
+  it("reports freshness and block progress independently of readiness and the cached probe", async () => {
+    const { state } = await import("../src/state.js");
+    config.network_type = "mainnet";
+    config.endpoints.default = rpcUrl;
+    const now = Date.now();
+    headTime = new Date(now).toISOString().slice(0, -1);
+    getCacheData.mockReturnValue({
+      producers: [{}],
+      tokens: [{}],
+      proxies: [],
+      tokensUpdatedAt: now - 600_000,
+      statistics: {
+        market_data: {},
+        atomicassets: { transfers_24h: 0, transfers_24h_updated_at: now },
+      },
+    });
+    const health = async () =>
+      (await app.inject("/api/v1/health/details")).json();
+    const body = await health();
+    expect(body.status).toBe("ok");
+    expect(body.degraded).toEqual(["tokens_stale"]);
+    expect(body.diagnostics.caches).toMatchObject({
+      producers: { status: "unknown", age_seconds: null },
+      tokens: { status: "stale", stale_after_seconds: 600 },
+      atomic_transfers: { status: "fresh" },
+      proxies: { status: "empty" },
+    });
+    expect(body.diagnostics.realtime.status).toBe("idle");
+    state.realtime = { startedAt: now };
+    expect((await health()).diagnostics.realtime.status).toBe("starting");
+    state.realtime.startedAt = now - 16_000;
+    expect((await health()).diagnostics.realtime.status).toBe("stalled");
+    expect((await app.inject("/api/v1/health")).json().degraded).toEqual([
+      "tokens_stale",
+      "realtime_stalled",
+    ]);
+    state.realtime.lastBlockAt = Date.now();
+    expect((await health()).diagnostics.realtime.status).toBe("active");
+  });
 
   it("returns 200 when the chain answers with a recent head block and caches are populated", async function () {
     config.endpoints.default = rpcUrl;
@@ -80,6 +191,9 @@ describe("GET /api/v1/health", function () {
     const body = res.json();
     expect(res.statusCode).to.equal(503);
     expect(body.chain.ok).to.equal(false);
+    const details = await app.inject("/api/v1/health/details");
+    expect(details.statusCode).toBe(503);
+    expect(details.json()).toMatchObject(body);
   });
 
   it("returns 200 when one provider in a list is down and the next one answers", async function () {
@@ -131,6 +245,11 @@ describe("GET /api/v1/health", function () {
     const body = res.json();
     expect(res.statusCode).to.equal(200);
     expect(body.network).to.equal("testnet");
+    expect(body.degraded).toEqual([]);
+    expect(
+      (await app.inject("/api/v1/health/details")).json().diagnostics.caches
+        .tokens,
+    ).toBeNull();
     expect(body.caches.tokens).to.equal(true);
   });
 

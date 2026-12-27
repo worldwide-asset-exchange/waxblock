@@ -66,8 +66,10 @@ describe("round robin", () => {
     assert.deepEqual(rr.order(), ["b", "c", "x", "y", "a"]);
     time += 29_999;
     assert.equal(rr.isCoolingDown("a"), true);
+    assert.equal(rr.diagnostics().cooling_down, 1);
     time += 1;
     assert.equal(rr.isCoolingDown("a"), false);
+    assert.equal(rr.diagnostics().cooling_down, 0);
     assert.ok(rr.order().indexOf("a") < 3);
   });
 
@@ -182,6 +184,9 @@ describe("FetchManager with a provider list", () => {
       const p = pool();
       assert.deepEqual(await getInfo(p), { from: "b" });
       assert.equal(p.isCoolingDown(url("a")), true);
+      assert.equal(p.diagnostics().last_success_at, 0);
+      assert.equal(p.diagnostics().last_failure_at, 0);
+      assert.equal(typeof p.diagnostics().last_success_latency_ms, "number");
     });
   }
 

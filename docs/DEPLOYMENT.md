@@ -106,6 +106,11 @@ loop instead of letting browsers route around it.
 After a cold start `/api/v1/health` returns `503` for about 2–3 minutes while the caches fill. The container's
 built-in `HEALTHCHECK` allows 5 minutes for this. Keep the persisted cache volume to make restarts warm.
 
+Monitor the `degraded` list for stale caches and a stalled realtime feed.
+Use [`/api/v1/health/details`](API.md#healthdetails) to investigate individual caches and provider pools.
+An idle feed is normal without clients. A single upstream in cooldown can coexist with working fallback
+providers. Keep routing traffic according to the readiness status.
+
 ## Upgrades
 
 1. We announce a new version (GitHub release + message to providers).

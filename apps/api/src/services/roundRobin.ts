@@ -57,6 +57,9 @@ export const createRoundRobin = (
       : 0;
   const cursors = { primaries: startAt(primaries), backups: startAt(backups) };
   const failedUntil = new Map<string, number>();
+  let lastSuccess: number | null = null;
+  let lastFailure: number | null = null;
+  let latency: number | null = null;
 
   const rotate = (list: string[], key: keyof typeof cursors) => {
     if (!list.length) return [];
@@ -89,8 +92,24 @@ export const createRoundRobin = (
     },
     /** Move an endpoint to the end of the order until the cooldown ends. */
     markFailed(endpoint: string) {
-      if (primaries.includes(endpoint) || backups.includes(endpoint))
-        failedUntil.set(endpoint, now() + cooldownMs);
+      if (primaries.includes(endpoint) || backups.includes(endpoint)) {
+        lastFailure = now();
+        failedUntil.set(endpoint, lastFailure + cooldownMs);
+      }
+    },
+    recordSuccess(durationMs: number) {
+      lastSuccess = now();
+      latency = durationMs;
+    },
+    diagnostics() {
+      // Summarize normal traffic without advancing rotation or exposing provider URLs.
+      return {
+        configured: this.endpoints.length,
+        cooling_down: this.endpoints.filter(this.isCoolingDown).length,
+        last_success_at: lastSuccess,
+        last_failure_at: lastFailure,
+        last_success_latency_ms: latency,
+      };
     },
     isCoolingDown(endpoint: string) {
       return (failedUntil.get(endpoint) || 0) > now();
