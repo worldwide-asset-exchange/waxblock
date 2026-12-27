@@ -36,7 +36,13 @@ jobs:
         run: npm run lint:react -- --project apps/web
       - run: npm run format:check
       - run: npm test
+      - name: Use the production mainnet defaults for the homepage budget
+        if: matrix.node == '26'
+        run: cp apps/web/.env.mainnet.example apps/web/.env
       - run: npm run build
+      - name: Check initial homepage JavaScript
+        if: matrix.node == '26'
+        run: npm run check:homepage
 
   check:
     name: Check
