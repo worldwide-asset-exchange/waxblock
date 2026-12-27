@@ -238,30 +238,6 @@
         padding: 20px 15px 20px 0;
     }
 
-    .body_cont .cont_sec.act_sec {
-        padding: 25px 22px 0 22px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner {
-        left: 10px;
-    }
-
-    .body_cont .act_sec .chart_box .data {
-        width: 140px;
-    }
-
-    .body_cont .act_sec .chart_box .details {
-        padding: 20px 0 0 10px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small {
-        right: 10px;
-    }
-
-    .body_cont .act_sec .chart_box .gauge {
-        right: 10px;
-    }
-
     .body_cont .cont_sec.tab_sec {
         padding: 25px 22px 0 22px;
     }
@@ -500,20 +476,6 @@
         padding: 20px 15px 20px 15px;
     }
 
-
-    .body_cont .cont_sec.act_sec {
-        padding: 20px 15px 0 15px;
-    }
-
-    .body_cont .act_sec .chart_box {
-        width: calc(33.33% - 10px);
-        margin: 0 0 20px;
-    }
-
-    .body_cont .act_sec .chart_box.big {
-        width: calc(50% - 10px);
-    }
-
     .body_cont .cont_sec.tab_sec {
         padding: 20px 15px 20px 15px;
     }
@@ -629,15 +591,6 @@
     .body_cont .wallet_sec .acc_sec .util_box .util_block .util_chart {
         width: 100%;
         margin: 18px 0 0;
-    }
-
-    .body_cont .wallet_sec .acc_sec .util_box .util_chart .util_chart_box {
-        width: 140px;
-    }
-
-    .body_cont .wallet_sec .acc_sec .util_box .util_chart .util_legends {
-        width: auto;
-        padding: 0;
     }
 
     .body_cont .mid_sec .form_sec {
@@ -796,69 +749,6 @@
         width: 580px;
     }
 
-    .body_cont .act_sec .chart_box {
-        width: calc(50% - 5px);
-        margin: 0 0 10px;
-    }
-
-    .body_cont .act_sec .chart_box.big {
-        width: 100%;
-    }
-
-    .body_cont .act_sec .chart_box .details .type {
-        font-size: 10px;
-        line-height: 12px;
-    }
-
-    .body_cont .act_sec .chart_box .details .value {
-        font-size: 14px;
-        line-height: 14px;
-    }
-
-    .body_cont .act_sec .chart_box .details .val_change {
-        font-size: 10px;
-        line-height: 12px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small {
-        width: 50px;
-        height: 50px;
-        top: 30px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small .half {
-        width: 25px;
-        height: 50px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small .right {
-        left: 25px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small .band {
-        width: 25px;
-        height: 50px;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small .left .band {
-        border-left: 25px solid #141432;
-    }
-
-    .body_cont .act_sec .chart_box .css_spinner.small .right .band {
-        border-right: 25px solid #141432;
-    }
-
-    .body_cont .act_sec .chart_box .gauge {
-        top: 40px;
-        width: 55px;
-    }
-
-    #transact_container2 {
-        width: 75px;
-        height: 80px;
-        margin: -40px 0 0;
-    }
-
     .body_cont .more_btn {
         margin: 0 0 70px;
     }
@@ -895,24 +785,6 @@
         line-height: 13px;
     }
 
-    .body_cont .acc_sec .util_box .util_chart .util_chart_box {
-        width: 100%;
-    }
-
-    .body_cont .acc_sec .util_box .util_chart .util_container {
-        margin: 0 auto;
-    }
-
-    .body_cont .acc_sec .util_box .util_chart .util_legends {
-        width: 100%;
-        padding: 0 0 20px;
-        text-align: center;
-    }
-
-    .body_cont .acc_sec .util_box .util_chart .util_legends ul {
-        margin: 0 auto 15px;
-    }
-
     .body_cont .acc_sec_wide .acc_sec .util_box .util_block {
         display: grid;
         grid-template-columns: 1fr;
@@ -939,16 +811,6 @@
     .body_cont .acc_sec_wide .acc_sec .util_box .util_chart {
         display: block;
         width: 100%;
-    }
-
-    .body_cont .acc_sec_wide .acc_sec .util_box .util_chart .util_chart_box {
-        width: 150px;
-        margin: 0 auto;
-    }
-
-    .body_cont .acc_sec_wide .acc_sec .util_box .util_chart .util_legends {
-        width: 100%;
-        padding: 0 14px 12px;
     }
 
     .body_cont .acc_sec_wide .acc_sec .util_box .util_block .performance_box {
@@ -1022,18 +884,9 @@
         width: 820px;
     }
 
-    .body_cont .wallet_sec .acc_sec .util_box .util_chart .util_chart_box {
-        margin: 0 auto;
-    }
-
     .body_cont .wallet_sec .acc_sec .util_box .util_block .util_chart {
         width: 100%;
         display: block;
-    }
-
-    .body_cont .wallet_sec .acc_sec .util_box .util_chart .util_legends {
-        width: 100%;
-        padding: 0 0 5px;
     }
 
     .body_cont .wallet_sec .acc_sec .util_box .util_block .performance {
@@ -1318,10 +1171,6 @@
     header .search_box {
         display: block !important;
     }
-}
-
-@media only screen and (min-width: 768px) {
-
 }
 
 

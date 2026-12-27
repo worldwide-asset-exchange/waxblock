@@ -1,5 +1,4 @@
 {
-  "unstakeCpuNet": "Unstake CPU /NET",
   "sent": "<from/> sent <quantity/> to <to/>",
   "memo": "Memo:",
   "received": "<to/> received <quantity/> from <from/>",

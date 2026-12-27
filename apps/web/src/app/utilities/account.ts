@@ -1,8 +1,6 @@
 import config from "../config";
 import { calculatedVoteWeight } from "./converter";
 
-const calculateFullBreakDown = () => {};
-
 const calculateBreakDown = ({ account, userres, delband }) => {
   let totalBalance = 0;
   let liquidBalance = 0;
@@ -170,9 +168,4 @@ const calculateVotingPower = ({ account }) => {
   return stats;
 };
 
-export {
-  calculateFullBreakDown,
-  calculateBreakDown,
-  getPermissionsTree,
-  calculateVotingPower,
-};
+export { calculateBreakDown, getPermissionsTree, calculateVotingPower };

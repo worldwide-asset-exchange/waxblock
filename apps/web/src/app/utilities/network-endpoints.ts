@@ -1,7 +1,7 @@
 import config from "../config";
 import { parseEndpointList } from "./env-endpoints";
 
-export const STORAGE_KEY_PREFIX = "settings_network_";
+const STORAGE_KEY_PREFIX = "settings_network_";
 const unsavedIndexes = new Map<string, number>();
 export const ENDPOINT_CHANGE_EVENT = "network-endpoints-changed";
 
@@ -57,22 +57,10 @@ const defaults = {
     : [],
 };
 
-export const getFirstKey = (obj: Record<string, number>): string => {
-  return Object.keys(obj)[0] || "";
-};
-
-export const parseEndpoints = (
-  envVar: string | undefined,
-  fallback: string,
-): string[] => {
-  return parseEndpointList(envVar, fallback ? [fallback] : []);
-};
-
 export const getIpfsEndpoints = (): string[] =>
-  parseEndpoints(
-    import.meta.env.VITE_IPFS_ENDPOINTS,
+  parseEndpointList(import.meta.env.VITE_IPFS_ENDPOINTS, [
     "https://ipfs.filebase.io/ipfs/",
-  ).map(
+  ]).map(
     (endpoint) =>
       `${endpoint.replace(/\/+$/, "").replace(/\/ipfs$/, "")}/ipfs/`,
   );

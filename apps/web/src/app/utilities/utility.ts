@@ -1,15 +1,3 @@
-const convertToHex = function (uint8View) {
-  let hexText = "";
-
-  for (let i = 0; i < uint8View.length; i++) {
-    const charVal = uint8View[i];
-    hexText =
-      hexText + "" + (charVal < 16 ? "0" : "") + this.dec2hex(charVal) + "";
-  }
-
-  return hexText;
-};
-
 const hexToString = function (hex) {
   if (!hex.match(/^[0-9a-fA-F]+$/)) {
     //throw new Error('is not a hex string.');
@@ -33,4 +21,4 @@ const getPrecision = function (num: string | number) {
   return pds[1] ? pds[1].length : 0;
 };
 
-export { convertToHex, hexToString, getPrecision };
+export { hexToString, getPrecision };
