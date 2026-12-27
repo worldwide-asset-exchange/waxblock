@@ -69,17 +69,19 @@ and external URLs. Moving code needed on every homepage visit behind a dynamic
 import can lower this number without reducing what visitors download. The check
 runs without a browser, server or live network requests.
 
-At `90fb34d`, the mainnet build on Node 26.15.0 emitted one entry and no module preloads.
+The mainnet builds on Node 26.15.0 each emitted one entry and no module preloads.
 
-| Initial JavaScript | Measured bytes | Limit in bytes |
-| --- | ---: | ---: |
-| Minified | 636,228 | 660,000 |
-| Gzip | 205,056 | 215,000 |
+| Initial JavaScript | Before localization (`6c1c2c0`) | With localization | Limit in bytes |
+| --- | ---: | ---: | ---: |
+| Minified | 642,920 | 750,502 | 768,000 |
+| Gzip | 207,539 | 242,749 | 250,000 |
 
-The two limits guard how much code the browser must parse and how much it
-downloads. The 3.7% and 4.8% margins allow small feature and toolchain changes.
-Before the route and search changes in #34, the same check on `09fdde4` measured
-382,134 gzip bytes. The gzip limit preserves over 94% of those savings.
+The translation runtime and English catalog load with the app so the first
+render and fallback messages work without another request. This adds 107,582
+minified bytes and 35,210 gzip bytes. Other languages load on demand, and the
+header selector stays out of the initial bundle while English is the only choice.
+The limits retain roughly the same headroom for toolchain and feature changes
+as before localization (about 17 KB minified and 7 KB gzipped).
 
 If a limit fails, compare the listed assets with the base branch and look for
 eager imports of route, wallet or chart code. For an intentional change, include

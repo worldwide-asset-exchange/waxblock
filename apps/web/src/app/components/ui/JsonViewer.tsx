@@ -1,5 +1,7 @@
 import { JsonView } from "react-json-view-lite";
 
+import { translate } from "../../i18n";
+
 import "react-json-view-lite/dist/index.css";
 
 type JsonViewerProps = {
@@ -27,8 +29,12 @@ const waxblockJsonStyles = {
   noQuotesForStringValues: false,
   quotesForFieldNames: false,
   ariaLables: {
-    collapseJson: "collapse JSON",
-    expandJson: "expand JSON",
+    get collapseJson() {
+      return translate("common.collapseJson");
+    },
+    get expandJson() {
+      return translate("common.expandJson");
+    },
   },
   stringifyStringValues: false,
 };

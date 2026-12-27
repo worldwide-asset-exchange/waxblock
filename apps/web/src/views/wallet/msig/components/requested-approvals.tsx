@@ -1,6 +1,9 @@
+import { useTranslation } from "../../../../app/i18n";
 import PermissionFields from "./permission-fields";
 
 const RequestedApprovals = ({ formData, setFormData }) => {
+  const { t } = useTranslation();
+
   const addRequested = () => {
     const entry = {
       rowId: crypto.randomUUID(),
@@ -20,7 +23,7 @@ const RequestedApprovals = ({ formData, setFormData }) => {
   return (
     <>
       <div className="field_row req_appr">
-        <span>Request Approvals</span>
+        <span>{t("msig.requestApprovals")}</span>
         {formData.requested &&
           formData.requested.map((requested, index) => (
             <div className="field_row_inner del_row" key={requested.rowId}>
@@ -40,7 +43,7 @@ const RequestedApprovals = ({ formData, setFormData }) => {
                 <input
                   type="button"
                   className="delete_req"
-                  value="Delete"
+                  value={t("common.delete")}
                   onClick={() => removeRequested(index)}
                 />
               </div>
@@ -49,7 +52,7 @@ const RequestedApprovals = ({ formData, setFormData }) => {
         <input
           type="button"
           className="clone_req"
-          value="Add NEW +"
+          value={t("msig.addNew")}
           onClick={addRequested}
         />
       </div>

@@ -7,6 +7,7 @@ import Icon from "../../app/components/ui/Icon";
 import Switch from "../../app/components/ui/Switch";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
+import { useTranslation } from "../../app/i18n";
 
 const Jdenticon =
   typeof JdenticonModule === "function"
@@ -14,6 +15,8 @@ const Jdenticon =
     : JdenticonModule.default;
 
 const ManageAccounts = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const {
     session,
@@ -123,7 +126,9 @@ const ManageAccounts = () => {
               }
             }}
           >
-            {restoringSession ? "Restoring wallet…" : "Login"}
+            {restoringSession
+              ? t("navigation.restoringWallet")
+              : t("common.login")}
           </button>
         )}
         <div
@@ -139,12 +144,14 @@ const ManageAccounts = () => {
             setMultisig={setMultisig}
           />
           <div className="acc_row">
-            <span className="text">Accounts ({sessions.length})</span>
+            <span className="text">
+              {t("navigation.accountCount", { count: sessions.length })}
+            </span>
             <button
               type="button"
               className="search_btn"
               onClick={() => setAccountSearchOpen((open) => !open)}
-              aria-label="Search accounts"
+              aria-label={t("navigation.searchAccounts")}
               aria-expanded={accountSearchOpen}
               aria-controls="loginSearch"
             />
@@ -174,9 +181,9 @@ const ManageAccounts = () => {
           >
             <input
               id="loginSearch"
-              aria-label="Search accounts"
+              aria-label={t("navigation.searchAccounts")}
               type="text"
-              placeholder="Search accounts"
+              placeholder={t("navigation.searchAccounts")}
               onChange={(e) => setSearchUser(e.target.value)}
             />
           </div>
@@ -200,7 +207,7 @@ const ManageAccounts = () => {
                 setMenuOpen(false);
               }}
             >
-              Add Account
+              {t("navigation.addAccount")}
             </button>
             {session ? (
               <button
@@ -210,7 +217,7 @@ const ManageAccounts = () => {
                   wallet.logout();
                 }}
               >
-                Log Out
+                {t("navigation.logOut")}
               </button>
             ) : null}
           </div>
@@ -229,6 +236,8 @@ function CurrentSession({
   multisig,
   setMultisig,
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       {session ? (
@@ -270,16 +279,16 @@ function CurrentSession({
                 className="acc_btn"
                 onClick={() => setMenuOpen(false)}
               >
-                View Account
+                {t("navigation.viewAccount")}
               </Link>
             </div>
           </div>
           <div className="multisig_row">
-            <span className="text">Multisig Mode</span>
+            <span className="text">{t("navigation.multisigMode")}</span>
             <Switch
               className={`slide_btn ${multisig.mode ? "active" : ""}`}
               checked={multisig.mode}
-              aria-label="Multisig Mode"
+              aria-label={t("navigation.multisigMode")}
               onCheckedChange={() => {
                 setMultisig((multisig) => ({
                   ...multisig,
@@ -305,6 +314,8 @@ function SavedSessions({
   setSessions,
   loadSessions,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="login_acc_row">
       <ul>
@@ -338,7 +349,9 @@ function SavedSessions({
                     onClick={() => {
                       wallet.switchUser(session);
                     }}
-                    title={`Switch to the account ${session.actor.toString()}`}
+                    title={t("navigation.switchToTheAccount", {
+                      actor: session.actor.toString(),
+                    })}
                   >
                     {session.actor.toString()} ({session.permission.toString()})
                   </button>
@@ -347,8 +360,12 @@ function SavedSessions({
                   <Link
                     to={`/account/${session.actor.toString()}`}
                     onClick={() => setMenuOpen(false)}
-                    aria-label={`Open account page for ${session.actor.toString()}`}
-                    title={`Open account page for ${session.actor.toString()}`}
+                    aria-label={t("navigation.openAccountPageFor", {
+                      actor: session.actor.toString(),
+                    })}
+                    title={t("navigation.openAccountPageFor", {
+                      actor: session.actor.toString(),
+                    })}
                   >
                     <span className="action_icon">
                       <Icon name="right" />
@@ -376,8 +393,13 @@ function SavedSessions({
                       );
                       loadSessions();
                     }}
-                    aria-label={`Remove ${session.actor.toString()} (${session.permission.toString()}) from this list`}
-                    title={`Remove account ${session.actor.toString()} from this list`}
+                    aria-label={t("navigation.removeFromThisList", {
+                      actor: session.actor.toString(),
+                      permission: session.permission.toString(),
+                    })}
+                    title={t("navigation.removeAccountFromThisList", {
+                      actor: session.actor.toString(),
+                    })}
                   >
                     <Icon name="trash" />
                   </button>

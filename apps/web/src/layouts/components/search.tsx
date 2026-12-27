@@ -10,6 +10,7 @@ import { useNavigate } from "react-router";
 import AutocompleteInput, {
   type AutocompleteItem,
 } from "../../app/components/ui/AutocompleteInput";
+import { translate, useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 
 import "./search.css";
@@ -21,8 +22,11 @@ const subscribeMobile = (onChange: () => void) => {
   return () => media.removeEventListener("change", onChange);
 };
 
-const accountItem = (value: string) => ({ value, description: "Account" });
-const examples = ["eosio", "eosio.token", "eosio.vpay"].map(accountItem);
+const accountItem = (value: string) => ({
+  value,
+  description: translate("common.account"),
+});
+const examples = ["eosio", "eosio.token", "eosio.vpay"];
 type KeyParser = typeof import("@wharfkit/antelope").PublicKey;
 const keyPrefix = /^(EOS|PUB_)/;
 const isAccount = (name: string) =>
@@ -33,18 +37,22 @@ function searchTarget(value: string, PublicKey?: KeyParser) {
     return {
       value: value.toLowerCase(),
       route: "transaction",
-      description: "Transaction",
+      description: translate("common.transaction"),
     };
   }
   if (/^\d+$/.test(value) && Number(value) > 0 && Number(value) <= 0xffffffff) {
-    return { value, route: "block", description: "Block" };
+    return { value, route: "block", description: translate("common.block") };
   }
   const name = value.toLowerCase().replace(/^@/, "");
   if (isAccount(name)) return { ...accountItem(name), route: "account" };
   if (PublicKey && keyPrefix.test(value)) {
     try {
       PublicKey.from(value);
-      return { value, route: "key", description: "Public key" };
+      return {
+        value,
+        route: "key",
+        description: translate("common.publicKey"),
+      };
     } catch {
       return;
     }
@@ -72,6 +80,8 @@ function useSearchTarget(query: string) {
 }
 
 function useSearchResults(query: string, suggestions?: Suggestions) {
+  const { t } = useTranslation();
+
   const { target, keyParser, checkingKey, keyLoadFailed, loadKeyParser } =
     useSearchTarget(query);
   const prefix =
@@ -79,23 +89,26 @@ function useSearchResults(query: string, suggestions?: Suggestions) {
 
   let results: Suggestions;
   if (!query) {
-    results = { items: examples };
+    results = { items: examples.map(accountItem) };
   } else if (checkingKey) {
     results = {
       items: [],
       status: keyLoadFailed
-        ? "Public key validation unavailable. Try again."
-        : "Checking public key…",
+        ? t("navigation.publicKeyValidationUnavailableTryAgain")
+        : t("navigation.checkingPublicKey"),
     };
   } else if (!target) {
     results = {
       items: [],
       status: keyPrefix.test(query)
-        ? "Invalid public key. Paste the complete EOS or PUB_ key and check its capitalization."
-        : "Enter an account name, block number, 64-character hexadecimal transaction ID or public key.",
+        ? t("navigation.invalidKey")
+        : t("navigation.searchHint"),
     };
   } else if (prefix) {
-    results = suggestions ?? { items: [], status: "Searching accounts…" };
+    results = suggestions ?? {
+      items: [],
+      status: t("navigation.searchingAccounts"),
+    };
   } else if (target.route === "account") {
     results = { items: [accountItem(query)] };
   } else if (target.route === "block" && isAccount(query)) {
@@ -108,6 +121,8 @@ function useSearchResults(query: string, suggestions?: Suggestions) {
 }
 
 const Search = () => {
+  const { t } = useTranslation();
+
   const [keywords, setKeywords] = useState("");
   const [suggestions, setSuggestions] = useState<Suggestions>();
   const [open, setOpen] = useState(false);
@@ -171,8 +186,8 @@ const Search = () => {
           setSuggestions({
             items: [],
             status: missing
-              ? "No matching accounts."
-              : "Account suggestions unavailable. Press Enter to try the exact name or try again later.",
+              ? t("navigation.noMatchingAccounts")
+              : t("navigation.suggestionsUnavailable"),
           });
         }
       }
@@ -181,7 +196,7 @@ const Search = () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [open, prefix]);
+  }, [open, prefix, t]);
 
   const submissionRef = useRef(0);
   const changeOpen = (next: boolean) => {
@@ -223,8 +238,8 @@ const Search = () => {
           id="dropdownMenuSearch"
           name="dropdownMenuSearch"
           inputRef={inputRef}
-          label="Search accounts, blocks, transactions and public keys"
-          placeholder="Account, block, TX ID or key"
+          label={t("navigation.searchLabel")}
+          placeholder={t("navigation.searchPlaceholder")}
           value={keywords}
           items={results.items}
           status={results.status}
@@ -254,7 +269,7 @@ const Search = () => {
               type="button"
               className="close_search"
               onClick={() => changeOpen(false)}
-              aria-label="Close search"
+              aria-label={t("navigation.closeSearch")}
             />
           )}
         </AutocompleteInput>
@@ -264,7 +279,7 @@ const Search = () => {
           type="button"
           ref={triggerRef}
           className="open_search"
-          aria-label="Open search"
+          aria-label={t("navigation.openSearch")}
           aria-expanded={open}
           aria-controls="dropdownMenuSearch"
           onClick={() => changeOpen(true)}

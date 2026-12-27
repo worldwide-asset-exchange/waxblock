@@ -1,8 +1,11 @@
 import Icon from "../../../app/components/ui/Icon";
+import { useTranslation } from "../../../app/i18n";
 import { getPermissionsTree } from "../../../app/utilities/account";
 import AccountPermission from "./account-permission";
 
 const AccountPermissions = ({ permissions, linkAuth }) => {
+  const { t } = useTranslation();
+
   const permissionsTree = permissions ? getPermissionsTree(permissions) : [];
 
   return (
@@ -41,13 +44,16 @@ const AccountPermissions = ({ permissions, linkAuth }) => {
         </ul>
         <div style={{ marginTop: 25, marginBottom: 15 }}>
           <div style={{ display: "inline-block", verticalAlign: "top" }}>
-            <b>**Note:</b>
+            <b>{t("wallet.note")}</b>
           </div>
           <div style={{ display: "inline-block", marginLeft: 10 }}>
             {" "}
-            PUB_K1 keys are the new format for public keys
-            <span> and are interchangeable with the old format</span>. <br />{" "}
-            Click on the <Icon name="key" /> icon to see the old format.{" "}
+            {t("wallet.pubK1KeysAreTheNewFormat")}
+            <span>
+              {" "}
+              {t("wallet.andAreInterchangeableWithTheOldFormat")}
+            </span>. <br /> {t("wallet.clickOnThe")} <Icon name="key" />{" "}
+            {t("wallet.iconToSeeTheOldFormat")}{" "}
           </div>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
 import {
@@ -15,6 +16,8 @@ import {
 } from "../../use-wallet-form";
 
 const Advanced = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const sessionActor = session?.actor?.toString() ?? "";
@@ -91,7 +94,7 @@ const Advanced = () => {
   return (
     <>
       <Helmet>
-        <title>Create Account | Wallet - WAX Explorer</title>
+        <title>{t("createAccount.createAccountWalletWaxExplorer")}</title>
       </Helmet>
 
       <form
@@ -101,17 +104,20 @@ const Advanced = () => {
         onSubmit={onSubmit}
       >
         <p>
-          Need public keys?{" "}
-          <Link to="/wallet/utilities">Generate a key pair</Link>.
+          {t("createAccount.needPublicKeys")}{" "}
+          <Link to="/wallet/utilities">
+            {t("createAccount.generateAKeyPair")}
+          </Link>
+          .
         </p>
         <br />
         <div className="field_row1">
           <WalletInput
             {...field("new_account")}
-            label="New account name"
-            help="Use up to 12 characters from a–z, 1–5 and dots. End with a letter or number."
+            label={t("createAccount.newAccountName")}
+            help={t("createAccount.useUpTo12CharactersFromA")}
             required
-            placeholder="Name of the new account"
+            placeholder={t("createAccount.nameOfTheNewAccount")}
             value={formData.new_account}
             onChange={(event) =>
               setFormData({
@@ -124,10 +130,10 @@ const Advanced = () => {
         <div className="field_row1">
           <WalletInput
             {...field("owner_key")}
-            label="Owner public key"
-            help="Enter the public key for the owner permission. Keep the private key secret."
+            label={t("createAccount.ownerPublicKey")}
+            help={t("createAccount.enterThePublicKeyForTheOwner")}
             required
-            placeholder="Public key"
+            placeholder={t("common.publicKey")}
             value={formData.owner_key}
             onChange={(event) =>
               setFormData({
@@ -141,10 +147,10 @@ const Advanced = () => {
         <div className="field_row1">
           <WalletInput
             {...field("active_key")}
-            label="Active public key"
-            help="Enter the public key for the active permission. Keep the private key secret."
+            label={t("createAccount.activePublicKey")}
+            help={t("createAccount.enterThePublicKeyForTheActive")}
             required
-            placeholder="Public key"
+            placeholder={t("common.publicKey")}
             value={formData.active_key}
             onChange={(event) =>
               setFormData({
@@ -158,10 +164,12 @@ const Advanced = () => {
         <div className="field_row1">
           <WalletInput
             {...field("net")}
-            label={`NET stake (${config.token_symbol})`}
-            help="Stake for the network bandwidth the new account needs to send transactions."
+            label={t("createAccount.netStake", { symbol: config.token_symbol })}
+            help={t("createAccount.stakeForTheNetworkBandwidthTheNew")}
             inputMode="decimal"
-            placeholder={`NET amount in ${config.token_symbol}`}
+            placeholder={t("createAccount.netAmountIn", {
+              symbol: config.token_symbol,
+            })}
             value={formData.stake_net}
             onChange={(event) =>
               setFormData({
@@ -175,10 +183,12 @@ const Advanced = () => {
         <div className="field_row1">
           <WalletInput
             {...field("cpu")}
-            label={`CPU stake (${config.token_symbol})`}
-            help="Stake for the processing time the new account needs to run transactions."
+            label={t("createAccount.cpuStake", { symbol: config.token_symbol })}
+            help={t("createAccount.stakeForTheProcessingTimeTheNew")}
             inputMode="decimal"
-            placeholder={`CPU amount in ${config.token_symbol}`}
+            placeholder={t("createAccount.cpuAmountIn", {
+              symbol: config.token_symbol,
+            })}
             value={formData.stake_cpu}
             onChange={(event) =>
               setFormData({
@@ -192,11 +202,11 @@ const Advanced = () => {
         <div className="field_row1">
           <WalletInput
             {...field("bytes")}
-            label="RAM to buy (bytes)"
-            help="Enter the amount of storage to buy for the new account in whole bytes."
+            label={t("createAccount.ramToBuyBytes")}
+            help={t("createAccount.enterTheAmountOfStorageToBuy")}
             inputMode="numeric"
             required
-            placeholder="RAM amount in Bytes"
+            placeholder={t("createAccount.ramAmountInBytes")}
             value={formData.ram_bytes}
             onChange={(event) =>
               setFormData({
@@ -220,13 +230,13 @@ const Advanced = () => {
               }
             />
             <label htmlFor="transfer-stake" style={{ cursor: "pointer" }}>
-              Transfer ownership of this stake to the new account
+              {t("createAccount.transferOwnershipOfThisStakeToThe")}
             </label>
           </div>
         </div>
 
         <div className="field_row1">
-          <input type="submit" value="Create Account" />
+          <input type="submit" value={t("createAccount.createAccount")} />
         </div>
       </form>
     </>

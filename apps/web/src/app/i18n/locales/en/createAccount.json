@@ -1,0 +1,23 @@
+{
+  "createAccountWalletWaxExplorer": "Create Account | Wallet - WAX Explorer",
+  "needPublicKeys": "Need public keys?",
+  "generateAKeyPair": "Generate a key pair",
+  "newAccountName": "New account name",
+  "nameOfTheNewAccount": "Name of the new account",
+  "ownerPublicKey": "Owner public key",
+  "activePublicKey": "Active public key",
+  "netStake": "NET stake ({{symbol}})",
+  "netAmountIn": "NET amount in {{symbol}}",
+  "cpuStake": "CPU stake ({{symbol}})",
+  "cpuAmountIn": "CPU amount in {{symbol}}",
+  "ramToBuyBytes": "RAM to buy (bytes)",
+  "ramAmountInBytes": "RAM amount in Bytes",
+  "transferOwnershipOfThisStakeToThe": "Transfer ownership of this stake to the new account",
+  "useUpTo12CharactersFromA": "Use up to 12 characters from a–z, 1–5 and dots. End with a letter or number.",
+  "enterThePublicKeyForTheOwner": "Enter the public key for the owner permission. Keep the private key secret.",
+  "enterThePublicKeyForTheActive": "Enter the public key for the active permission. Keep the private key secret.",
+  "stakeForTheNetworkBandwidthTheNew": "Stake for the network bandwidth the new account needs to send transactions.",
+  "stakeForTheProcessingTimeTheNew": "Stake for the processing time the new account needs to run transactions.",
+  "enterTheAmountOfStorageToBuy": "Enter the amount of storage to buy for the new account in whole bytes.",
+  "createAccount": "Create Account"
+}

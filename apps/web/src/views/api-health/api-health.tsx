@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
 
 import config from "../../app/config";
+import { useTranslation, numberLocale } from "../../app/i18n";
 
 import "./api-health.css";
 
@@ -26,6 +27,8 @@ function BackendHealth({
   endpoint: string;
   number: number;
 }) {
+  const { t } = useTranslation();
+
   const url = `${endpoint.replace(/\/+$/, "")}${config.api.path}/health`;
   const { data, isError } = useQuery({
     queryKey: ["api-health", url, number],
@@ -56,17 +59,19 @@ function BackendHealth({
 
   const report = isError ? undefined : data;
   const status = isError
-    ? "Health check failed"
+    ? t("health.healthCheckFailed")
     : report?.status === "ok"
-      ? "Healthy"
+      ? t("health.healthy")
       : report
-        ? "Unavailable"
-        : "Checking…";
+        ? t("common.unavailable")
+        : t("health.checking");
 
   return (
     <section className="api-health-backend">
       <div className="api-health-backend-heading">
-        <h2>Backend API {number}</h2>
+        <h2>
+          {t("health.backendApi")} {number}
+        </h2>
         <p
           role="status"
           className="api-health-status"
@@ -82,16 +87,18 @@ function BackendHealth({
 }
 
 export default function ApiHealth() {
+  const { t } = useTranslation();
+
   const { urls } = config.api;
 
   return (
     <div className="mid_sec api-health">
       <Helmet>
-        <title>API Health | WAX Explorer</title>
+        <title>{t("health.apiHealthWaxExplorer")}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <section className="form_sec full">
-        <h1>API Health</h1>
+        <h1>{t("health.apiHealth")}</h1>
         {urls.length ? (
           <div className="api-health-grid">
             {urls.map((endpoint, index) => (
@@ -103,7 +110,7 @@ export default function ApiHealth() {
             ))}
           </div>
         ) : (
-          <p>No backend APIs are configured for this network.</p>
+          <p>{t("health.noBackendApisAreConfiguredForThis")}</p>
         )}
       </section>
     </div>
@@ -111,46 +118,50 @@ export default function ApiHealth() {
 }
 
 function HealthDetails({ report }: { report: HealthReport }) {
+  const { t } = useTranslation();
+
   return (
     <dl>
-      <dt>Network</dt>
+      <dt>{t("common.network")}</dt>
       <dd>{report.network}</dd>
-      <dt>Version</dt>
+      <dt>{t("health.version")}</dt>
       <dd>{report.version}</dd>
-      <dt>Revision</dt>
+      <dt>{t("health.revision")}</dt>
       <dd>
         {typeof report.commit === "string" ? (
           <code>{report.commit}</code>
         ) : (
-          "Unknown"
+          t("common.unknown")
         )}
       </dd>
-      <dt>Chain RPC</dt>
-      <dd>{report.chain.ok ? "Healthy" : "Unhealthy"}</dd>
+      <dt>{t("health.chainRpc")}</dt>
+      <dd>{report.chain.ok ? t("health.healthy") : t("health.unhealthy")}</dd>
       {typeof report.chain.head_block_num === "number" && (
         <>
-          <dt>Head block</dt>
-          <dd>{report.chain.head_block_num.toLocaleString()}</dd>
+          <dt>{t("health.headBlock")}</dt>
+          <dd>{report.chain.head_block_num.toLocaleString(numberLocale)}</dd>
         </>
       )}
       {typeof report.chain.head_block_age_seconds === "number" && (
         <>
-          <dt>Head block age</dt>
+          <dt>{t("health.headBlockAge")}</dt>
           <dd>{report.chain.head_block_age_seconds} s</dd>
         </>
       )}
       {typeof report.chain.latency_ms === "number" && (
         <>
-          <dt>RPC latency</dt>
+          <dt>{t("health.rpcLatency")}</dt>
           <dd>{report.chain.latency_ms} ms</dd>
         </>
       )}
-      <dt>Producers cache</dt>
-      <dd>{report.caches.producers ? "Ready" : "Empty"}</dd>
+      <dt>{t("health.producersCache")}</dt>
+      <dd>{report.caches.producers ? t("health.ready") : t("health.empty")}</dd>
       {report.network === "mainnet" && (
         <>
-          <dt>Tokens cache</dt>
-          <dd>{report.caches.tokens ? "Ready" : "Empty"}</dd>
+          <dt>{t("health.tokensCache")}</dt>
+          <dd>
+            {report.caches.tokens ? t("health.ready") : t("health.empty")}
+          </dd>
         </>
       )}
     </dl>

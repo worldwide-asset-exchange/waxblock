@@ -1,14 +1,17 @@
 import { Link, Outlet, useLocation } from "react-router";
 
 import config from "../../../app/config";
+import { useTranslation } from "../../../app/i18n";
 
 const Vote = () => {
+  const { t } = useTranslation();
+
   const location = useLocation();
 
   return (
     <>
       <div className="form_box vote_form active">
-        <h2>Vote</h2>
+        <h2>{t("common.vote")}</h2>
         <ul className="form_tabs">
           <li
             className={`${
@@ -19,7 +22,7 @@ const Vote = () => {
                 : ""
             }`}
           >
-            <Link to="/wallet/vote/producers">Producers</Link>
+            <Link to="/wallet/vote/producers">{t("common.producers")}</Link>
           </li>
           {config.network_type === "mainnet" ? (
             <li
@@ -29,7 +32,7 @@ const Vote = () => {
                   : ""
               }`}
             >
-              <Link to="/wallet/vote/proxies">Proxies</Link>
+              <Link to="/wallet/vote/proxies">{t("common.proxies")}</Link>
             </li>
           ) : null}
         </ul>

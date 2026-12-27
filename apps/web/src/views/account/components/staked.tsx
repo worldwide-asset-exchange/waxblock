@@ -1,9 +1,12 @@
 import { Link, useLocation } from "react-router";
 
 import config from "../../../app/config";
+import { useTranslation } from "../../../app/i18n";
 import { tokenFormat } from "../../../app/utilities/format";
 
 const Staked = ({ account, accInfo }) => {
+  const { t } = useTranslation();
+
   const { hash, search } = useLocation();
   const activeTab = hash === "#staked-to" ? "staked-to" : "staked-from";
 
@@ -14,13 +17,13 @@ const Staked = ({ account, accInfo }) => {
       <ul className="tabbbing">
         <li className={`${activeTab === "staked-from" ? "active" : ""}`}>
           <Link to={{ search, hash: "#staked-from" }}>
-            Staked from {account.account_name} (
+            {t("account.stakedFrom")} {account.account_name} (
             {(accInfo && accInfo.delegated_to.length) || 0})
           </Link>
         </li>
         <li className={`${activeTab === "staked-to" ? "active" : ""}`}>
           <Link to={{ search, hash: "#staked-to" }}>
-            Staked to {account.account_name} (
+            {t("account.stakedTo")} {account.account_name} (
             {(accInfo && accInfo.delegated_from.length) || 0})
           </Link>
         </li>
@@ -34,6 +37,8 @@ const Staked = ({ account, accInfo }) => {
 export default Staked;
 
 function DelegationsReceived({ activeTab, accInfo }) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={`tab staked-to ${activeTab === "staked-to" ? "active" : null}`}
@@ -42,14 +47,14 @@ function DelegationsReceived({ activeTab, accInfo }) {
       <table>
         <tbody>
           <tr>
-            <th>To</th>
-            <th>CPU Staked</th>
-            <th>NET Staked</th>
-            <th>Total Staked</th>
+            <th>{t("common.toLabel")}</th>
+            <th>{t("account.cpuStaked")}</th>
+            <th>{t("account.netStaked")}</th>
+            <th>{t("account.totalStakedColumn")}</th>
           </tr>
           {!accInfo || (accInfo && accInfo.delegated_from.length === 0) ? (
             <tr>
-              <td colSpan={4}>No stakes found</td>
+              <td colSpan={4}>{t("account.noStakesFound")}</td>
             </tr>
           ) : null}
           {accInfo &&
@@ -92,6 +97,8 @@ function DelegationsReceived({ activeTab, accInfo }) {
 }
 
 function DelegationsSent({ activeTab, accInfo }) {
+  const { t } = useTranslation();
+
   return (
     <div
       className={`tab staked-from no_scroll ${
@@ -104,14 +111,14 @@ function DelegationsSent({ activeTab, accInfo }) {
           <table>
             <tbody>
               <tr>
-                <th>To</th>
-                <th>CPU Staked</th>
-                <th>NET Staked</th>
-                <th>Total Staked</th>
+                <th>{t("common.toLabel")}</th>
+                <th>{t("account.cpuStaked")}</th>
+                <th>{t("account.netStaked")}</th>
+                <th>{t("account.totalStakedColumn")}</th>
               </tr>
               {!accInfo || (accInfo && accInfo.delegated_to.length === 0) ? (
                 <tr>
-                  <td colSpan={4}>No stakes found</td>
+                  <td colSpan={4}>{t("account.noStakesFound")}</td>
                 </tr>
               ) : null}
               {accInfo &&
@@ -154,7 +161,7 @@ function DelegationsSent({ activeTab, accInfo }) {
       {accInfo && accInfo.delegated_to.length > 0 ? (
         <div className="btn_container">
           <Link to={`/wallet/resources/unstake`} className="more_btn">
-            Unstake
+            {t("account.unstake")}
           </Link>
         </div>
       ) : null}

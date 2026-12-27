@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { LoadingRows } from "../../../../../app/components/table-parts";
+import { useTranslation } from "../../../../../app/i18n";
 
 export default function Ranking({
   rows,
@@ -11,13 +12,15 @@ export default function Ranking({
   label: string;
   format: (value: number) => string;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <table>
         <thead>
           <tr>
-            <th>Rank</th>
-            <th>Account</th>
+            <th>{t("common.rank")}</th>
+            <th>{t("common.account")}</th>
             <th>{label}</th>
           </tr>
         </thead>

@@ -1,0 +1,15 @@
+{
+  "pleaseSelectAMaximumOf30Producers": "Please select a maximum of 30 producers to vote",
+  "voteProducersWalletWaxExplorer": "Vote Producers | Wallet - WAX Explorer",
+  "producersSelected": "Selected Producers ({{count}}/30)",
+  "selectedCount": "({{count}} Selected)",
+  "remove": "Remove {{producer}}",
+  "weightedVotes": "Weighted Votes",
+  "voteFor": "Vote for {{producer}}",
+  "vote": "VOTE",
+  "voteProxiesWalletWaxExplorer": "Vote Proxies | Wallet - WAX Explorer",
+  "selectedProxy": "Selected Proxy",
+  "proxiedAccounts": "Proxied Accounts",
+  "votingFor": "Voting For",
+  "voteStrength": "Vote Strength:"
+}

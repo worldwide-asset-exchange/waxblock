@@ -3,10 +3,13 @@ import { use, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import type { WalletTransaction } from "../../../../app/types/blockchain";
 import { packContractAbi } from "./contract-abi";
 
 const UploadContract = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
 
@@ -27,7 +30,7 @@ const UploadContract = () => {
     if (!wasmFile && !abiFile) {
       wallet.setTransactionAlert({
         type: "error",
-        message: "Select a WASM or ABI file to upload.",
+        message: t("utilities.selectContractFile"),
       });
       wasmFileRef.current?.focus();
       return;
@@ -63,7 +66,7 @@ const UploadContract = () => {
         message:
           error instanceof Error
             ? error.message
-            : "Unable to read contract files.",
+            : t("utilities.unableToReadContractFiles"),
       });
       return;
     } finally {
@@ -76,7 +79,7 @@ const UploadContract = () => {
   return (
     <>
       <Helmet>
-        <title>Upload Contract | Wallet - WAX Explorer</title>
+        <title>{t("utilities.uploadContractWalletWaxExplorer")}</title>
       </Helmet>
 
       <form id="upload-contract" className="forms_type active">
@@ -96,7 +99,9 @@ const UploadContract = () => {
         <div className="field_row1">
           <input
             type="button"
-            value={reading ? "Reading files…" : "Upload"}
+            value={
+              reading ? t("utilities.readingFiles") : t("utilities.upload")
+            }
             disabled={reading}
             onClick={uploadContract}
           />

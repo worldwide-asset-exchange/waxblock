@@ -6,6 +6,8 @@ import {
   Serializer,
 } from "@wharfkit/antelope";
 
+import { translate } from "../i18n";
+
 export type EditableAuthority = {
   type: "key" | "account" | "wait";
   authority: string | number;
@@ -49,7 +51,7 @@ const toPositiveInteger = (value: string | number, label: string) => {
   const numberValue = Number(value);
 
   if (!Number.isInteger(numberValue) || numberValue <= 0) {
-    throw new Error(`${label} must be a positive integer.`);
+    throw new Error(translate("wallet.positiveInteger", { label }));
   }
 
   return numberValue;
@@ -65,13 +67,13 @@ const toCanonicalPermissionLevel = (value: string | number) => {
 
 const assertValidName = (name: string, label: string) => {
   if (!Name.pattern.test(name) || name.length === 0 || name.length > 12) {
-    throw new Error(`${label} must be a valid Antelope account name.`);
+    throw new Error(translate("wallet.validAccount", { label }));
   }
 };
 
 const assertUnique = (seen: Set<string>, value: string, label: string) => {
   if (seen.has(value)) {
-    throw new Error(`Duplicate ${label}: ${value}`);
+    throw new Error(translate("wallet.duplicate", { label, value }));
   }
 
   seen.add(value);
@@ -84,8 +86,11 @@ export const parseAuthorization = (value: string): ParsedAuthorization => {
   const trimmedValue = value.trim();
   const permission = toCanonicalPermissionLevel(trimmedValue);
 
-  assertValidName(permission.actor, "Authorized actor");
-  assertValidName(permission.permission, "Authorized permission");
+  assertValidName(permission.actor, translate("wallet.authorizedActor"));
+  assertValidName(
+    permission.permission,
+    translate("wallet.authorizedPermission"),
+  );
 
   return permission;
 };
@@ -94,7 +99,10 @@ export const buildSortedAuthority = (
   threshold: string | number,
   authorities: EditableAuthority[],
 ): BuiltAuthority => {
-  const normalizedThreshold = toPositiveInteger(threshold, "Threshold");
+  const normalizedThreshold = toPositiveInteger(
+    threshold,
+    translate("wallet.threshold"),
+  );
   const keys = [];
   const accounts = [];
   const waits = [];
@@ -104,24 +112,37 @@ export const buildSortedAuthority = (
   let totalWeight = 0;
 
   authorities.forEach((authority, index) => {
-    const rowLabel = `Authority row ${index + 1}`;
-    const weight = toPositiveInteger(authority.weight, `${rowLabel} weight`);
+    const rowLabel = translate("wallet.authorityRow", { number: index + 1 });
+    const weight = toPositiveInteger(
+      authority.weight,
+      translate("wallet.weight", { row: rowLabel }),
+    );
     totalWeight += weight;
 
     if (authority.type === "key") {
       const key = normalizePublicKey(authority.authority);
-      assertUnique(seenKeys, key, "key");
+      assertUnique(seenKeys, key, translate("wallet.keyType"));
       keys.push({ key, weight });
       return;
     }
 
     if (authority.type === "account") {
       const permission = toCanonicalPermissionLevel(authority.authority);
-      assertValidName(permission.actor, `${rowLabel} actor`);
-      assertValidName(permission.permission, `${rowLabel} permission`);
+      assertValidName(
+        permission.actor,
+        translate("wallet.actor", { row: rowLabel }),
+      );
+      assertValidName(
+        permission.permission,
+        translate("wallet.permission", { row: rowLabel }),
+      );
 
       const permissionString = `${permission.actor}@${permission.permission}`;
-      assertUnique(seenAccounts, permissionString, "account permission");
+      assertUnique(
+        seenAccounts,
+        permissionString,
+        translate("wallet.accountPermission"),
+      );
       accounts.push({ permission, weight });
       return;
     }
@@ -129,19 +150,21 @@ export const buildSortedAuthority = (
     if (authority.type === "wait") {
       const waitSec = toPositiveInteger(
         authority.authority,
-        `${rowLabel} wait seconds`,
+        translate("wallet.waitSeconds", { row: rowLabel }),
       );
       const waitKey = String(waitSec);
-      assertUnique(seenWaits, waitKey, "wait");
+      assertUnique(seenWaits, waitKey, translate("wallet.waitType"));
       waits.push({ wait_sec: waitSec, weight });
       return;
     }
 
-    throw new Error(`${rowLabel} has an unsupported authority type.`);
+    throw new Error(
+      translate("wallet.hasAnUnsupportedAuthorityType", { row: rowLabel }),
+    );
   });
 
   if (totalWeight < normalizedThreshold) {
-    throw new Error("Authority total weight must meet or exceed threshold.");
+    throw new Error(translate("wallet.insufficientWeight"));
   }
 
   const authority = Authority.from({

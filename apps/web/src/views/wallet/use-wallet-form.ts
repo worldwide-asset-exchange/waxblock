@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 
 import config from "../../app/config";
+import { translate } from "../../app/i18n";
 import { normalizePublicKey } from "../../app/utilities/authority";
 
 export function useWalletForm(
@@ -35,27 +36,29 @@ export function useWalletForm(
 }
 
 export function accountError(value: string) {
-  if (!value) return "Enter an account name.";
+  if (!value) return translate("wallet.enterAnAccountName");
   if (!/^[a-z1-5.]{0,11}[a-z1-5]$/.test(value))
-    return "Use up to 12 characters (a–z, 1–5 or dots) and end with a letter or number.";
+    return translate("wallet.accountRules");
 }
 
 export function keyError(value: string) {
   try {
     normalizePublicKey(value);
   } catch {
-    return "Enter a valid public key.";
+    return translate("wallet.enterAValidPublicKey");
   }
 }
 
 export function amountError(value: string, allowZero = false) {
   if (allowZero && value === "") return;
   if (!/^\d+(\.\d+)?$/.test(value) || !Number.isFinite(Number(value)))
-    return "Enter a valid amount.";
+    return translate("wallet.enterAValidAmount");
   if (!allowZero && Number(value) === 0)
-    return "Enter an amount greater than zero.";
+    return translate("wallet.enterAnAmountGreaterThanZero");
   if ((value.split(".")[1]?.length ?? 0) > config.token_precision)
-    return `Use no more than ${config.token_precision} decimal places.`;
+    return translate("wallet.decimalLimit", {
+      count: Number(config.token_precision),
+    });
 }
 
 export function resourceErrors(cpu: string, net: string) {
@@ -63,7 +66,7 @@ export function resourceErrors(cpu: string, net: string) {
     cpu:
       amountError(cpu, true) ||
       (!Number(cpu) && !Number(net)
-        ? "Enter a positive CPU or NET amount."
+        ? translate("wallet.enterAPositiveCpuOrNetAmount")
         : undefined),
     net: amountError(net, true),
   };
@@ -75,5 +78,5 @@ export function bytesError(value: string) {
     !Number.isSafeInteger(Number(value)) ||
     Number(value) <= 0
   )
-    return "Enter a positive whole number of bytes.";
+    return translate("wallet.enterAPositiveWholeNumberOfBytes");
 }

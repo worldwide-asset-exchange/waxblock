@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router";
 
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { translate, useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { tokenInputFormat } from "../../../app/utilities/format";
 import type { TokenBalance } from "../../../app/utilities/tokens";
@@ -31,6 +32,8 @@ type FieldProps = {
   error: (field: string) => string | undefined;
 };
 const Transfer = () => {
+  const { t } = useTranslation();
+
   const { session, refresh, submitTransaction, transactionPending } =
     use(WalletContext);
   const [searchParams] = useSearchParams();
@@ -147,10 +150,10 @@ const Transfer = () => {
   return (
     <>
       <Helmet>
-        <title>Transfer Tokens | Wallet - WAX Explorer</title>
+        <title>{t("transfer.transferTokensWalletWaxExplorer")}</title>
       </Helmet>
       <div className="form_box tranfer_form transfer-form active">
-        <h2>Transfer Tokens</h2>
+        <h2>{t("transfer.transferTokens")}</h2>
         <form noValidate onSubmit={handleSubmit}>
           <TransferAccounts
             from={from}
@@ -181,10 +184,10 @@ const Transfer = () => {
             setForm={setForm}
           />
           <div className="field_row1">
-            <label htmlFor="transfer-memo">Memo (optional)</label>
+            <label htmlFor="transfer-memo">{t("transfer.memoOptional")}</label>
             <textarea
               id="transfer-memo"
-              placeholder="Memo"
+              placeholder={t("common.memo")}
               value={form.memo}
               onChange={(event) =>
                 setForm({ ...form, memo: event.target.value })
@@ -201,10 +204,10 @@ const Transfer = () => {
               }}
               value={
                 transactionPending
-                  ? "Transaction pending…"
+                  ? t("transfer.transactionPending")
                   : quantity > 0 && symbol
-                    ? `Transfer ${form.quantity} ${symbol}`
-                    : "Transfer"
+                    ? t("transfer.transfer", { amount: form.quantity, symbol })
+                    : t("common.transfer")
               }
             />
           </div>
@@ -224,17 +227,21 @@ function TransferAccounts({
   touched,
   setForm,
 }: FieldProps & { from: string }) {
+  const { t } = useTranslation();
+
   return (
     <div className="field_row">
       {(["from", "to"] as const).map((field) => (
         <div className="field_col" key={field}>
           <label htmlFor={`transfer-${field}`}>
-            {field === "from" ? "From" : "To"}
+            {field === "from" ? t("common.fromLabel") : t("common.toLabel")}
           </label>
           <input
             id={`transfer-${field}`}
             type="text"
-            placeholder={field === "from" ? "From" : "To"}
+            placeholder={
+              field === "from" ? t("common.fromLabel") : t("common.toLabel")
+            }
             value={field === "from" ? from : form.to}
             required
             autoCapitalize="none"
@@ -283,10 +290,12 @@ function TransferAmount({
     ReturnType<typeof useTransferToken>,
     "selectedBalance" | "contract" | "symbol" | "tokens"
   > & { loading: boolean; balanceError: boolean }) {
+  const { t } = useTranslation();
+
   return (
     <div className="field_row transfer-amount-row">
       <div className="field_col">
-        <label htmlFor="transfer-quantity">Quantity</label>
+        <label htmlFor="transfer-quantity">{t("transfer.quantity")}</label>
         <div className="transfer-quantity-control">
           <input
             id="transfer-quantity"
@@ -308,7 +317,7 @@ function TransferAmount({
             type="button"
             className="transfer-max"
             disabled={!selectedBalance || loading}
-            aria-label="Use maximum balance"
+            aria-label={t("transfer.useMaximumBalance")}
             onClick={() =>
               setForm({
                 ...form,
@@ -316,7 +325,7 @@ function TransferAmount({
               })
             }
           >
-            MAX
+            {t("transfer.max")}
           </button>
         </div>
         {error("quantity") && (
@@ -332,16 +341,19 @@ function TransferAmount({
       <div className="field_col">
         <div className="transfer-token-heading">
           <label id="transfer-token-label" htmlFor="transfer-token">
-            Token
+            {t("common.token")}
           </label>
           <span className="transfer-balance" aria-live="polite">
             {loading
-              ? "Loading balance..."
+              ? t("transfer.loadingBalance")
               : balanceError
-                ? "Balance unavailable"
+                ? t("transfer.balanceUnavailable")
                 : selectedBalance
-                  ? `Balance: ${selectedBalance.amount} ${symbol}`
-                  : "Balance: unavailable"}
+                  ? t("transfer.balance", {
+                      amount: selectedBalance.amount,
+                      symbol,
+                    })
+                  : t("transfer.balanceUnavailableLabel")}
           </span>
         </div>
         <TokenSelect
@@ -382,6 +394,8 @@ function CustomTokenFields({
   touched,
   setForm,
 }: FieldProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       {form.custom && (
@@ -389,13 +403,17 @@ function CustomTokenFields({
           {(["symbol", "contract"] as const).map((field) => (
             <div className="field_col" key={field}>
               <label htmlFor={`transfer-${field}`}>
-                {field === "symbol" ? "Symbol" : "Contract"}
+                {field === "symbol"
+                  ? t("transfer.symbol")
+                  : t("common.contract")}
               </label>
               <input
                 id={`transfer-${field}`}
                 type="text"
                 placeholder={
-                  field === "symbol" ? "e.g. WAX" : "e.g. eosio.token"
+                  field === "symbol"
+                    ? t("transfer.symbolExample")
+                    : t("transfer.contractExample")
                 }
                 value={form[field]}
                 required
@@ -501,36 +519,37 @@ function validateTransfer({
   const errors: Record<string, string> = {};
   const senderError = account
     ? accountError(account)
-    : "Enter the sender account.";
+    : translate("transfer.enterTheSenderAccount");
   const recipientError = form.to.trim()
     ? accountError(form.to.trim())
-    : "Enter the recipient account.";
+    : translate("transfer.enterTheRecipientAccount");
   if (senderError) errors.from = senderError;
   if (recipientError) errors.to = recipientError;
   if (!contract || !symbol)
     errors.token = form.custom
-      ? "Enter the token symbol and contract."
-      : "Select a token.";
+      ? translate("transfer.enterTheTokenSymbolAndContract")
+      : translate("transfer.tokenRequired");
   else if (loading || checkingToken)
-    errors.token = "Wait for the token details to load.";
+    errors.token = translate("transfer.waitForTheTokenDetailsToLoad");
   else if (
     (statsError && selectedBalance?.decimals == null) ||
     decimals === undefined
   )
-    errors.token =
-      "Unable to verify this token. Check the symbol and contract.";
+    errors.token = translate("transfer.verificationFailed");
   const quantity = Number(form.quantity);
   if (!form.quantity.trim() || !Number.isFinite(quantity) || quantity <= 0)
-    errors.quantity = "Enter a quantity greater than zero.";
+    errors.quantity = translate("transfer.enterAQuantityGreaterThanZero");
   else if (!/^\d+(\.\d+)?$/.test(form.quantity))
-    errors.quantity = "Enter a valid token amount.";
+    errors.quantity = translate("transfer.enterAValidTokenAmount");
   else if (
     decimals !== undefined &&
     (form.quantity.split(".")[1]?.length || 0) > Number(decimals)
   )
-    errors.quantity = `Use no more than ${decimals} decimal places.`;
+    errors.quantity = translate("transfer.decimalLimit", {
+      count: Number(decimals),
+    });
   else if (selectedBalance && quantity > Number(selectedBalance.amount))
-    errors.quantity = "Quantity exceeds your available balance.";
+    errors.quantity = translate("transfer.quantityExceedsYourAvailableBalance");
   return { errors, quantity };
 }
 

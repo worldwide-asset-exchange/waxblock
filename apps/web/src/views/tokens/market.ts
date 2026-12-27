@@ -1,4 +1,5 @@
 /// <reference lib="es2023.intl" />
+import { numberFormatter } from "../../app/i18n";
 import ApiManager from "../../app/services/apiManager";
 import { positivePrice } from "../../app/utilities/account-prices";
 import { shortNumberFormat } from "../../app/utilities/format";
@@ -23,12 +24,12 @@ export function nonnegative(value: unknown) {
   return n !== null && n >= 0 ? n : null;
 }
 
-const twoDecimals = new Intl.NumberFormat(undefined, {
+const twoDecimals = numberFormatter({
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const small = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 8 });
-const quantity = new Intl.NumberFormat(undefined, {
+const small = numberFormatter({ maximumSignificantDigits: 8 });
+const quantity = numberFormatter({
   maximumFractionDigits: 18,
 });
 
@@ -202,14 +203,21 @@ export function marketFor(
           ? nonnegative(issued * usdQuote.price_usd)
           : null));
   const lowVolume = !system && volume !== null && volume < minimumVolume;
-  let warning: string | null = null;
-  if (system && cap === null) warning = "Market cap unavailable";
+  let warning:
+    | "tokens.marketCapUnavailable"
+    | "tokens.flaggedByAlcor"
+    | "tokens.unreliablePrice"
+    | "tokens.volumeUnavailable"
+    | "tokens.noPositiveMarketCap"
+    | null = null;
+  if (system && cap === null) warning = "tokens.marketCapUnavailable";
   else if (!system) {
-    if (flagged) warning = "Flagged by Alcor";
-    else if (indicative) warning = "Unreliable price";
-    else if (volume === null) warning = "Volume unavailable";
-    else if (!lowVolume && cap === null) warning = "Market cap unavailable";
-    else if (!lowVolume && cap === 0) warning = "No positive market cap";
+    if (flagged) warning = "tokens.flaggedByAlcor";
+    else if (indicative) warning = "tokens.unreliablePrice";
+    else if (volume === null) warning = "tokens.volumeUnavailable";
+    else if (!lowVolume && cap === null)
+      warning = "tokens.marketCapUnavailable";
+    else if (!lowVolume && cap === 0) warning = "tokens.noPositiveMarketCap";
   }
 
   return {

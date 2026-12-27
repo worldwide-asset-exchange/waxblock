@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import Icon from "../../../../app/components/ui/Icon";
+import { Trans, useTranslation } from "../../../../app/i18n";
 
 const createKeyPair = () => {
   const privateKey = PrivateKey.generate("K1");
@@ -14,6 +15,8 @@ const createKeyPair = () => {
 };
 
 const Keys = () => {
+  const { t } = useTranslation();
+
   const [formData, setFormData] = useState(createKeyPair);
   const [copyStatus, setCopyStatus] = useState("");
   const copyRequestRef = useRef(0);
@@ -27,7 +30,7 @@ const Keys = () => {
   };
 
   const copyToClipboard = async (
-    label: "Public key" | "Private key",
+    label: string,
     input: HTMLInputElement | null,
   ) => {
     if (!input) return;
@@ -40,33 +43,33 @@ const Keys = () => {
       if (request !== copyRequestRef.current || !input.isConnected) return;
       input.focus();
       input.select();
-      setCopyStatus(
-        `Could not copy the ${label.toLowerCase()}. Copy the selected key manually.`,
-      );
+      setCopyStatus(t("utilities.copyFailed", { label: label.toLowerCase() }));
       return;
     }
     if (request === copyRequestRef.current && input.isConnected) {
-      setCopyStatus(`${label} copied.`);
+      setCopyStatus(t("utilities.copied", { label }));
     }
   };
 
   return (
     <>
       <Helmet>
-        <title>Key Generator | Wallet - WAX Explorer</title>
+        <title>{t("utilities.keyGeneratorWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="info-box">
         <Icon name="info" />
-        This tool generates a new pair of public and private keys. These keys
-        are generated locally in your browser and are <strong>not</strong>{" "}
-        automatically linked to any account. To use them, you must manually
-        assign them to an account.
+        <Trans
+          i18nKey="utilities.keyWarning"
+          components={{ emphasis: <strong /> }}
+        />
       </div>
 
       <form id="keys" className="forms_type active">
         <div className="field_row1">
-          <label htmlFor="generated-public-key">Public Key:</label>
+          <label htmlFor="generated-public-key">
+            {t("utilities.publicKey")}
+          </label>
           <div className="clipboard">
             <input
               id="generated-public-key"
@@ -78,9 +81,12 @@ const Keys = () => {
             <button
               className="copy_btn"
               type="button"
-              aria-label="Copy public key"
+              aria-label={t("utilities.copyPublicKey")}
               onClick={() =>
-                copyToClipboard("Public key", publicKeyInputRef.current)
+                copyToClipboard(
+                  t("common.publicKey"),
+                  publicKeyInputRef.current,
+                )
               }
             >
               <Icon name="clipboard" />
@@ -88,7 +94,9 @@ const Keys = () => {
           </div>
         </div>
         <div className="field_row1">
-          <label htmlFor="generated-private-key">Private Key:</label>
+          <label htmlFor="generated-private-key">
+            {t("utilities.privateKey")}
+          </label>
           <div className="clipboard">
             <input
               id="generated-private-key"
@@ -100,9 +108,12 @@ const Keys = () => {
             <button
               className="copy_btn"
               type="button"
-              aria-label="Copy private key"
+              aria-label={t("utilities.copyPrivateKey")}
               onClick={() =>
-                copyToClipboard("Private key", privateKeyInputRef.current)
+                copyToClipboard(
+                  t("common.privateKey"),
+                  privateKeyInputRef.current,
+                )
               }
             >
               <Icon name="clipboard" />
@@ -113,13 +124,13 @@ const Keys = () => {
           <p role="status">{copyStatus}</p>
           <span className="alert">
             <Icon name="alert" />
-            Please save and safely store your private keys.
+            {t("utilities.keyStorageWarning")}
           </span>
         </div>
         <div className="field_row1">
           <input
             type="button"
-            value="Generate New Keys"
+            value={t("utilities.generateNewKeys")}
             onClick={() => generateNewKeys()}
           />
         </div>

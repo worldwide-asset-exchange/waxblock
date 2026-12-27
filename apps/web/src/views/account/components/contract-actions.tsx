@@ -4,6 +4,7 @@ import { use, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import {
   actionFields,
   emptyDraft,
@@ -24,12 +25,12 @@ type ActionProps = {
 };
 
 export default function ContractActions(props: ActionProps) {
+  const { t } = useTranslation();
+
   const { name, abi } = props;
   const fields = useMemo(() => actionFields(abi, name), [abi, name]);
   if (!fields)
-    return (
-      <p role="alert">The ABI does not define usable fields for this action.</p>
-    );
+    return <p role="alert">{t("account.theAbiDoesNotDefineUsable")}</p>;
   return <ActionForm {...props} fields={fields} />;
 }
 
@@ -44,6 +45,8 @@ function ActionForm({
   refresh,
   fields,
 }: ActionProps & { fields: ContractField[] }) {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const [search] = useSearchParams();
   const params = new URLSearchParams(search);
@@ -63,7 +66,9 @@ function ActionForm({
       validateActionData(ABI.from(abi), name, data);
       if (await refresh()) setReview(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Check the action fields.");
+      setError(
+        err instanceof Error ? err.message : t("account.checkTheActionFields"),
+      );
     }
   };
   const toggleMode = () => {
@@ -81,7 +86,9 @@ function ActionForm({
       setDraft(parseActionData(fields, parsed, false));
       setRaw(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Check the action fields.");
+      setError(
+        err instanceof Error ? err.message : t("account.checkTheActionFields"),
+      );
     }
   };
   if (review)
@@ -114,10 +121,10 @@ function ActionForm({
           <Link
             target="_blank"
             rel="noopener"
-            title="View ABI in a new tab"
+            title={t("account.viewAbiInANewTab")}
             to={{ search: params.toString(), hash: "contract-abi" }}
           >
-            View ABI
+            {t("account.viewAbi")}
           </Link>
           {raw !== null && raw !== JSON.stringify(draft, null, 2) && (
             <button
@@ -128,19 +135,19 @@ function ActionForm({
                 setError("");
               }}
             >
-              Discard JSON edits
+              {t("account.discardJsonEdits")}
             </button>
           )}
           <button type="button" disabled={refreshing} onClick={toggleMode}>
             {raw === null ? (
               <>
                 <Braces size={16} />
-                Edit JSON
+                {t("account.editJson")}
               </>
             ) : (
               <>
                 <List size={16} />
-                Edit fields
+                {t("account.editFields")}
               </>
             )}
           </button>
@@ -149,8 +156,8 @@ function ActionForm({
       <fieldset className="contract-form" disabled={refreshing}>
         {raw !== null ? (
           <label className="contract-json">
-            Action JSON{" "}
-            <span>Quote large integers to preserve all digits.</span>
+            {t("account.actionJson")}{" "}
+            <span>{t("account.quoteLargeIntegersToPreserveAll")}</span>
             <textarea
               spellCheck={false}
               rows={12}
@@ -169,7 +176,9 @@ function ActionForm({
             />
           ))
         )}
-        {fields.length === 0 && <p>This action takes no arguments.</p>}
+        {fields.length === 0 && (
+          <p>{t("account.thisActionTakesNoArguments")}</p>
+        )}
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <button
@@ -177,7 +186,7 @@ function ActionForm({
         type="submit"
         disabled={refreshing || wallet.transactionPending}
       >
-        Review action
+        {t("account.reviewAction")}
         <ArrowRight size={16} />
       </button>
     </form>
@@ -196,6 +205,8 @@ function ActionReview({
   data: Data;
   edit: () => void;
 }) {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const multisig = wallet.multisig?.mode;
   const confirm = () => {
@@ -210,14 +221,18 @@ function ActionReview({
     });
   };
   return (
-    <div className="contract-review" aria-label="Action review" role="region">
-      <h3>
-        Review {account}::{name}
-      </h3>
+    <div
+      className="contract-review"
+      aria-label={t("account.actionReview")}
+      role="region"
+    >
+      <h3>{t("account.reviewContractAction", { account, name })}</h3>
       {wallet.session && !multisig && (
         <p>
-          Wallet {String(wallet.session.actor)}@
-          {String(wallet.session.permission)}
+          {t("account.walletAuthorization", {
+            actor: String(wallet.session.actor),
+            permission: String(wallet.session.permission),
+          })}
         </p>
       )}
       <dl>
@@ -235,13 +250,13 @@ function ActionReview({
         ))}
       </dl>
       <details>
-        <summary>Raw JSON</summary>
+        <summary>{t("account.rawJson")}</summary>
         <pre>{JSON.stringify(data, null, 2)}</pre>
       </details>
       <div className="contract-buttons">
         <button type="button" onClick={edit}>
           <Pencil size={15} />
-          Edit fields
+          {t("account.editFields")}
         </button>
         <button
           type="button"
@@ -250,10 +265,10 @@ function ActionReview({
           onClick={confirm}
         >
           {multisig
-            ? "Add to multisig"
+            ? t("account.addToMultisig")
             : wallet.session
-              ? "Submit transaction"
-              : "Connect wallet"}
+              ? t("account.submitTransaction")
+              : t("account.connectWallet")}
         </button>
       </div>
     </div>

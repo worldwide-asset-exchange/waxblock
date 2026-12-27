@@ -1,0 +1,109 @@
+header .language-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  margin-right: 8px;
+  padding: 0 10px;
+  border: 1px solid #26264e;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font:
+    600 12px/1 "Open Sans",
+    sans-serif;
+  cursor: pointer;
+}
+
+header .language-trigger:hover,
+header .language-trigger[data-popup-open] {
+  background: #26264e;
+  border-color: #7d70f6;
+}
+
+header .language-trigger:focus-visible {
+  outline: 2px solid #b9b2ff;
+  outline-offset: 2px;
+}
+
+header .language-trigger[data-popup-open] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.language-positioner {
+  z-index: 1000000;
+}
+
+.language-popup {
+  width: min(244px, var(--available-width));
+  max-height: var(--available-height);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid #7d70f6;
+  border-radius: 9px;
+  background: #0c0c2d;
+  color: #fff;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 25%);
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font:
+    600 14px/20px "Open Sans",
+    sans-serif;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.language-option[data-selected] {
+  color: #c5bfff;
+  background: #1b1b41;
+}
+
+.language-option[data-highlighted] {
+  background: #26264e;
+  outline: none;
+}
+
+.language-option svg {
+  display: block;
+}
+
+@media (max-width: 1320px) {
+  header .language-trigger > :not(:first-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 1200px) {
+  header .language-trigger {
+    order: 2;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 374px) {
+  header .wrapper:has(.language-trigger) {
+    padding-inline: 6px;
+  }
+
+  header .wrapper:has(.language-trigger) .header_logo_mobile {
+    margin-left: 0;
+  }
+
+  header
+    .header_actions:has(.language-trigger)
+    > :is(.open_search, .language-trigger, .user_box) {
+    margin-right: 4px;
+  }
+}

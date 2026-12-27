@@ -2,12 +2,15 @@ import { use, useEffect, useRef } from "react";
 
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import type { WalletTransaction } from "../../../app/types/blockchain";
 import type { BuiltAuthority } from "../../../app/utilities/authority";
 
 type Props = { transaction: WalletTransaction; cancel: () => void };
 
 export default function PermissionReview({ transaction, cancel }: Props) {
+  const { t } = useTranslation();
+
   const { session, submitTransaction, transactionPending, multisig } =
     use(WalletContext);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -31,7 +34,7 @@ export default function PermissionReview({ transaction, cancel }: Props) {
       aria-labelledby="review-title"
       onCancel={cancel}
     >
-      <h2 id="review-title">Review permission changes</h2>
+      <h2 id="review-title">{t("permissions.reviewPermissionChanges")}</h2>
       <p>
         WAX {config.network_type} · {session.actor.toString()}
       </p>
@@ -44,51 +47,60 @@ export default function PermissionReview({ transaction, cancel }: Props) {
           >
             {name === "updateauth" && auth && (
               <>
-                <strong>Set {String(data.permission)} permission</strong>
+                <strong>
+                  {t("permissions.setPermission", {
+                    permission: String(data.permission),
+                  })}
+                </strong>
                 <p>
-                  Parent: {String(data.parent || "None")} · Threshold:{" "}
-                  {auth.threshold}
+                  {t("permissions.parentThreshold", {
+                    parent: String(data.parent || t("common.none")),
+                    threshold: auth.threshold,
+                  })}
                 </p>
                 {auth.keys.map(({ key, weight }) => (
                   <p key={key}>
-                    Key (weight {weight}) <code>{key}</code>
+                    {t("permissions.keyWeight", { weight })} <code>{key}</code>
                   </p>
                 ))}
                 {auth.accounts.map(({ permission, weight }) => (
                   <p key={permission.actor + "@" + permission.permission}>
-                    Account (weight {weight}) {permission.actor}@
-                    {permission.permission}
+                    {t("permissions.accountWeight", { weight })}{" "}
+                    {permission.actor}@{permission.permission}
                   </p>
                 ))}
                 {auth.waits.map(({ wait_sec, weight }) => (
                   <p key={wait_sec}>
-                    Wait (weight {weight}) {wait_sec} seconds
+                    {t("permissions.waitWeight", { weight, count: wait_sec })}
                   </p>
                 ))}
-                <p>
-                  This replaces all existing keys, accounts and waits for this
-                  permission. Losing access can lock you out.
-                </p>
+                <p>{t("permissions.replacementWarning")}</p>
               </>
             )}
             {name === "deleteauth" && (
               <strong>
-                Delete {String(data.permission)} permission and remove its
-                access
+                {t("permissions.deletePermission", {
+                  permission: String(data.permission),
+                })}
               </strong>
             )}
             {(name === "linkauth" || name === "unlinkauth") && (
               <strong>
                 {name === "linkauth"
-                  ? `Require ${String(data.requirement)} for`
-                  : "Remove the permission link for"}{" "}
+                  ? t("permissions.requireFor", {
+                      permission: String(data.requirement),
+                    })
+                  : t("permissions.removeThePermissionLinkFor")}{" "}
                 {String(data.code)} ·{" "}
-                {data.type === "*" ? "All actions" : String(data.type)}
+                {data.type === "*"
+                  ? t("permissions.allActions")
+                  : String(data.type)}
               </strong>
             )}
             {!multisig?.mode && (
               <p>
-                Authorized by {signer?.actor ?? session.actor.toString()}@
+                {t("permissions.authorizedBy")}{" "}
+                {signer?.actor ?? session.actor.toString()}@
                 {signer?.permission ?? defaultPermission}
               </p>
             )}
@@ -97,7 +109,7 @@ export default function PermissionReview({ transaction, cancel }: Props) {
       })}
       <div>
         <button type="button" onClick={cancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
         <button
           type="button"
@@ -108,7 +120,9 @@ export default function PermissionReview({ transaction, cancel }: Props) {
             submitTransaction(transaction);
           }}
         >
-          {multisig?.mode ? "Continue to MSIG" : "Confirm in wallet"}
+          {multisig?.mode
+            ? t("permissions.continueToMsig")
+            : t("permissions.confirmInWallet")}
         </button>
       </div>
     </dialog>

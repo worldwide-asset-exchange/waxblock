@@ -1,18 +1,21 @@
 import { Outlet } from "react-router";
 
+import { useTranslation } from "../../../app/i18n";
 import WalletTabs from "../components/wallet-tabs";
 
 const Utilities = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="form_box manage_form active">
       <WalletTabs
-        label="Wallet utilities"
+        label={t("utilities.walletUtilities")}
         base="/wallet/utilities"
         tabs={[
-          ["keys", "Key Generator"],
-          ["format-keys", "Format Keys"],
-          ["cancel-deferred", "Cancel Deferred"],
-          ["upload-contract", "Upload Contract"],
+          ["keys", t("utilities.keyGenerator")],
+          ["format-keys", t("utilities.formatKeys")],
+          ["cancel-deferred", t("utilities.cancelDeferred")],
+          ["upload-contract", t("utilities.uploadContract")],
         ]}
       />
 

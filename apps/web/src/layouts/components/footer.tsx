@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import Tooltip from "../../app/components/ui/Tooltip";
+import { useTranslation } from "../../app/i18n";
 
 const WAXP_ICON = (
   <svg viewBox="0 0 299 93" xmlns="http://www.w3.org/2000/svg">
@@ -79,6 +80,8 @@ const YOUTUBE_ICON = (
 );
 
 const Footer = () => {
+  const { t } = useTranslation();
+
   // Dynamically get the current year
   const [currentYear] = useState(() => new Date().getFullYear());
   const { version, commit } = __BUILD_INFO__;
@@ -89,14 +92,18 @@ const Footer = () => {
         <div className="wrapper">
           <div className="footer_top">
             <div className="footer_icon">
-              <Link to="/" className="footer_logo" aria-label="WAXBlock home">
+              <Link
+                to="/"
+                className="footer_logo"
+                aria-label={t("navigation.waxblockHome")}
+              >
                 {WAXP_ICON}
               </Link>
               <ul className="social_icons">
                 <li>
                   <a
                     className="X"
-                    aria-label="WAX on X"
+                    aria-label={t("navigation.waxOnX")}
                     href="https://x.com/WAX_io"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -107,7 +114,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="discord"
-                    aria-label="WAX on Discord"
+                    aria-label={t("navigation.waxOnDiscord")}
                     href="https://discord.com/invite/dJtPetMdfb"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -118,7 +125,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="medium"
-                    aria-label="WAX on Medium"
+                    aria-label={t("navigation.waxOnMedium")}
                     href="https://wax-io.medium.com/"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -131,7 +138,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="telegram"
-                    aria-label="WAX on Telegram"
+                    aria-label={t("navigation.waxOnTelegram")}
                     href="https://t.me/wax_io"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -142,7 +149,7 @@ const Footer = () => {
                 <li>
                   <a
                     className="youtube"
-                    aria-label="WAX on YouTube"
+                    aria-label={t("navigation.waxOnYoutube")}
                     href="https://www.youtube.com/channel/UCQPwMpYKMDiudnw41QwliHQ"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -154,7 +161,7 @@ const Footer = () => {
             </div>
             <div className="footer_content">
               <div className="cont_col">
-                <h3>RESOURCES</h3>
+                <h3>{t("navigation.resources")}</h3>
                 <ul className="nav">
                   <li>
                     <a
@@ -162,7 +169,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Terms
+                      {t("navigation.terms")}
                     </a>
                   </li>
                   <li>
@@ -171,7 +178,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Privacy
+                      {t("navigation.privacy")}
                     </a>
                   </li>
                   <li>
@@ -180,7 +187,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Whitepaper
+                      {t("navigation.whitepaper")}
                     </a>
                   </li>
                   <li>
@@ -189,13 +196,13 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Carbon Neutrality
+                      {t("navigation.carbonNeutrality")}
                     </a>
                   </li>
                 </ul>
               </div>
               <div className="cont_col">
-                <h3>COMMUNITY</h3>
+                <h3>{t("navigation.community")}</h3>
                 <ul className="nav">
                   <li>
                     <a
@@ -203,7 +210,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Join the Community
+                      {t("navigation.joinTheCommunity")}
                     </a>
                   </li>
                   <li>
@@ -212,7 +219,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Blog
+                      {t("navigation.blog")}
                     </a>
                   </li>
                   <li>
@@ -221,7 +228,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Partnerships
+                      {t("navigation.partnerships")}
                     </a>
                   </li>
                   <li>
@@ -230,13 +237,13 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Branding
+                      {t("navigation.branding")}
                     </a>
                   </li>
                 </ul>
               </div>
               <div className="cont_col">
-                <h3>BLOCKCHAIN</h3>
+                <h3>{t("navigation.blockchain")}</h3>
                 <ul className="nav">
                   <li>
                     <a
@@ -244,7 +251,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      WAX Explorer
+                      {t("navigation.waxExplorer")}
                     </a>
                   </li>
                   <li>
@@ -253,7 +260,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      WAX Labs
+                      {t("navigation.waxLabs")}
                     </a>
                   </li>
                   <li>
@@ -262,7 +269,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      My Cloud Wallet
+                      {t("navigation.myCloudWallet")}
                     </a>
                   </li>
                   <li>
@@ -271,7 +278,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Bridge
+                      {t("navigation.bridge")}
                     </a>
                   </li>
                   <li>
@@ -280,7 +287,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Status
+                      {t("common.status")}
                     </a>
                   </li>
                   <li>
@@ -289,7 +296,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      WAX Mainnet
+                      {t("navigation.waxMainnet")}
                     </a>
                   </li>
                   <li>
@@ -298,7 +305,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      WAX Testnet
+                      {t("navigation.waxTestnet")}
                     </a>
                   </li>
                   <li>
@@ -307,7 +314,7 @@ const Footer = () => {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Local Testnet
+                      {t("navigation.localTestnet")}
                     </a>
                   </li>
                 </ul>
@@ -317,8 +324,7 @@ const Footer = () => {
           <div className="footer_bottom">
             <div className="copyright">
               <p>
-                © {currentYear} WAX, Worldwide Asset eXchange™ All rights
-                reserved
+                © {currentYear} {t("navigation.copyright")}
               </p>
             </div>
             {commit ? (

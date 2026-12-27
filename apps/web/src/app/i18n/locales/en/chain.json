@@ -1,0 +1,18 @@
+{
+  "chainWaxExplorer": "Chain | WAX Explorer",
+  "chainId": "CHAIN ID",
+  "chainRam": "CHAIN RAM",
+  "ramBought": "RAM BOUGHT",
+  "ramFree": "RAM FREE",
+  "ramBoughtPercent": "RAM BOUGHT %",
+  "chainLimits": "Chain Limits",
+  "cpuLimitPerBlock": "CPU LIMIT PER BLOCK",
+  "netLimitPerBlock": "NET LIMIT PER BLOCK",
+  "chainCpuLimit": "CHAIN CPU LIMIT",
+  "chainNetLimit": "CHAIN NET LIMIT",
+  "waxSupplyAndStaking": "WAX Supply and Staking",
+  "total": "TOTAL",
+  "staked": "STAKED",
+  "circulating": "CIRCULATING",
+  "stakedToCirculationRatio": "STAKED TO CIRCULATION RATIO"
+}

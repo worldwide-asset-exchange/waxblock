@@ -2,12 +2,13 @@ import { lazy, useState } from "react";
 import Skeleton from "react-loading-skeleton";
 
 import ChartBoundary from "../../../app/components/chart-boundary";
+import { translate, useTranslation, numberFormatter } from "../../../app/i18n";
 import { numberFormat } from "../../../app/utilities/format";
 import { historySeconds } from "../activity-history";
 import type { NetworkActivity } from "../use-network-activity";
 
 const ActivityChart = lazy(() => import("./activity-chart"));
-const percent = new Intl.NumberFormat("en-US", {
+const percent = numberFormatter({
   style: "percent",
   maximumFractionDigits: 1,
 });
@@ -22,13 +23,13 @@ const Explorer = ({
   activity: NetworkActivity;
   showChart: boolean;
 }) => {
+  const { t } = useTranslation();
+
   const [mode, setMode] = useState<"contracts" | "tps">("contracts");
   const [hidden, setHidden] = useState(() => new Set<string>());
   const [highlighted, setHighlighted] = useState<string>();
   if (connection === "Disconnected") {
-    return (
-      <p className="home-offline">Waiting for the live feed to reconnect.</p>
-    );
+    return <p className="home-offline">{t("home.offline")}</p>;
   }
 
   const byContract = mode === "contracts";
@@ -51,10 +52,12 @@ const Explorer = ({
     hidden,
   });
   return (
-    <section className="home-activity" aria-label="Network activity">
+    <section className="home-activity" aria-label={t("home.networkActivity")}>
       <div className="home-chart-heading">
         <ChartModes byContract={byContract} setMode={setMode} />
-        {feed?.time != null && <span>Last {historySeconds} seconds</span>}
+        {feed?.time != null && (
+          <span>{t("home.timeWindow", { count: historySeconds })}</span>
+        )}
       </div>
       <div className="home-plot">
         <div className="home-trend">
@@ -102,27 +105,41 @@ function ContractLegend({
   setHighlighted: (name?: string) => void;
   toggle: (name: string) => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <div
       className="home-contracts"
       role="group"
-      aria-label="Toggle contract lines"
+      aria-label={t("home.toggleContractLines")}
     >
       <div>
-        <strong>Contract</strong>
-        <span>Actions/s</span>
-        <span>{feed.time === null ? "Actions" : "Reported"}</span>
+        <strong>{t("common.contract")}</strong>
+        <span>{t("home.actionsS")}</span>
+        <span>
+          {feed.time === null ? t("common.actions") : t("home.reported")}
+        </span>
       </div>
       {series.map(({ name, color, symbol, total, share, points }) => {
         const percentage =
-          share > 0 && share < 0.001 ? "<0.1%" : percent.format(share);
+          share > 0 && share < 0.001
+            ? "<" + percent.format(0.001)
+            : percent.format(share);
         const last = points[points.length - 1]?.[1];
         return (
           <button
             type="button"
             key={name}
             aria-pressed={!hidden.has(name)}
-            aria-label={`${name}, ${numberFormat(total)} reported actions, ${percentage} of all reported actions, ${last == null ? "no latest sample" : numberFormat(last) + " actions per second"}`}
+            aria-label={t("home.contractSummary", {
+              name,
+              total: numberFormat(total),
+              percentage,
+              rate:
+                last == null
+                  ? t("home.noSample")
+                  : t("home.rate", { value: numberFormat(last) }),
+            })}
             disabled={feed.time === null}
             onPointerEnter={(event) => {
               if (event.pointerType === "mouse") setHighlighted(name);
@@ -159,21 +176,27 @@ function ChartModes({
   byContract: boolean;
   setMode: (mode: "contracts" | "tps") => void;
 }) {
+  const { t } = useTranslation();
+
   return (
-    <div className="home-chart-modes" role="group" aria-label="Activity chart">
+    <div
+      className="home-chart-modes"
+      role="group"
+      aria-label={t("home.activityChart")}
+    >
       <button
         type="button"
         aria-pressed={byContract}
         onClick={() => setMode("contracts")}
       >
-        Contract Activity
+        {t("home.contractActivity")}
       </button>
       <button
         type="button"
         aria-pressed={!byContract}
         onClick={() => setMode("tps")}
       >
-        Network TPS
+        {t("home.networkTps")}
       </button>
     </div>
   );
@@ -197,14 +220,15 @@ function activityMessage({
   let message: string;
   if (feed === null)
     message = byContract
-      ? "Contract updates delayed"
+      ? translate("home.contractUpdatesDelayed")
       : contracts
-        ? "No recent TPS samples"
-        : "TPS updates delayed";
-  else if (series && !hasSeries) message = "No contract activity reported yet.";
+        ? translate("home.noRecentTpsSamples")
+        : translate("home.tpsUpdatesDelayed");
+  else if (series && !hasSeries)
+    message = translate("home.noContractActivityReportedYet");
   else if (feed && feed.time === null)
-    message = "No timestamp for this sample.";
+    message = translate("home.noTimestampForThisSample");
   else if (hasSeries && series.every(({ name }) => hidden.has(name)))
-    message = "Select a contract to show its activity.";
+    message = translate("home.selectContract");
   return message;
 }

@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { serializeProposalActions } from "../../../app/utilities/multisig";
 import Actions from "./components/actions";
@@ -43,6 +44,8 @@ function generateProposalName(length) {
   return result;
 }
 const Msig = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { transactionAlert, setTransactionAlert } = wallet;
   const requestedApprovalsDialogRef = useRef<HTMLDialogElement>(null);
@@ -68,9 +71,7 @@ const Msig = () => {
         ({ actor, permission }) => !actor.trim() || !permission.trim(),
       )
     ) {
-      setRequestedApprovalsError(
-        "Actor and permission are required for every requested approval.",
-      );
+      setRequestedApprovalsError(t("msig.approvalRequired"));
       if (!requestedApprovalsDialogRef.current?.open) {
         requestedApprovalsDialogRef.current?.showModal();
       }
@@ -143,17 +144,17 @@ const Msig = () => {
   return (
     <>
       <Helmet>
-        <title>MSIG | Wallet - WAX Explorer</title>
+        <title>{t("msig.msigWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="form_box msig_form active">
-        <h2>MSIG Propose</h2>
+        <h2>{t("msig.msigPropose")}</h2>
         <form>
           <Actions formData={formData} setFormData={setFormData} />
 
-          <h2>Proposal Info</h2>
+          <h2>{t("msig.proposalInfo")}</h2>
           <div className="field_row1">
-            <label htmlFor="proposer">Proposer</label>
+            <label htmlFor="proposer">{t("common.proposer")}</label>
             <input
               id="proposer"
               type="text"
@@ -167,7 +168,7 @@ const Msig = () => {
             />
           </div>
           <div className="field_row1">
-            <label htmlFor="proposal-name">Proposal Name</label>
+            <label htmlFor="proposal-name">{t("msig.proposalNameLabel")}</label>
             <input
               id="proposal-name"
               type="text"
@@ -192,13 +193,13 @@ const Msig = () => {
             aria-labelledby="msig-validation-title"
             aria-describedby="msig-validation-message"
           >
-            <h2 id="msig-validation-title">Missing approval details</h2>
-            <p id="msig-validation-message">
-              Actor and permission are required for every requested approval.
-            </p>
+            <h2 id="msig-validation-title">
+              {t("msig.missingApprovalDetails")}
+            </h2>
+            <p id="msig-validation-message">{t("msig.approvalRequired")}</p>
             <input
               type="button"
-              value="Review fields"
+              value={t("msig.reviewFields")}
               onClick={() => {
                 requestedApprovalsDialogRef.current?.close();
                 Array.from(
@@ -219,7 +220,11 @@ const Msig = () => {
           />
 
           <div className="field_row1">
-            <input type="button" value="PROPOSE" onClick={proposeMsig} />
+            <input
+              type="button"
+              value={t("msig.propose")}
+              onClick={proposeMsig}
+            />
           </div>
         </form>
 
@@ -231,7 +236,7 @@ const Msig = () => {
           <>
             <div className="alert alert-success active">
               <p>
-                Your new MSIG is successfully created, open{" "}
+                {t("msig.yourNewMsigIsSuccessfullyCreatedOpen")}{" "}
                 <a
                   href={`/msig/${submitted.data.proposer}/${submitted.data.proposal_name}`}
                   target="_blank"
@@ -252,15 +257,17 @@ const Msig = () => {
 export default Msig;
 
 function TransactionSettings({ formData, setFormData, chainRefBlock }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="field_row1 short_space">
         <label>
-          Transaction Settings
+          {t("msig.transactionSettings")}
           <input
             type="button"
             className="side_btn toggle_settings"
-            value={`${formData.settings.enabled ? "Hide" : "Show"}`}
+            value={`${formData.settings.enabled ? t("msig.hide") : t("msig.show")}`}
             onClick={() => {
               setFormData((prev) => ({
                 ...prev,

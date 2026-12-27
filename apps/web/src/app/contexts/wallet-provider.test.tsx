@@ -8,12 +8,14 @@ import Wallet from "../../views/wallet/wallet";
 import WalletLoadAlert from "../components/wallet-load-alert";
 import WalletTransactionAlert from "../components/wallet-transaction-alert";
 import config from "../config";
+import { i18n } from "../i18n";
 import { normalizeV2Transaction } from "../services/historyAdapters";
 import { WalletContext } from "./wallet-context";
 import { WalletContextProvider } from "./wallet-provider";
 
 const kit = vi.hoisted(() => ({
   initialize: vi.fn(),
+  setLocale: vi.fn(),
   getSessions: vi.fn(),
   login: vi.fn(),
   restore: vi.fn(),
@@ -41,7 +43,11 @@ vi.mock("@wharfkit/session", () => ({
     logout = kit.logout;
   },
 }));
-vi.mock("@wharfkit/web-ui", () => ({ WebUI: class {} }));
+vi.mock("@wharfkit/web-ui", () => ({
+  WebUI: class {
+    setLocale = kit.setLocale;
+  },
+}));
 vi.mock("@wharfkit/wallet-plugin-cloudwallet", () => ({
   WalletPluginCloudWallet: class {},
 }));
@@ -123,6 +129,13 @@ test("initializes WharfKit on login and reuses the kit", async () => {
   });
   await act(async () => container.querySelector("button").click());
 
+  await act(async () => {
+    await i18n.changeLanguage("tr");
+  });
+  expect(kit.setLocale).toHaveBeenCalledWith("tr");
+  await act(async () => {
+    await i18n.changeLanguage("en");
+  });
   expect(kit.login).toHaveBeenCalledTimes(2);
   expect(kit.initialize).toHaveBeenCalledTimes(1);
 });

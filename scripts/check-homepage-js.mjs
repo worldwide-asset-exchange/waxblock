@@ -6,7 +6,7 @@ import { init, parse } from "es-module-lexer";
 import { Parser } from "htmlparser2";
 
 // See CONTRIBUTING.md for the measured mainnet baseline and update policy.
-const budgets = { raw: 660_000, gzip: 215_000 };
+const budgets = { raw: 768_000, gzip: 250_000 };
 const build = "apps/web/build";
 const origin = "https://waxblock.invalid";
 

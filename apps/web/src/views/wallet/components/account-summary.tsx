@@ -3,12 +3,15 @@ import { use } from "react";
 import ResourceUtilization from "../../../app/components/resource-utilization";
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import { calculateBreakDown } from "../../../app/utilities/account";
 import { formatUsdBalance } from "../../../app/utilities/account-prices";
 import { formatTimestamp } from "../../../app/utilities/date";
 import { tokenFormat } from "../../../app/utilities/format";
 
 const AccountSummary = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { tokenPrice } = wallet;
   const { account, delband, userres } = wallet.walletAccount;
@@ -37,12 +40,12 @@ const AccountSummary = () => {
             <div className="util_block">
               <div className="left_desc">
                 <div className="heading_sec">
-                  <h2>My Wallet</h2>
+                  <h2>{t("wallet.myWallet")}</h2>
                   <div className="block_id">
                     <h3>
                       {account.account_name}
                       <span>
-                        Created:{" "}
+                        {t("wallet.created")}{" "}
                         {formatTimestamp(
                           account.created,
                           "MMM dd yyyy, HH:mm:ss",
@@ -54,7 +57,7 @@ const AccountSummary = () => {
                 <div className="performance_box">
                   <ul className="performance">
                     <li className="metric_primary">
-                      <span>Total balance</span>
+                      <span>{t("common.totalBalance")}</span>
                       {tokenFormat(breakdown.totalBalance, 3)}{" "}
                       {config.token_symbol}
                       <small>
@@ -62,7 +65,7 @@ const AccountSummary = () => {
                       </small>
                     </li>
                     <li className="metric_primary">
-                      <span>Available</span>
+                      <span>{t("common.available")}</span>
                       {tokenFormat(breakdown.liquidBalance, 3)}{" "}
                       {config.token_symbol}
                       <small>
@@ -70,17 +73,17 @@ const AccountSummary = () => {
                       </small>
                     </li>
                     <li>
-                      <span>Staked resources</span>
+                      <span>{t("wallet.stakedResources")}</span>
                       {tokenFormat(totalStaked, 0)} {config.token_symbol}
                       <small>{resourceDetail}</small>
                     </li>
                     <li>
-                      <span>Refunding</span>
+                      <span>{t("wallet.refunding")}</span>
                       {tokenFormat(breakdown.unstaking, 3)}{" "}
                       {config.token_symbol}
                       <small>
-                        {tokenFormat(breakdown.stakedByOthers, 0)} staked by
-                        others
+                        {tokenFormat(breakdown.stakedByOthers, 0)}{" "}
+                        {t("wallet.stakedByOthers")}
                       </small>
                     </li>
                   </ul>

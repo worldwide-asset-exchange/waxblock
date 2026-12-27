@@ -1,9 +1,13 @@
+import { useTranslation } from "../../../../app/i18n";
+
 const Wallets = () => {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="chart_box big">
         <div className="details">
-          <span className="type">NEW WALLETS</span>
+          <span className="type">{t("home.newWallets")}</span>
           <span className="value">+2,566</span>
           <span className="val_change">
             <img src="common/images/up_arr.svg" alt="right_arr" />

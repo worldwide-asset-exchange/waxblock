@@ -9,6 +9,7 @@ import ResourceUtilization from "../../app/components/resource-utilization";
 import ScrollableTabs from "../../app/components/ui/ScrollableTabs";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
+import { useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import LocalnetManager from "../../app/services/localnetManager";
 import { calculateBreakDown } from "../../app/utilities/account";
@@ -37,6 +38,8 @@ const subscribeToWidth = (notify: () => void) => {
 };
 
 const Account = () => {
+  const { t } = useTranslation();
+
   const compact = useSyncExternalStore(
     subscribeToWidth,
     () => window.matchMedia(compactQuery).matches,
@@ -87,16 +90,16 @@ const Account = () => {
     config.network_type === "mainnet" || config.network_type === "testnet";
   const contractTab = contractTabs.includes(activeTab);
   const tabs = [
-    ["transactions", "Transactions"],
+    ["transactions", t("common.transactions")],
     ...(supportsHistory
-      ? [["nft-assets", compact ? "NFTs" : "NFT Assets"]]
+      ? [["nft-assets", compact ? t("account.nfts") : t("account.nftAssets")]]
       : []),
-    ["tokens", "Tokens"],
-    ["votes", "Votes"],
-    ["keys", "Keys"],
-    ["staked-from", "Staked"],
+    ["tokens", t("common.tokens")],
+    ["votes", t("account.votes")],
+    ["keys", t("account.keys")],
+    ["staked-from", t("account.staked")],
     ...(accountAbi.data?.abi || accountAbi.isError || contractTab
-      ? [[contractTab ? activeTab : "contract-tables", "Contract"]]
+      ? [[contractTab ? activeTab : "contract-tables", t("common.contract")]]
       : []),
   ];
   const breakdown = calculateBreakDown({ account, delband, userres });
@@ -106,9 +109,9 @@ const Account = () => {
       <>
         <div className="cont_sec acc_sec">
           {restoringSession ? (
-            <p role="status">Restoring wallet session…</p>
+            <p role="status">{t("account.restoringWalletSession")}</p>
           ) : (
-            <p>Please login to view account.</p>
+            <p>{t("account.pleaseLoginToViewAccount")}</p>
           )}
         </div>
       </>
@@ -120,8 +123,8 @@ const Account = () => {
       <>
         <div className="acc_sec_wide">
           <div className="cont_sec acc_sec">
-            <h2>Account Not Found</h2>
-            <p>Cannot find Account {accountName}</p>
+            <h2>{t("account.accountNotFound")}</h2>
+            <p>{t("account.accountMissing", { account: accountName })}</p>
           </div>
         </div>
       </>
@@ -131,7 +134,7 @@ const Account = () => {
   return (
     <>
       <Helmet>
-        <title>{accountName} | Account - WAX Explorer</title>
+        <title>{t("account.pageTitle", { account: accountName })}</title>
       </Helmet>
 
       <AccountOverview
@@ -175,6 +178,8 @@ const Account = () => {
 export default Account;
 
 function StakeSummary({ account, breakdown }) {
+  const { t } = useTranslation();
+
   const cpu = breakdown.cpuStakedSelf + breakdown.cpuStakedToOthers;
   const net = breakdown.netStakedSelf + breakdown.netStakedToOthers;
 
@@ -182,12 +187,15 @@ function StakeSummary({ account, breakdown }) {
     <dl className="account-stakes">
       {[
         {
-          label: "Total staked",
+          label: t("account.totalStaked"),
           amount: cpu + net,
           detail: `CPU ${tokenFormat(cpu, 0)} / NET ${tokenFormat(net, 0)}`,
         },
-        { label: "Staked by others", amount: breakdown.stakedByOthers },
-        { label: "Refunding", amount: breakdown.unstaking },
+        {
+          label: t("account.stakedByOthers"),
+          amount: breakdown.stakedByOthers,
+        },
+        { label: t("account.refunding"), amount: breakdown.unstaking },
       ].map(({ label, amount, detail }) => (
         <div key={label}>
           <dt>{label}</dt>
@@ -206,11 +214,13 @@ function StakeSummary({ account, breakdown }) {
 }
 
 function BalanceSummary({ account, breakdown, tokenPrice }) {
+  const { t } = useTranslation();
+
   return (
     <dl className="account-balances">
       {[
-        ["Total balance", breakdown.totalBalance],
-        ["Available", breakdown.liquidBalance],
+        [t("common.totalBalance"), breakdown.totalBalance],
+        [t("common.available"), breakdown.liquidBalance],
       ].map(([label, amount]) => (
         <div key={label}>
           <dt>{label}</dt>
@@ -325,16 +335,19 @@ function AccountOverview({
   resourcesOpen,
   setResourcesOpen,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="acc_sec_wide account-overview">
       <div className="cont_sec acc_sec">
         <h2>{account ? account.account_name : <Skeleton />}</h2>
         {account ? (
           <p>
-            Created {fromNow(creator?.timestamp || account.created)}&nbsp;
+            {t("account.created")}{" "}
+            {fromNow(creator?.timestamp || account.created)}&nbsp;
             {creator?.creator && creator.creator !== "__self__" ? (
               <>
-                by&nbsp;
+                {t("account.by")}&nbsp;
                 <Link to={`/account/${creator.creator}`}>
                   {creator.creator}
                 </Link>
@@ -356,7 +369,8 @@ function AccountOverview({
               aria-expanded={resourcesOpen}
               onClick={() => setResourcesOpen((open) => !open)}
             >
-              Staking and resources <ChevronDown size={16} aria-hidden="true" />
+              {t("account.stakingAndResources")}{" "}
+              <ChevronDown size={16} aria-hidden="true" />
             </button>
           )}
           {(!compact || resourcesOpen) && (
@@ -382,16 +396,19 @@ function AccountNavigation({
   accountName,
   location,
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="activity-toolbar">
         {contractTabs.includes(activeTab) ? (
           <h2>
-            {accountName} <span className="contract-title">/ Contract</span>
+            {accountName}{" "}
+            <span className="contract-title">/ {t("common.contract")}</span>
           </h2>
         ) : (
           <>
-            <h2>Recent Activity</h2>
+            <h2>{t("account.recentActivity")}</h2>
             {supportsHistory && (
               <DownloadTransfers account_name={accountName} />
             )}
@@ -400,7 +417,7 @@ function AccountNavigation({
       </div>
       <ScrollableTabs
         id="account-sections"
-        label="Account sections"
+        label={t("account.accountSections")}
         activeTab={activeTab}
       >
         {tabs.map(([tab, label]) => (
@@ -427,6 +444,8 @@ function ActivityPanels({
   account,
   accInfo,
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div
@@ -444,7 +463,7 @@ function ActivityPanels({
             />
           ) : (
             <p role="status">
-              Transaction history is unavailable on this network.
+              {t("account.transactionHistoryIsUnavailableOnThisNetwork")}
             </p>
           ))}
       </div>

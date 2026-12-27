@@ -1,9 +1,13 @@
+import { useTranslation } from "../../../../app/i18n";
+
 const Staked = () => {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="chart_box big">
         <div className="details">
-          <span className="type">STAKED WAX</span>
+          <span className="type">{t("home.stakedWax")}</span>
           {/* <span className="value">+6,845</span> */}
           <span className="val_change">
             <img src="common/images/right_arr.png" alt="right_arr" />

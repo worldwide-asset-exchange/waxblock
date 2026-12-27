@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
 import WalletSuggestion from "../../components/wallet-suggestion";
@@ -13,6 +14,8 @@ import {
 } from "../../use-wallet-form";
 
 const Unstake = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const { delband } = wallet.walletAccount;
@@ -59,7 +62,7 @@ const Unstake = () => {
   return (
     <>
       <Helmet>
-        <title>Unstake | Wallet - WAX Explorer</title>
+        <title>{t("resources.unstakeWalletWaxExplorer")}</title>
       </Helmet>
 
       <form
@@ -77,7 +80,7 @@ const Unstake = () => {
         >
           <WalletInput
             {...field("receiver")}
-            label="Account to unstake from"
+            label={t("resources.accountToUnstakeFrom")}
             required
             value={formData.receiver}
             onChange={(event) =>
@@ -124,7 +127,7 @@ const Unstake = () => {
         <div className="field_row1">
           <WalletInput
             {...field("cpu")}
-            label={`CPU to unstake (${config.token_symbol})`}
+            label={t("resources.cpuToUnstake", { symbol: config.token_symbol })}
             inputMode="decimal"
             value={formData.unstake_cpu_quantity}
             onChange={(event) =>
@@ -138,7 +141,7 @@ const Unstake = () => {
         <div className="field_row1">
           <WalletInput
             {...field("net")}
-            label={`NET to unstake (${config.token_symbol})`}
+            label={t("resources.netToUnstake", { symbol: config.token_symbol })}
             inputMode="decimal"
             value={formData.unstake_net_quantity}
             onChange={(event) =>
@@ -155,8 +158,12 @@ const Unstake = () => {
             value={`${
               Number(formData.unstake_cpu_quantity) > 0 ||
               Number(formData.unstake_net_quantity) > 0
-                ? `Unstake ${formData.unstake_cpu_quantity || 0} ${config.token_symbol} of CPU and ${formData.unstake_net_quantity || 0} ${config.token_symbol} of NET`
-                : `Unstake`
+                ? t("resources.unstakeAmount", {
+                    cpu: formData.unstake_cpu_quantity || 0,
+                    symbol: config.token_symbol,
+                    net: formData.unstake_net_quantity || 0,
+                  })
+                : t("resources.unstake")
             }`}
           />
         </div>

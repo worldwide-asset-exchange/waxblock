@@ -9,6 +9,7 @@ import { SkeletonTheme } from "react-loading-skeleton";
 import { BrowserRouter } from "react-router";
 
 import App from "./App";
+import { initializeLanguage } from "./app/i18n";
 
 import "react-loading-skeleton/dist/skeleton.css";
 
@@ -25,6 +26,8 @@ const queryClient = new QueryClient({
 });
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
+// English is bundled. A slow language download must not block the app.
+void initializeLanguage();
 root.render(
   // <React.StrictMode>
   <QueryClientProvider client={queryClient}>

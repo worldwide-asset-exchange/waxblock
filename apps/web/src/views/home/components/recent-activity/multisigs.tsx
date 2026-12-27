@@ -2,9 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router";
 
 import { LoadingRows } from "../../../../app/components/table-parts";
+import { useTranslation } from "../../../../app/i18n";
 import BlockchainApiManager from "../../../../app/services/blockchainApiManager";
 
 function Proposals({ scope, count }: { scope: string; count: number }) {
+  const { t } = useTranslation();
+
   const navigate = useNavigate();
 
   const { data, isFetching, refetch } = useQuery({
@@ -18,7 +21,8 @@ function Proposals({ scope, count }: { scope: string; count: number }) {
         limit: -1,
       }),
   });
-  if (isFetching) return <span className="type">Loading proposals...</span>;
+  if (isFetching)
+    return <span className="type">{t("home.loadingProposals")}</span>;
   if (count > 1 && data?.rows?.length)
     return data.rows.map(({ proposal_name }) => (
       <Link
@@ -39,11 +43,13 @@ function Proposals({ scope, count }: { scope: string; count: number }) {
           void navigate(`/msig/${scope}/${result.data.rows[0].proposal_name}`);
       }}
     >
-      {count > 1 ? "Show Proposals" : "Open Proposal"}
+      {count > 1 ? t("home.showProposals") : t("home.openProposal")}
     </button>
   );
 }
 const Multisigs = () => {
+  const { t } = useTranslation();
+
   const { error, data: msigProposals } = useQuery({
     queryKey: [`msigProposals`],
 
@@ -59,7 +65,7 @@ const Multisigs = () => {
   if (error) {
     return (
       <>
-        <p>Error fetching</p>
+        <p>{t("common.errorFetching")}</p>
       </>
     );
   }
@@ -69,9 +75,9 @@ const Multisigs = () => {
       <table>
         <thead>
           <tr>
-            <th>Proposer</th>
-            <th># of Proposals</th>
-            <th>Proposal</th>
+            <th>{t("common.proposer")}</th>
+            <th>{t("home.ofProposals")}</th>
+            <th>{t("common.proposal")}</th>
           </tr>
         </thead>
         <tbody>

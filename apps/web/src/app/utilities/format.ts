@@ -1,7 +1,8 @@
 import config from "../config";
+import { translate, numberFormatter, numberLocale } from "../i18n";
 
 const numberFormat = (number) => {
-  number = Number(number).toLocaleString(undefined);
+  number = Number(number).toLocaleString(numberLocale);
 
   return number;
 };
@@ -17,7 +18,7 @@ const tokenFormat = (token: string | number, precision?: number) => {
   token = Number.isNaN(token) ? 0 : token;
   token = token.toFixed(precision);
 
-  token = Number(token).toLocaleString(undefined, {
+  token = Number(token).toLocaleString(numberLocale, {
     minimumFractionDigits: precision,
     maximumFractionDigits: precision,
   });
@@ -53,24 +54,24 @@ const currencyFormat = (value: number, precision: number = 2) => {
   value = Number(value);
   const fixedValue = value.toFixed(precision);
 
-  return Number(fixedValue).toLocaleString(undefined, {
+  return Number(fixedValue).toLocaleString(numberLocale, {
     minimumFractionDigits: precision,
     maximumFractionDigits: precision,
   });
 };
 
 const bytesFormat = (bytes, precision) => {
-  if (bytes < 0) return "∞ Bytes";
+  if (bytes < 0) return translate("common.unlimitedBytes");
 
   if (isNaN(parseFloat(bytes)) || !isFinite(bytes)) return "-";
   if (typeof precision === "undefined") precision = 1;
-  const units = ["Bytes", "KB", "MB", "GB", "TB", "PB"];
+  const units = [translate("common.bytes"), "KB", "MB", "GB", "TB", "PB"];
   let number = Math.floor(Math.log(bytes) / Math.log(1024));
   if (String(number).toLowerCase() === "-infinity") {
     number = 0;
   }
   return (
-    (bytes / Math.pow(1024, Math.floor(number))).toFixed(precision) +
+    currencyFormat(bytes / Math.pow(1024, Math.floor(number)), precision) +
     " " +
     units[number]
   );
@@ -88,39 +89,18 @@ const microsecondsFormat = (microseconds: number, precision: number = 0) => {
   const seconds = Number((microseconds / (1000 * 1000)).toFixed(precision));
   const milliseconds = Number((microseconds / 1000).toFixed(precision));
 
-  if (hours >= 1) {
-    return hours + " " + "h";
-  } else if (minutes >= 1) {
-    return minutes + " " + "m";
-  } else if (seconds >= 1) {
-    return seconds + " " + "s";
-  } else if (milliseconds > 0) {
-    return milliseconds + " " + "ms";
-  } else {
-    return milliseconds + " " + "ms";
-  }
+  if (hours >= 1) return numberFormat(hours) + " h";
+  if (minutes >= 1) return numberFormat(minutes) + " m";
+  if (seconds >= 1) return numberFormat(seconds) + " s";
+  return numberFormat(milliseconds) + " ms";
 };
 
-const shortNumberFormat = (number) => {
-  const abs = Math.abs(number);
-  if (abs >= Math.pow(10, 12)) {
-    // trillion
-    number = (number / Math.pow(10, 12)).toFixed(2) + "T";
-  } else if (abs < Math.pow(10, 12) && abs >= Math.pow(10, 9)) {
-    // billion
-    number = (number / Math.pow(10, 9)).toFixed(2) + "B";
-  } else if (abs < Math.pow(10, 9) && abs >= Math.pow(10, 6)) {
-    // million
-    number = (number / Math.pow(10, 6)).toFixed(2) + "M";
-  } else if (abs < Math.pow(10, 6) && abs >= Math.pow(10, 3)) {
-    // thousand
-    number = (number / Math.pow(10, 3)).toFixed(2) + "K";
-  } else {
-    number = number.toFixed(2);
-  }
-
-  return number;
-};
+const compact = numberFormatter({
+  notation: "compact",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const shortNumberFormat = (value: number) => compact.format(value);
 
 export {
   numberFormat,

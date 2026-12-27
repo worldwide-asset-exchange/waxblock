@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 
 import config from "../config";
+import { translate } from "../i18n";
 import BlockchainApiManager from "../services/blockchainApiManager";
 import { chainInteger } from "../types/blockchain";
 import { diffSeconds } from "../utilities/date";
@@ -78,4 +79,18 @@ const useBlockFinality = (blockNumbers: unknown[]) => {
   });
 };
 
+export function finalityLabel(
+  status: ReturnType<typeof useBlockFinality>[number],
+) {
+  switch (status) {
+    case "Checking finality":
+      return translate("blockchain.checkingFinality");
+    case "Finality unavailable":
+      return translate("blockchain.finalityUnavailable");
+    case "Irreversible":
+      return translate("blockchain.irreversible");
+    case "Pending irreversibility":
+      return translate("blockchain.pendingIrreversibility");
+  }
+}
 export default useBlockFinality;

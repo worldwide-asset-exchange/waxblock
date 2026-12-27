@@ -3,12 +3,15 @@ import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
 import config from "../../../../app/config";
+import { useTranslation, numberLocale } from "../../../../app/i18n";
 import ApiManager from "../../../../app/services/apiManager";
 import LocalnetManager from "../../../../app/services/localnetManager";
 import { getMediaUrl } from "../../../../app/utilities/media";
 import { randomNoImageByName } from "../../../../app/utilities/random";
 
 const Producers = ({ producer }: { producer?: string }) => {
+  const { t } = useTranslation();
+
   const { data, isError, isPending, refetch } = useQuery({
     queryKey: ["producers"],
     queryFn: () =>
@@ -22,10 +25,10 @@ const Producers = ({ producer }: { producer?: string }) => {
     return (
       <p role="status">
         {isError
-          ? "Unable to load guild rankings."
-          : "No guild rankings available."}{" "}
+          ? t("home.unableToLoadGuildRankings")
+          : t("home.noGuildRankingsAvailable")}{" "}
         <button type="button" onClick={() => refetch()}>
-          Retry
+          {t("common.retry")}
         </button>
       </p>
     );
@@ -34,14 +37,14 @@ const Producers = ({ producer }: { producer?: string }) => {
   const activeCount = Number(data.metadata?.active_producer_count) || 21;
 
   return (
-    <table className="home-guilds" aria-label="Guild rankings">
+    <table className="home-guilds" aria-label={t("common.guildRankings")}>
       <thead>
         <tr>
-          <th scope="col">Rank</th>
-          <th scope="col">Guild</th>
-          <th scope="col">Status</th>
-          <th scope="col">Weighted votes</th>
-          <th scope="col">Location</th>
+          <th scope="col">{t("common.rank")}</th>
+          <th scope="col">{t("home.guild")}</th>
+          <th scope="col">{t("common.status")}</th>
+          <th scope="col">{t("home.weightedVotes")}</th>
+          <th scope="col">{t("common.location")}</th>
         </tr>
       </thead>
       <tbody>
@@ -71,13 +74,13 @@ const Producers = ({ producer }: { producer?: string }) => {
             <td>
               <span data-producing={guild.owner === producer}>
                 {guild.owner === producer
-                  ? "Producing"
+                  ? t("home.producing")
                   : guild.rank <= activeCount
-                    ? `Top ${activeCount}`
-                    : "Standby"}
+                    ? t("home.top", { rank: activeCount })
+                    : t("home.standby")}
               </span>
             </td>
-            <td>{guild.weighted_votes?.toLocaleString() ?? "—"}</td>
+            <td>{guild.weighted_votes?.toLocaleString(numberLocale) ?? "—"}</td>
             <td>{guild.country_name || guild.location_name || "—"}</td>
           </tr>
         ))}

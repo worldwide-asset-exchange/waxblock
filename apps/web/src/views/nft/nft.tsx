@@ -3,6 +3,7 @@ import Skeleton from "react-loading-skeleton";
 import { Link, useParams } from "react-router";
 
 import ImageLoader from "../../app/components/image-loader";
+import { useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import {
   getAssetId,
@@ -21,6 +22,8 @@ import {
 } from "../../app/utilities/nft";
 
 const Nft = () => {
+  const { t } = useTranslation();
+
   const params = useParams();
 
   const { isLoading, data: nft } = useQuery({
@@ -31,7 +34,7 @@ const Nft = () => {
 
   // if (!nft) return "Loading...";
   if (!params.assetType || !params.assetId) {
-    return <h2>No Nfts found</h2>;
+    return <h2>{t("nft.noNftsFound")}</h2>;
   }
 
   return (
@@ -41,9 +44,11 @@ const Nft = () => {
         <div className="col-md-10">
           <h5 className="card-title">{getName(nft)}</h5>
           <ul>
-            <li>Asset ID: {nft ? getAssetId(nft) : <Skeleton />}</li>
             <li>
-              Owner:{" "}
+              {t("nft.assetId")} {nft ? getAssetId(nft) : <Skeleton />}
+            </li>
+            <li>
+              {t("nft.owner")}{" "}
               {nft ? (
                 <Link to={`/account/${getOwner(nft)}`}>{getOwner(nft)}</Link>
               ) : (
@@ -51,22 +56,29 @@ const Nft = () => {
               )}
             </li>
             <li>
-              Author:{" "}
+              {t("nft.author")}{" "}
               {nft ? (
                 <Link to={`/account/${getAuthor(nft)}`}>{getAuthor(nft)}</Link>
               ) : (
                 <Skeleton />
               )}
             </li>
-            <li>Collection: {nft ? getCollectionName(nft) : <Skeleton />}</li>
-            <li>Schema: {nft ? getSchemaName(nft) : <Skeleton />}</li>
-            <li>Template ID: {nft ? getTemplateId(nft) : <Skeleton />}</li>
+            <li>
+              {t("nft.collection")}{" "}
+              {nft ? getCollectionName(nft) : <Skeleton />}
+            </li>
+            <li>
+              {t("nft.schema")} {nft ? getSchemaName(nft) : <Skeleton />}
+            </li>
+            <li>
+              {t("nft.templateId")} {nft ? getTemplateId(nft) : <Skeleton />}
+            </li>
           </ul>
           {isTransferable ? (
-            <span className="badge bg-warning">Transferrable</span>
+            <span className="badge bg-warning">{t("nft.transferrable")}</span>
           ) : null}
           {isBurnable ? (
-            <span className="badge bg-danger">Burnable</span>
+            <span className="badge bg-danger">{t("nft.burnable")}</span>
           ) : null}
         </div>
       </div>
@@ -78,11 +90,13 @@ const Nft = () => {
 export default Nft;
 
 function AssetData({ nft }) {
+  const { t } = useTranslation();
+
   return (
     <div className="row">
       {nft && getImmutableData(nft) ? (
         <div className="col-md-6">
-          <h5>Immutable Properties</h5>
+          <h5>{t("nft.immutableProperties")}</h5>
           <table>
             <tbody>
               {nft &&
@@ -100,7 +114,7 @@ function AssetData({ nft }) {
 
       {nft && getMutableData(nft) ? (
         <div className="col-md-6">
-          <h5>Mutable Properties</h5>
+          <h5>{t("nft.mutableProperties")}</h5>
           <table>
             <tbody>
               {nft &&

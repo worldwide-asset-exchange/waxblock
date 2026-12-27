@@ -10,12 +10,17 @@ import {
   LookupState,
 } from "../../app/components/blockchain/detail-summary";
 import { TableHead } from "../../app/components/table-parts";
-import useBlockFinality from "../../app/hooks/useBlockFinality";
+import useBlockFinality, {
+  finalityLabel,
+} from "../../app/hooks/useBlockFinality";
+import { useTranslation, numberLocale } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import { formatTimestamp } from "../../app/utilities/date";
 import { getShortTrxId } from "../../app/utilities/transaction";
 
 const Block = () => {
+  const { t } = useTranslation();
+
   const params = useParams();
   const { hash, search } = useLocation();
   const navigate = useNavigate();
@@ -77,47 +82,53 @@ const Block = () => {
   return (
     <>
       <Helmet>
-        <title>{params.id} | Block - WAX Explorer</title>
+        <title>{t("block.pageTitle", { id: params.id })}</title>
       </Helmet>
       <DetailSummary
         kind="Block"
-        title={`Block #${number.toLocaleString()}`}
+        title={t("block.block", {
+          number: number.toLocaleString(numberLocale),
+        })}
         id={block.id}
         timestamp={block.timestamp}
         metrics={
           <>
-            <Fact label="CPU usage">
-              {Number.isFinite(cpu) ? `${cpu.toLocaleString()} µs` : null}
+            <Fact label={t("common.cpuUsage")}>
+              {Number.isFinite(cpu)
+                ? `${cpu.toLocaleString(numberLocale)} µs`
+                : null}
             </Fact>
-            <Fact label="NET usage">
+            <Fact label={t("common.netUsage")}>
               {Number.isFinite(net)
-                ? `${(net * 8).toLocaleString()} bytes`
+                ? t("block.bytes", {
+                    bytes: (net * 8).toLocaleString(numberLocale),
+                  })
                 : null}
             </Fact>
             {number > 1 && (
-              <Fact label="Previous block">
+              <Fact label={t("block.previousBlock")}>
                 <Link to={`/block/${number - 1}`}>
-                  {(number - 1).toLocaleString()}
+                  {(number - 1).toLocaleString(numberLocale)}
                 </Link>
               </Fact>
             )}
-            <Fact label="Next block">
+            <Fact label={t("block.nextBlock")}>
               <Link to={`/block/${number + 1}`}>
-                {(number + 1).toLocaleString()}
+                {(number + 1).toLocaleString(numberLocale)}
               </Link>
             </Fact>
           </>
         }
       >
         <dl className="chain-facts">
-          <Fact label="Finality">{finality}</Fact>
-          <Fact label="Producer">
+          <Fact label={t("common.finality")}>{finalityLabel(finality)}</Fact>
+          <Fact label={t("common.producer")}>
             {block.producer ? (
               <Link to={`/account/${block.producer}`}>{block.producer}</Link>
             ) : null}
           </Fact>
-          <Fact label="Transactions">{transactions.length}</Fact>
-          <Fact label="Actions">
+          <Fact label={t("common.transactions")}>{transactions.length}</Fact>
+          <Fact label={t("common.actions")}>
             {Number.isFinite(actions) ? actions : null}
           </Fact>
         </dl>
@@ -128,25 +139,25 @@ const Block = () => {
         value={activeTab}
         onValueChange={(tab) => navigate({ search, hash: `#${tab}` })}
       >
-        <h2>Block details</h2>
+        <h2>{t("block.blockDetails")}</h2>
 
-        <Tabs.List className="block_tabs" aria-label="Block activity">
-          <Tabs.Tab value="transactions">Transactions</Tabs.Tab>
-          <Tabs.Tab value="raw">Raw</Tabs.Tab>
+        <Tabs.List className="block_tabs" aria-label={t("block.blockActivity")}>
+          <Tabs.Tab value="transactions">{t("common.transactions")}</Tabs.Tab>
+          <Tabs.Tab value="raw">{t("common.raw")}</Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="transactions" className="tab transactions active">
           {transactions.length === 0 ? (
-            <p>No transactions in this block.</p>
+            <p>{t("block.noTransactionsInThisBlock")}</p>
           ) : (
             <table>
               <TableHead
                 columns={[
-                  "TX ID",
-                  "Expiration",
-                  "CPU Usage",
-                  "NET Usage",
-                  "Number of Actions",
+                  t("common.txId"),
+                  t("block.expiration"),
+                  t("block.cpuUsage"),
+                  t("block.netUsage"),
+                  t("block.numberOfActions"),
                 ]}
               />
               <tbody>
@@ -158,7 +169,7 @@ const Block = () => {
                           {getShortTrxId(transaction.id)}
                         </Link>
                       ) : (
-                        "Unknown"
+                        t("common.unknown")
                       )}
                     </td>
                     <td>
@@ -171,14 +182,14 @@ const Block = () => {
                     <td>
                       {transaction.cpu != null
                         ? `${transaction.cpu} µs`
-                        : "Unknown"}
+                        : t("common.unknown")}
                     </td>
                     <td>
                       {transaction.net != null
-                        ? `${transaction.net * 8} bytes`
-                        : "Unknown"}
+                        ? t("block.bytes", { bytes: transaction.net * 8 })
+                        : t("common.unknown")}
                     </td>
-                    <td>{transaction.actions ?? "Unknown"}</td>
+                    <td>{transaction.actions ?? t("common.unknown")}</td>
                   </tr>
                 ))}
               </tbody>

@@ -3,10 +3,13 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 
 import { LoadingRows } from "../../app/components/table-parts";
+import { useTranslation, numberLocale } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import protocolFeatures from "../../data/protocol-features.json";
 
 const ProtocolFeatures = () => {
+  const { t } = useTranslation();
+
   const { data: activatedProtocolFeatures } = useQuery({
     queryKey: [`activated_protocol_features`],
     queryFn: () => BlockchainApiManager.getActivatedProtocolFeatures(),
@@ -15,34 +18,41 @@ const ProtocolFeatures = () => {
   return (
     <>
       <Helmet>
-        <title>Protocol Features | WAX Explorer</title>
+        <title>{t("protocol.protocolFeaturesWaxExplorer")}</title>
       </Helmet>
       <div>
         {/*Tabbing Sec*/}
         <div className="cont_sec tab_sec block_detail">
           <h2>
-            Activated Protocol Features (
-            {activatedProtocolFeatures &&
-            activatedProtocolFeatures.activated_protocol_features
-              ? activatedProtocolFeatures.activated_protocol_features.length
-              : 0}
-            )
+            {t("protocol.activatedCount", {
+              count:
+                activatedProtocolFeatures?.activated_protocol_features
+                  ?.length ?? 0,
+            })}
           </h2>
           <ul className="tabbbing" />
           <div className="tab active">
             <table>
               <tbody>
                 <tr>
-                  <th>Activation Block</th>
-                  <th>Feature</th>
-                  <th>Feature Description</th>
+                  <th>{t("protocol.activationBlock")}</th>
+                  <th>{t("protocol.feature")}</th>
+                  <th>{t("protocol.featureDescription")}</th>
                 </tr>
                 {activatedProtocolFeatures &&
                 activatedProtocolFeatures.activated_protocol_features ? (
                   <>
                     {activatedProtocolFeatures.activated_protocol_features
+                      .slice()
                       .reverse()
                       .map((activatedProtocolFeature) => {
+                        const feature = activatedProtocolFeature
+                          .specification[0]
+                          .value as keyof typeof protocolFeatures;
+                        const known = Object.prototype.hasOwnProperty.call(
+                          protocolFeatures,
+                          feature,
+                        );
                         return (
                           <tr key={activatedProtocolFeature.feature_digest}>
                             <td>
@@ -50,37 +60,22 @@ const ProtocolFeatures = () => {
                                 to={`/block/${activatedProtocolFeature.activation_block_num}`}
                               >
                                 {activatedProtocolFeature.activation_block_num.toLocaleString(
-                                  undefined,
+                                  numberLocale,
                                   {},
                                 )}
                               </Link>
                             </td>
                             <td>
-                              {protocolFeatures[
-                                activatedProtocolFeature.specification[0].value
-                              ]?.link ? (
+                              {known && protocolFeatures[feature].link ? (
                                 <a
-                                  href={`${
-                                    protocolFeatures[
-                                      activatedProtocolFeature.specification[0]
-                                        .value
-                                    ]?.link
-                                  }`}
+                                  href={protocolFeatures[feature].link}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
-                                  {
-                                    activatedProtocolFeature.specification[0]
-                                      .value
-                                  }
+                                  {feature}
                                 </a>
                               ) : (
-                                <>
-                                  {
-                                    activatedProtocolFeature.specification[0]
-                                      .value
-                                  }
-                                </>
+                                feature
                               )}
 
                               <span className="full_w">
@@ -88,12 +83,7 @@ const ProtocolFeatures = () => {
                               </span>
                             </td>
                             <td style={{ whiteSpace: "break-spaces" }}>
-                              {
-                                protocolFeatures[
-                                  activatedProtocolFeature.specification[0]
-                                    .value
-                                ]?.description
-                              }
+                              {known && t(`features.${feature}`)}
                             </td>
                           </tr>
                         );
@@ -109,25 +99,22 @@ const ProtocolFeatures = () => {
         {/*Tabbing Sec*/}
         {/*Tabbing Sec*/}
         <div className="cont_sec tab_sec block_detail">
-          <h2>Not Activated Protocol Features (2)</h2>
+          <h2>{t("protocol.inactiveFeatures")}</h2>
           <ul className="tabbbing" />
           <div className="tab active">
             <table>
               <tbody>
                 <tr>
-                  <th>Feature</th>
-                  <th>Feature Description</th>
+                  <th>{t("protocol.feature")}</th>
+                  <th>{t("protocol.featureDescription")}</th>
                 </tr>
                 <tr>
                   <td>KV_DATABASE</td>
-                  <td>Enables usage of key-value database intrinsics</td>
+                  <td>{t("features.KV_DATABASE")}</td>
                 </tr>
                 <tr>
                   <td>CONFIGURABLE_WASM_LIMITS</td>
-                  <td>
-                    Allows privileged contracts to set the constraints on
-                    WebAssembly code
-                  </td>
+                  <td>{t("features.CONFIGURABLE_WASM_LIMITS")}</td>
                 </tr>
               </tbody>
             </table>

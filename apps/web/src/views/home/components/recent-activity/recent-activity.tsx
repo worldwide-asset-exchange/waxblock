@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router";
 
 import ScrollableTabs from "../../../../app/components/ui/ScrollableTabs";
 import config from "../../../../app/config";
+import { useTranslation } from "../../../../app/i18n";
 import { getHomeTabFromHash } from "../../../../app/utilities/route-tabs";
 import Producers from "./producers";
 
@@ -14,19 +15,28 @@ const Proxies = lazy(() => import("./proxies"));
 const Richlist = lazy(() => import("./richlist"));
 
 const tabs = [
-  { id: "producers", label: "Guilds" },
+  {
+    id: "producers",
+    label: "home.guilds" as const,
+  },
   {
     id: "proxies",
-    label: "Proxies",
+    label: "common.proxies" as const,
     hidden: config.network_type !== "mainnet",
   },
   {
     id: "richlist",
-    label: "Rich List",
+    label: "home.richList" as const,
     hidden: config.network_type === "localnet",
   },
-  { id: "namebids", label: "Name Bids" },
-  { id: "multisigs", label: "Multisigs" },
+  {
+    id: "namebids",
+    label: "common.nameBids" as const,
+  },
+  {
+    id: "multisigs",
+    label: "home.multisigs" as const,
+  },
 ].filter((tab) => !tab.hidden);
 
 const RecentActivity = memo(function RecentActivity({
@@ -34,6 +44,8 @@ const RecentActivity = memo(function RecentActivity({
 }: {
   producer?: string;
 }) {
+  const { t } = useTranslation();
+
   const { hash, search } = useLocation();
   const active =
     tabs.find(({ id }) => id === getHomeTabFromHash(hash)) ?? tabs[0];
@@ -41,16 +53,18 @@ const RecentActivity = memo(function RecentActivity({
   return (
     <section className="cont_sec tab_sec" aria-labelledby="home-rankings">
       <h2 id="home-rankings">
-        {active.id === "producers" ? "Guild rankings" : active.label}
+        {active.id === "producers"
+          ? t("common.guildRankings")
+          : t(active.label)}
       </h2>
-      <ScrollableTabs label="Recent activity" activeTab={active.id}>
+      <ScrollableTabs label={t("home.recentActivity")} activeTab={active.id}>
         {tabs.map(({ id, label }) => (
           <Link
             key={id}
             to={{ search, hash: `#${id}` }}
             aria-current={active.id === id ? "page" : undefined}
           >
-            {label}
+            {t(label)}
           </Link>
         ))}
       </ScrollableTabs>
@@ -59,9 +73,9 @@ const RecentActivity = memo(function RecentActivity({
           resetKeys={[active.id]}
           fallback={
             <p role="alert">
-              Could not load {active.label}.{" "}
+              {t("home.couldNotLoad", { section: t(active.label) })}{" "}
               <button type="button" onClick={() => window.location.reload()}>
-                Reload page
+                {t("common.reloadPage")}
               </button>
             </p>
           }

@@ -3,6 +3,7 @@ import { Check, ChevronsUpDown, Plus } from "lucide-react";
 
 import TokenLogo from "../../../app/components/token-logo";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
+import { useTranslation } from "../../../app/i18n";
 import { type TokenBalance } from "../../../app/utilities/tokens";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
 };
 
 const TokenSelect = ({ value, tokens, onValueChange, invalid }: Props) => {
+  const { t } = useTranslation();
+
   const getLogoCandidates = useTokenLogos();
   const items = tokens.map((token) => ({
     value: `${token.contract}:${token.currency}`,
@@ -38,10 +41,10 @@ const TokenSelect = ({ value, tokens, onValueChange, invalid }: Props) => {
     label: (
       <span className="transfer-token-identity">
         <Plus size={20} aria-hidden="true" />
-        <span>Custom token</span>
+        <span>{t("transfer.customToken")}</span>
       </span>
     ),
-    text: "Custom token",
+    text: t("transfer.customToken"),
   });
 
   return (
@@ -57,7 +60,7 @@ const TokenSelect = ({ value, tokens, onValueChange, invalid }: Props) => {
         aria-invalid={invalid}
         aria-describedby={invalid ? "transfer-token-error" : undefined}
       >
-        <Select.Value placeholder="Select a token" />
+        <Select.Value placeholder={t("transfer.selectAToken")} />
         <ChevronsUpDown size={16} aria-hidden="true" />
       </Select.Trigger>
       <Select.Portal>

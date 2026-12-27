@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import JsonViewer from "../../../app/components/ui/JsonViewer";
+import { useTranslation } from "../../../app/i18n";
 import { contractItemLocation } from "../../../app/utilities/route-tabs";
 import { CopyButton } from "./contract-controls";
 
@@ -59,6 +60,8 @@ export default function ContractAbi({
   account: string;
   abi: Partial<ABI.Def>;
 }) {
+  const { t } = useTranslation();
+
   const [params] = useSearchParams();
   const selected = params.get("definition");
   const list = useMemo(() => definitions(abi), [abi]);
@@ -90,37 +93,39 @@ export default function ContractAbi({
     <>
       <div className="contract-row-tools">
         <h3>
-          Definitions <small>{String(abi.version ?? "")}</small>
+          {t("account.definitions")} <small>{String(abi.version ?? "")}</small>
         </h3>
         <div className="contract-buttons">
-          <CopyButton label="Copy ABI" text={json} />
+          <CopyButton label={t("account.copyAbi")} text={json} />
           <button type="button" onClick={() => downloadAbi(account, json)}>
             <Download size={15} />
-            Download ABI
+            {t("account.downloadAbi")}
           </button>
         </div>
       </div>
       <div className="abi-tools">
         <select
-          aria-label="ABI section"
+          aria-label={t("account.abiSection")}
           value={section}
           onChange={(event) => setSection(event.target.value)}
         >
-          <option value="all">All definitions ({list.length})</option>
+          <option value="all">
+            {t("account.allDefinitions", { total: list.length })}
+          </option>
           {sections.map((key) => (
             <option key={key} value={key}>
               {key} ({list.filter((item) => item.section === key).length})
             </option>
           ))}
-          <option value="raw">Full ABI JSON</option>
+          <option value="raw">{t("account.fullAbiJson")}</option>
         </select>
         {section !== "raw" && (
           <label className="contract-search">
             <Search size={16} />
             <input
               type="search"
-              aria-label="Search definitions"
-              placeholder="Search names, fields and types"
+              aria-label={t("account.searchDefinitions")}
+              placeholder={t("account.searchNamesFieldsAndTypes")}
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             />
@@ -131,7 +136,9 @@ export default function ContractAbi({
         <JsonViewer value={abi} />
       ) : (
         <>
-          {!matches.length && <p role="status">No matching definitions.</p>}
+          {!matches.length && (
+            <p role="status">{t("account.noMatchingDefinitions")}</p>
+          )}
           {matches.map((item) => (
             <AbiDefinition
               key={item.section + ":" + item.name}
@@ -155,6 +162,8 @@ function AbiDefinition({
   list: Definition[];
   expanded: boolean;
 }) {
+  const { t } = useTranslation();
+
   const { section, name, fields, entry } = item;
   const [open, setOpen] = useState<boolean | null>(null);
   return (
@@ -171,7 +180,7 @@ function AbiDefinition({
           {typeof entry.type === "string"
             ? entry.type
             : fields.length
-              ? fields.length + " fields"
+              ? t("account.fieldCount", { count: fields.length })
               : ""}
         </code>
       </summary>
@@ -187,6 +196,8 @@ function DefinitionBody({
   item: Definition;
   list: Definition[];
 }) {
+  const { t } = useTranslation();
+
   const [params] = useSearchParams();
   const { section, name, fields, entry } = item;
   const kind =
@@ -209,9 +220,15 @@ function DefinitionBody({
   };
   return (
     <div className="abi-body">
-      {typeof entry.type === "string" && <p>Type {typeLink(entry.type)}</p>}
+      {typeof entry.type === "string" && (
+        <p>
+          {t("account.type")} {typeLink(entry.type)}
+        </p>
+      )}
       {typeof entry.base === "string" && entry.base && (
-        <p>Extends {typeLink(entry.base)}</p>
+        <p>
+          {t("account.extends")} {typeLink(entry.base)}
+        </p>
       )}
       {fields.length > 0 ? (
         <dl>
@@ -228,12 +245,12 @@ function DefinitionBody({
       <div className="contract-buttons">
         {kind && (
           <Link to={contractItemLocation(params, kind, name)}>
-            Open {kind}
+            {t(kind === "table" ? "account.openTable" : "account.openAction")}
             <ArrowUpRight size={15} />
           </Link>
         )}
         <CopyButton
-          label="Copy definition"
+          label={t("account.copyDefinition")}
           text={JSON.stringify(entry, null, 2)}
         />
       </div>

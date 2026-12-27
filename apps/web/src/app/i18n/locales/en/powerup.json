@@ -1,0 +1,12 @@
+{
+  "enterAnAmountThatProducesAValid": "Enter an amount that produces a valid fee.",
+  "powerupWalletWaxExplorer": "PowerUp | Wallet - WAX Explorer",
+  "powerupReceiver": "PowerUp receiver",
+  "cpuToRent": "CPU to rent ({{symbol}})",
+  "amountInToRent": "Amount in {{symbol}} to rent",
+  "netToRent": "NET to rent ({{symbol}})",
+  "feeEstimate": "Estimated fee ≈ {{fee}} {{symbol}} · Maximum payment {{maximum}} {{symbol}}",
+  "powerupPricingUnavailable": "PowerUp pricing unavailable.",
+  "powerUpDays_one": "PowerUp for {{count}} day",
+  "powerUpDays_other": "PowerUp for {{count}} days"
+}

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import DropdownMenu from "../../../app/components/ui/DropdownMenu";
+import { useTranslation } from "../../../app/i18n";
 import { copyText } from "../../../app/utilities/clipboard";
 import { contractItemLocation } from "../../../app/utilities/route-tabs";
 
@@ -22,7 +23,11 @@ export function CopyButton({
   label: string;
   link?: boolean;
 }) {
+  const { t } = useTranslation();
+
   const [status, setStatus] = useState("");
+  const feedback =
+    status && t(status === "Copied" ? "common.copied" : "account.copyFailed");
   const Icon = status === "Copied" ? Check : link ? Link2 : Copy;
   return (
     <>
@@ -34,10 +39,10 @@ export function CopyButton({
         onClick={async () => setStatus(await copyText(text))}
       >
         <Icon size={15} aria-hidden="true" />
-        {status || label}
+        {feedback || label}
       </button>
       <span className="sr-only" role="status">
-        {status}
+        {feedback}
       </span>
     </>
   );
@@ -55,6 +60,8 @@ function ContractList({
   kind,
   onSelect,
 }: PickerProps & { onSelect?: () => void }) {
+  const { t } = useTranslation();
+
   const [search] = useSearchParams();
   const [filter, setFilter] = useState("");
   const matches = names.filter((name) =>
@@ -66,8 +73,12 @@ function ContractList({
         <Search size={16} aria-hidden="true" />
         <input
           type="search"
-          aria-label={`Search ${kind}s`}
-          placeholder={`Search ${kind}s`}
+          aria-label={t(
+            kind === "table" ? "account.searchTables" : "account.searchActions",
+          )}
+          placeholder={t(
+            kind === "table" ? "account.searchTables" : "account.searchActions",
+          )}
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
         />
@@ -88,13 +99,23 @@ function ContractList({
             </Link>
           );
         })}
-        {!matches.length && <p role="status">No matching {kind}s.</p>}
+        {!matches.length && (
+          <p role="status">
+            {t(
+              kind === "table"
+                ? "account.noMatchingTables"
+                : "account.noMatchingActions",
+            )}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
 export function ContractPicker(props: PickerProps) {
+  const { t } = useTranslation();
+
   const [open, setOpen] = useState(false);
   return (
     <DropdownMenu
@@ -106,9 +127,19 @@ export function ContractPicker(props: PickerProps) {
       trigger={
         <button
           type="button"
-          aria-label={`Choose ${props.kind}, ${props.selected || "none selected"}`}
+          aria-label={t(
+            props.kind === "table"
+              ? "account.chooseTable"
+              : "account.chooseAction",
+            { selected: props.selected || t("account.noneSelected") },
+          )}
         >
-          {props.selected || "Select " + props.kind}
+          {props.selected ||
+            t(
+              props.kind === "table"
+                ? "account.selectTable"
+                : "account.selectAction",
+            )}
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       }
@@ -125,9 +156,11 @@ export function ActionBrowser({
   names: string[];
   selected: string;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
-      <aside aria-label="Contract actions">
+      <aside aria-label={t("account.contractActions")}>
         <ContractList kind="action" names={names} selected={selected} />
       </aside>
       <ContractPicker kind="action" names={names} selected={selected} />

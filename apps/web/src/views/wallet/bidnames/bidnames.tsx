@@ -3,11 +3,14 @@ import { Helmet } from "react-helmet-async";
 
 import config from "../../../app/config";
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import { tokenInputFormat } from "../../../app/utilities/format";
 import WalletInput from "../components/wallet-input";
 import { useWalletForm, amountError } from "../use-wallet-form";
 
 const Bidnames = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const sessionActor = session?.actor?.toString() ?? "";
@@ -20,7 +23,7 @@ const Bidnames = () => {
     {
       newname: /^[a-z1-5]{1,11}$/.test(formData.newname)
         ? undefined
-        : "Enter a name with 1–11 letters (a–z) or digits (1–5).",
+        : t("wallet.nameRules"),
       bid: amountError(formData.bid),
     },
     () => {
@@ -45,16 +48,16 @@ const Bidnames = () => {
   return (
     <>
       <Helmet>
-        <title>Name Bids | Wallet - WAX Explorer</title>
+        <title>{t("wallet.nameBidsWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="form_box active">
-        <h2>Name Bids</h2>
+        <h2>{t("common.nameBids")}</h2>
         <form noValidate onSubmit={onSubmit}>
           <div className="field_row1">
             <WalletInput
               {...field("newname")}
-              label="Name to bid on"
+              label={t("wallet.nameToBidOn")}
               required
               value={formData.newname}
               onChange={(event) =>
@@ -65,7 +68,7 @@ const Bidnames = () => {
           <div className="field_row1">
             <WalletInput
               {...field("bid")}
-              label={`Bid amount (${config.token_symbol})`}
+              label={t("wallet.bidAmount", { symbol: config.token_symbol })}
               inputMode="decimal"
               required
               value={formData.bid}
@@ -75,7 +78,7 @@ const Bidnames = () => {
             />
           </div>
           <div className="field_row1">
-            <input type="submit" value="Bid" />
+            <input type="submit" value={t("wallet.bid")} />
           </div>
         </form>
       </div>

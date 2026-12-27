@@ -12,6 +12,7 @@ import { tooltip } from "@tanstack/charts/tooltip";
 import { curveMonotoneX } from "d3-shape";
 import { memo, useRef } from "react";
 
+import { translate, useTranslation } from "../../../app/i18n";
 import { formatTimestamp } from "../../../app/utilities/date";
 import { numberFormat } from "../../../app/utilities/format";
 import { historySeconds } from "../activity-history";
@@ -33,6 +34,8 @@ type ActivityChartProps = {
 };
 
 function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
+  const { t } = useTranslation();
+
   const { contracts, unit, data, channels, times, axis, max } = chartSeries({
     feed,
     hidden,
@@ -176,10 +179,10 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
       height={270}
       ariaLabel={
         contracts
-          ? "Contract actions per second"
-          : "Network transactions per second"
+          ? t("home.contractActionsPerSecond")
+          : t("home.networkTransactionsPerSecond")
       }
-      ariaDescription="Markers indicate reported samples. Use the arrow keys to inspect reported values."
+      ariaDescription={t("home.chartInstructions")}
     />
   );
 }
@@ -188,12 +191,12 @@ export default memo(ActivityChart);
 
 function chartSeries({ feed, hidden, highlighted }: ActivityChartProps) {
   const contracts = "series" in feed;
-  const unit = contracts ? "actions/s" : "TPS";
+  const unit = contracts ? translate("home.actionsPerSecond") : "TPS";
   const series = contracts
     ? feed.series.filter(({ name }) => !hidden.has(name))
     : [
         {
-          name: "Network",
+          name: translate("common.network"),
           color: "#a494ff",
           symbol: "circle" as const,
           points: feed.points,

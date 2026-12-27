@@ -43,9 +43,7 @@
   color: #80e4bd;
 }
 
-.home-heading [data-status="Disconnected"],
-.home-heading [data-status="Activity updates delayed"],
-.home-heading [data-status="Block updates delayed"],
+.home-heading [data-delayed="true"],
 .home-network [data-trend="down"] {
   color: #ffb2a9;
 }

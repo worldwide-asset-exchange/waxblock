@@ -2,10 +2,13 @@ import { useState, use } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import WalletInput from "../../components/wallet-input";
 import { useWalletForm } from "../../use-wallet-form";
 
 const CancelDeferred = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
 
@@ -20,7 +23,7 @@ const CancelDeferred = () => {
     {
       trx: /^[0-9a-f]{64}$/i.test(formData.trx_id)
         ? undefined
-        : "Enter a 64-character hexadecimal transaction ID.",
+        : t("utilities.enterA64CharacterHexadecimalTransactionId"),
     },
     () => {
       wallet.submitTransaction({
@@ -45,7 +48,7 @@ const CancelDeferred = () => {
   return (
     <>
       <Helmet>
-        <title>Cancel Deferred | Wallet - WAX Explorer</title>
+        <title>{t("utilities.cancelDeferredWalletWaxExplorer")}</title>
       </Helmet>
 
       <form
@@ -57,17 +60,17 @@ const CancelDeferred = () => {
         <div className="field_row1">
           <WalletInput
             {...field("trx")}
-            label="Deferred transaction ID"
-            help="Enter the 64-character ID of the deferred transaction you want to cancel."
+            label={t("utilities.deferredTransactionId")}
+            help={t("utilities.transactionHelp")}
             required
-            placeholder="Transaction ID"
+            placeholder={t("utilities.transactionId")}
             onChange={(event) =>
               setFormData({ ...formData, trx_id: event.target.value })
             }
           />
         </div>
         <div className="field_row1">
-          <input type="submit" value="Cancel transaction" />
+          <input type="submit" value={t("utilities.cancelTransaction")} />
         </div>
       </form>
     </>

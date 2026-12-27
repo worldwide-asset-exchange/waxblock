@@ -2,12 +2,15 @@ import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import type { WalletTransaction } from "../../../../app/types/blockchain";
 import WalletInput from "../../components/wallet-input";
 import { keyError, useWalletForm } from "../../use-wallet-form";
 import PermissionReview from "../permission-review";
 
 const Basic = () => {
+  const { t } = useTranslation();
+
   const { session } = use(WalletContext);
   const [keys, setKeys] = useState({ active: "", owner: "" });
   const [review, setReview] = useState<WalletTransaction | null>(null);
@@ -16,7 +19,7 @@ const Basic = () => {
       active: keys.active
         ? keyError(keys.active)
         : !keys.owner
-          ? "Enter at least one public key."
+          ? t("permissions.enterAtLeastOnePublicKey")
           : undefined,
       owner: keys.owner ? keyError(keys.owner) : undefined,
     },
@@ -47,7 +50,7 @@ const Basic = () => {
   return (
     <>
       <Helmet>
-        <title>Basic Permissions | Wallet - WAX Explorer</title>
+        <title>{t("permissions.basicPermissionsWalletWaxExplorer")}</title>
       </Helmet>
       <form
         id="simple"
@@ -55,13 +58,13 @@ const Basic = () => {
         onSubmit={onSubmit}
         noValidate
       >
-        <h2>Replace public keys</h2>
-        <p>Leave a field blank to keep that permission unchanged.</p>
+        <h2>{t("permissions.replacePublicKeys")}</h2>
+        <p>{t("permissions.keepPermissionHint")}</p>
         {(["active", "owner"] as const).map((permission) => (
           <div className="field_row1" key={permission}>
             <WalletInput
               {...field(permission)}
-              label={`New ${permission} public key`}
+              label={t("permissions.newPublicKey", { permission })}
               value={keys[permission]}
               autoComplete="off"
               onChange={(event) =>
@@ -71,7 +74,7 @@ const Basic = () => {
           </div>
         ))}
         <div className="field_row1">
-          <input type="submit" value="Review key changes" />
+          <input type="submit" value={t("permissions.reviewKeyChanges")} />
         </div>
       </form>
       {review && (

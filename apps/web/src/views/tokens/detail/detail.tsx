@@ -7,6 +7,7 @@ import { TableHead } from "../../../app/components/table-parts";
 import TokenLogo from "../../../app/components/token-logo";
 import config from "../../../app/config";
 import useTokenLogos from "../../../app/hooks/useTokenLogos";
+import { useTranslation, translate } from "../../../app/i18n";
 import ApiManager from "../../../app/services/apiManager";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { isSystemToken } from "../../../app/utilities/tokens";
@@ -26,6 +27,8 @@ import TokenPools from "./components/token-pools";
 import TopHolders from "./components/top-holders";
 
 const TokensDetail = () => {
+  const { t } = useTranslation();
+
   const { key } = useParams();
   const { state } = useLocation();
   const [, symbol, network, account] =
@@ -39,7 +42,7 @@ const TokensDetail = () => {
         className="token-back"
         to={{ pathname: "/tokens", search: state?.listSearch }}
       >
-        <ArrowLeft size={16} aria-hidden="true" /> All tokens
+        <ArrowLeft size={16} aria-hidden="true" /> {t("tokens.allTokens")}
       </Link>
       {network === config.network ? (
         <TokenDetail
@@ -50,11 +53,11 @@ const TokensDetail = () => {
         />
       ) : (
         <div className="cont_sec token_sec">
-          <h2>Token unavailable</h2>
+          <h2>{t("tokens.tokenUnavailable")}</h2>
           <p>
             {network
-              ? "This link uses a different network."
-              : "Invalid token link."}
+              ? t("tokens.thisLinkUsesADifferentNetwork")
+              : t("tokens.invalidTokenLink")}
           </p>
         </div>
       )}
@@ -71,6 +74,8 @@ function TokenDetail({
   symbol: string;
   account: string;
 }) {
+  const { t } = useTranslation();
+
   const getLogoCandidates = useTokenLogos();
   const mainnet = config.network_type === "mainnet";
   const { data: supply, isLoading: isLoadingSupply } = useQuery({
@@ -149,7 +154,7 @@ function TokenDetail({
         />
         {token && !waitingForQuote && market.warning && (
           <p className="token-note">
-            <strong>{market.warning}</strong>
+            <strong>{t(market.warning)}</strong>
           </p>
         )}
       </div>
@@ -169,10 +174,12 @@ export default TokensDetail;
 
 function emptyMarketsMessage(symbol: string, listed: boolean) {
   if (config.network_type !== "mainnet")
-    return `Market data is unavailable on ${config.network_type}.`;
+    return translate("tokens.networkUnavailable", {
+      network: config.network_type,
+    });
   return listed
-    ? `No markets listed for ${symbol}.`
-    : "Market data unavailable.";
+    ? translate("tokens.noMarkets", { symbol })
+    : translate("tokens.marketDataUnavailable");
 }
 
 function TokenSections({
@@ -190,19 +197,24 @@ function TokenSections({
   isLoading: boolean;
   listed: boolean;
 }) {
+  const { t } = useTranslation();
+
   const { hash, state } = useLocation();
   const { pairs, volumes, totalVolume, market, issued } = metrics;
   const { pools } = market;
   const tabs = [
-    { hash: "#markets", label: "Markets", count: pairs.length },
-    { hash: "#pools", label: "Pools", count: pools.length },
-    { hash: "#topHolders", label: "Holders", count: null },
+    { hash: "#markets", label: t("tokens.markets"), count: pairs.length },
+    { hash: "#pools", label: t("tokens.pools"), count: pools.length },
+    { hash: "#topHolders", label: t("tokens.holders"), count: null },
   ].filter((tab) => tab.count !== 0);
   const current = tabs.find((tab) => tab.hash === hash) ?? tabs[0];
   return (
     <div className="cont_sec tab_sec token_sec token-sections">
       {tabs.length > 1 ? (
-        <nav className="token-section-links" aria-label="Token details">
+        <nav
+          className="token-section-links"
+          aria-label={t("tokens.tokenDetails")}
+        >
           {tabs.map((tab) => (
             <Link
               key={tab.hash}
@@ -264,10 +276,12 @@ function TokenStats({
   loadingCount,
   holdersCount,
 }) {
+  const { t } = useTranslation();
+
   return (
     <dl className="token-stats">
       <div>
-        <dt>Market cap</dt>
+        <dt>{t("common.marketCap")}</dt>
         <dd>
           {waitingForQuote && market.cap === null ? (
             <Skeleton />
@@ -283,18 +297,20 @@ function TokenStats({
         precision={precision}
       />
       <div>
-        <dt>Volume (24h USD)</dt>
+        <dt>{t("tokens.volume24hUsd")}</dt>
         <dd>{isLoading ? <Skeleton /> : usd(market.volume)}</dd>
       </div>
       <div>
-        <dt>Max supply</dt>
+        <dt>{t("tokens.maxSupply")}</dt>
         <dd>
           {isLoadingSupply && max === null ? <Skeleton /> : amount(max, symbol)}
         </dd>
       </div>
       <div>
         <dt>
-          {market.units === null ? "Pool liquidity" : "Volume (24h tokens)"}
+          {market.units === null
+            ? t("tokens.poolLiquidity")
+            : t("tokens.volume24hTokens")}
         </dt>
         <dd>
           {isLoading ? (
@@ -307,12 +323,12 @@ function TokenStats({
         </dd>
       </div>
       <div>
-        <dt>Token holders</dt>
+        <dt>{t("tokens.tokenHolders")}</dt>
         <dd>
           {loadingCount ? (
             <Skeleton />
           ) : holdersCount === null ? (
-            "Unavailable"
+            t("common.unavailable")
           ) : (
             amount(holdersCount)
           )}
@@ -323,15 +339,15 @@ function TokenStats({
 }
 
 function SupplyStat({ loading, issued, symbol, precision }) {
+  const { t } = useTranslation();
+
   return (
     <div>
-      <dt>Issued supply</dt>
+      <dt>{t("tokens.issuedSupply")}</dt>
       <dd>
         {loading && issued === null ? <Skeleton /> : amount(issued, symbol)}
         {precision !== null && (
-          <small>
-            {precision} decimal {precision === 1 ? "place" : "places"}
-          </small>
+          <small>{t("tokens.precision", { count: precision })}</small>
         )}
       </dd>
     </div>
@@ -339,17 +355,19 @@ function SupplyStat({ loading, issued, symbol, precision }) {
 }
 
 function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
+  const { t } = useTranslation();
+
   return (
     <div className="token-table-wrap" id="markets">
       <table className="token-table token-pairs">
         <TableHead
           columns={[
             "#",
-            "Exchange",
-            "Pair",
-            "Volume (24h)",
-            "Price",
-            "Volume share",
+            t("tokens.exchange"),
+            t("tokens.pair"),
+            t("tokens.volume24h"),
+            t("common.price"),
+            t("tokens.volumeShare"),
           ]}
         />
         <tbody>
@@ -384,13 +402,13 @@ function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
                     (pair.exchange ?? unavailable)
                   )}
                 </td>
-                <td data-label="Pair">
+                <td data-label={t("tokens.pair")}>
                   {pair.pair_quote
                     ? `${pair.pair_base ?? symbol} / ${pair.pair_quote}`
                     : (pair.id ?? unavailable)}
-                  {pair.paused && <small>Paused</small>}
+                  {pair.paused && <small>{t("tokens.paused")}</small>}
                 </td>
-                <td data-label="Volume (24h)">
+                <td data-label={t("tokens.volume24h")}>
                   {usd(volumes[index])}
                   {nonnegative(pair.quote?.volume_base_24hr) !== null && (
                     <small>
@@ -406,7 +424,7 @@ function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
                     </small>
                   )}
                 </td>
-                <td data-label="Price">
+                <td data-label={t("common.price")}>
                   {pair.quote?.price_usd === undefined && pair.pair_quote
                     ? price(noTrade ? null : pair.quote?.price, pair.pair_quote)
                     : price(
@@ -422,7 +440,7 @@ function TokenMarkets({ account, pairs, symbol, volumes, totalVolume }) {
                       <small>{price(pair.quote?.price, pair.pair_quote)}</small>
                     )}
                 </td>
-                <td data-label="Volume share">
+                <td data-label={t("tokens.volumeShare")}>
                   {totalVolume > 0
                     ? percent((volumes[index] / totalVolume) * 100)
                     : unavailable}
@@ -486,6 +504,8 @@ function TokenHeading({
   market,
   token,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="token-heading">
       <TokenLogo
@@ -513,7 +533,7 @@ function TokenHeading({
             </strong>{" "}
             {market.change !== null && (
               <>
-                <Change value={market.change} /> <span>24h</span>
+                <Change value={market.change} /> <span>{t("tokens.24h")}</span>
               </>
             )}
             {token && !market.system && market.priceWax !== null && (

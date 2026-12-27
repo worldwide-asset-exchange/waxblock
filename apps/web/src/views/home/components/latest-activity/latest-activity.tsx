@@ -3,6 +3,7 @@ import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
 import config from "../../../../app/config";
+import { useTranslation } from "../../../../app/i18n";
 import FetchManager from "../../../../app/services/fetchManager";
 import {
   currencyFormat,
@@ -12,6 +13,8 @@ import {
 import { count, type NetworkActivity } from "../../use-network-activity";
 
 const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
+  const { t } = useTranslation();
+
   const { connection, head, statistics, tps } = activity;
   const local = connection === "Local";
   const pending = connection !== "Disconnected";
@@ -19,8 +22,8 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
   const missing = waiting ? <Skeleton /> : "—";
   const noStats = pending && statistics === undefined ? <Skeleton /> : "—";
   const blocks = [
-    ["Head block", count(head?.head_block_num)],
-    ["Last irreversible", count(head?.last_irreversible_block_num)],
+    [t("home.headBlock"), count(head?.head_block_num)],
+    [t("home.lastIrreversible"), count(head?.last_irreversible_block_num)],
   ] as const;
   const producer = head?.head_block_producer;
   const market = statistics?.market_data;
@@ -32,21 +35,26 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
   const added = count(statistics?.total_accounts_change);
   const assets = count(statistics?.atomicassets?.assets_count);
   const transfers = count(statistics?.atomicassets?.transfers_24h);
-  let status: string | null = connection;
-  if (head === null) status = "Block updates delayed";
-  else if (local) status = "Local · 30s refresh";
+  let status =
+    connection === "Connecting" ? t("home.connecting") : t("home.disconnected");
+  let delayed = !pending;
+  if (head === null) {
+    status = t("home.blockDelayed");
+    delayed = true;
+  } else if (local) status = t("home.localRefresh");
   // Older providers omit zero TPS samples even while the feed is healthy.
-  else if (activity.contracts === null || statistics === null)
-    status = "Activity updates delayed";
-  else if (connection === "Connected")
-    status = head ? null : "Waiting for blocks";
+  else if (activity.contracts === null || statistics === null) {
+    status = t("home.activityDelayed");
+    delayed = true;
+  } else if (connection === "Connected")
+    status = head ? null : t("home.waitingForBlocks");
 
   return (
     <>
       <div className="home-heading">
-        <h1 id="network-title">Latest Activity</h1>
+        <h1 id="network-title">{t("home.latestActivity")}</h1>
         {status && (
-          <span role="status" data-status={status}>
+          <span role="status" data-delayed={delayed}>
             {status}
           </span>
         )}
@@ -92,10 +100,12 @@ function AccountStats({
   assets,
   transfers,
 }) {
+  const { t } = useTranslation();
+
   return (
     <dl className="home-totals">
       <div>
-        <dt>Market cap</dt>
+        <dt>{t("common.marketCap")}</dt>
         <dd>
           {marketCap > 0 && Number.isFinite(marketCap)
             ? `$${shortNumberFormat(marketCap)}`
@@ -103,7 +113,7 @@ function AccountStats({
         </dd>
       </div>
       <div>
-        <dt>Accounts</dt>
+        <dt>{t("common.accounts")}</dt>
         <dd>
           {accounts ? (
             numberFormat(accounts)
@@ -118,11 +128,11 @@ function AccountStats({
         </dd>
       </div>
       <div>
-        <dt>NFTs created</dt>
+        <dt>{t("home.nftsCreated")}</dt>
         <dd>{assets ? numberFormat(assets) : noStats}</dd>
       </div>
       <div>
-        <dt>NFT transfers (24h)</dt>
+        <dt>{t("home.nftTransfers24h")}</dt>
         <dd>{transfers !== null ? numberFormat(transfers) : noStats}</dd>
       </div>
     </dl>
@@ -140,6 +150,8 @@ function ChainStats({
   noStats,
   change,
 }) {
+  const { t } = useTranslation();
+
   return (
     <dl className="home-metrics">
       {blocks.map(([label, block]) => (
@@ -155,7 +167,7 @@ function ChainStats({
         </div>
       ))}
       <div>
-        <dt>Current Producer</dt>
+        <dt>{t("home.currentProducer")}</dt>
         <dd>
           {producer ? (
             <Link to={`/account/${producer}`}>{producer}</Link>
@@ -167,7 +179,7 @@ function ChainStats({
       {!local && (
         <>
           <div>
-            <dt>Transactions / sec</dt>
+            <dt>{t("home.transactionsSec")}</dt>
             <dd>
               {tps ? (
                 numberFormat(tps.value)
@@ -179,7 +191,7 @@ function ChainStats({
             </dd>
           </div>
           <div>
-            <dt>WAX price</dt>
+            <dt>{t("common.waxPrice")}</dt>
             <dd>
               {price > 0 && Number.isFinite(price)
                 ? `$${currencyFormat(price, 3)}`

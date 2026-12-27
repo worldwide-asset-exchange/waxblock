@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../../app/i18n";
 import { calculateBreakDown } from "../../../../app/utilities/account";
 import { tokenInputFormat } from "../../../../app/utilities/format";
 import WalletInput from "../../components/wallet-input";
@@ -13,6 +14,8 @@ import {
 } from "../../use-wallet-form";
 
 const Stake = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const { account, delband, userres } = wallet.walletAccount;
@@ -104,7 +107,7 @@ const Stake = () => {
   return (
     <>
       <Helmet>
-        <title>Stake | Wallet - WAX Explorer</title>
+        <title>{t("resources.stakeWalletWaxExplorer")}</title>
       </Helmet>
       <form
         id="stake"
@@ -115,7 +118,7 @@ const Stake = () => {
         <div className="field_row1">
           <WalletInput
             {...field("receiver")}
-            label="Stake receiver"
+            label={t("resources.stakeReceiver")}
             required
             value={formData.receiver}
             onChange={(event) =>
@@ -130,7 +133,7 @@ const Stake = () => {
         <div className="field_row1 short_space">
           <WalletInput
             {...field("cpu")}
-            label={`CPU stake (${config.token_symbol})`}
+            label={t("resources.cpuStake", { symbol: config.token_symbol })}
             inputMode="decimal"
             value={formData.stake_cpu_quantity}
             onChange={(event) => {
@@ -172,7 +175,7 @@ const Stake = () => {
         <div className="field_row1 short_space">
           <WalletInput
             {...field("net")}
-            label={`NET stake (${config.token_symbol})`}
+            label={t("resources.netStake", { symbol: config.token_symbol })}
             inputMode="decimal"
             value={formData.stake_net_quantity}
             onChange={(event) => {
@@ -224,7 +227,7 @@ const Stake = () => {
                 checked={formData.transfer}
               />
               <label htmlFor="transfer-stake" style={{ cursor: "pointer" }}>
-                Transfer ownership of this stake to the receiver
+                {t("resources.transferOwnershipOfThisStakeToThe")}
               </label>
             </div>
           </div>
@@ -236,8 +239,12 @@ const Stake = () => {
             value={`${
               Number(formData.stake_cpu_quantity) > 0 ||
               Number(formData.stake_net_quantity) > 0
-                ? `Stake ${formData.stake_cpu_quantity || 0} ${config.token_symbol} of CPU and ${formData.stake_net_quantity || 0} ${config.token_symbol} of NET`
-                : `Stake`
+                ? t("resources.stakeAmount", {
+                    cpu: formData.stake_cpu_quantity || 0,
+                    symbol: config.token_symbol,
+                    net: formData.stake_net_quantity || 0,
+                  })
+                : t("resources.stake")
             }`}
           />
         </div>

@@ -1,3 +1,4 @@
+import { translate } from "../i18n";
 import { currencyFormat } from "./format";
 
 // Older providers use zero when a market has no quote.
@@ -10,6 +11,7 @@ export const positivePrice = (value: unknown) => {
 
 export const formatUsdBalance = (amount: number, price?: number | null) => {
   const quote = positivePrice(price);
-  if (!quote || !Number.isFinite(amount * quote)) return "USD unavailable";
+  if (!quote || !Number.isFinite(amount * quote))
+    return translate("common.usdUnavailable");
   return `$${currencyFormat(amount * quote)}`;
 };

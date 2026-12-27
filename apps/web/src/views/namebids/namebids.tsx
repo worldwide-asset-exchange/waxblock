@@ -5,11 +5,14 @@ import Icon from "../../app/components/ui/Icon";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { useNameBids } from "../../app/hooks/useNameBids";
+import { useTranslation } from "../../app/i18n";
 import { tokenInputFormat } from "../../app/utilities/format";
 import ClaimBids from "./components/claimbids";
 import CurrentBids from "./components/currentbids";
 
 const Namebids = () => {
+  const { t } = useTranslation();
+
   const [activeTab, setActiveTab] = useState("currentBids");
   const { isRefetching, error, currentBids, claimBids, refetch } =
     useNameBids();
@@ -46,7 +49,7 @@ const Namebids = () => {
   if (error) {
     return (
       <>
-        <p>Error fetching</p>
+        <p>{t("common.errorFetching")}</p>
       </>
     );
   }
@@ -63,20 +66,20 @@ const Namebids = () => {
     <>
       <div className="cont_sec tab_sec block_detail">
         <h2 className="bids_heading">
-          Name Bids
+          {t("common.nameBids")}
           <button
             type="button"
-            aria-label="Refresh bids"
+            aria-label={t("namebids.refreshBids")}
             aria-disabled={isRefetching}
             aria-busy={isRefetching}
             className="refresh_bids"
             onClick={() => !isRefetching && refetch()}
           >
             {isRefetching ? (
-              "Refreshing…"
+              t("namebids.refreshing")
             ) : (
               <>
-                <Icon name="refresh" /> Refresh
+                <Icon name="refresh" /> {t("common.refresh")}
               </>
             )}
           </button>
@@ -90,7 +93,7 @@ const Namebids = () => {
                 setActiveTab("currentBids");
               }}
             >
-              Current Bids
+              {t("namebids.currentBids")}
             </button>
           </li>
           <li className={`${activeTab === "claimBids" ? "active" : ""}`}>
@@ -100,7 +103,7 @@ const Namebids = () => {
                 setActiveTab("claimBids");
               }}
             >
-              Need to be Claimed
+              {t("namebids.needToBeClaimed")}
             </button>
           </li>
         </ul>
@@ -122,24 +125,26 @@ const Namebids = () => {
                             <div className="field_row no-space">
                               <div className="field_col">
                                 <label htmlFor="your-account-name">
-                                  Your Account Name
+                                  {t("namebids.yourAccountName")}
                                 </label>
                                 <input
                                   id="your-account-name"
                                   type="text"
-                                  placeholder="Bidder - Login to wallet"
+                                  placeholder={t(
+                                    "namebids.bidderLoginToWallet",
+                                  )}
                                   disabled
                                   value={bidder}
                                 />
                               </div>
                               <div className="field_col">
                                 <label htmlFor="name-to-bid-on">
-                                  Name to Bid On
+                                  {t("namebids.nameToBidOn")}
                                 </label>
                                 <input
                                   id="name-to-bid-on"
                                   type="text"
-                                  placeholder="Name to Buy"
+                                  placeholder={t("namebids.nameToBuy")}
                                   value={formData.newname}
                                   onChange={(event) =>
                                     setFormData({
@@ -155,12 +160,14 @@ const Namebids = () => {
                             <div className="field_row no-space">
                               <div className="field_col">
                                 <label htmlFor="amount-to-bid">
-                                  Amount to Bid (in {config.token_symbol})
+                                  {t("namebids.bidAmount", {
+                                    symbol: config.token_symbol,
+                                  })}
                                 </label>
                                 <input
                                   id="amount-to-bid"
                                   type="number"
-                                  placeholder="e.g. 10000"
+                                  placeholder={t("namebids.bidAmountExample")}
                                   value={formData.bid}
                                   min={0}
                                   onChange={(event) =>
@@ -174,7 +181,7 @@ const Namebids = () => {
                               <div className="field_col">
                                 <input
                                   type="button"
-                                  value="Bid"
+                                  value={t("namebids.bid")}
                                   onClick={handleClick}
                                 />
                               </div>

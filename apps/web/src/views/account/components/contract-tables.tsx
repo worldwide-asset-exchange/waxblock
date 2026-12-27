@@ -13,6 +13,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import AutocompleteInput from "../../../app/components/ui/AutocompleteInput";
 import config from "../../../app/config";
+import { useTranslation, translate } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import { ContractPicker } from "./contract-controls";
 import ContractRows from "./contract-rows";
@@ -48,6 +49,8 @@ type TableProps = {
 };
 
 export default function ContractTables(props: TableProps) {
+  const { t } = useTranslation();
+
   const [search] = useSearchParams();
   const [expanded, setExpanded] = useState(false);
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -131,7 +134,8 @@ export default function ContractTables(props: TableProps) {
             className="collapse-table"
             onClick={() => setExpanded(false)}
           >
-            <Minimize2 size={16} aria-hidden="true" /> Collapse table
+            <Minimize2 size={16} aria-hidden="true" />{" "}
+            {t("account.collapseTable")}
           </button>
         </div>
       )}
@@ -152,6 +156,8 @@ function TableQuery({
 }: TableProps & {
   onExpand?: () => void;
 }) {
+  const { t } = useTranslation();
+
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const applied = tableParameters(search, account);
@@ -168,7 +174,7 @@ function TableQuery({
   const scopes = useScopeSuggestions(account, table, draft.scope);
   const picker = (
     <div>
-      <span className="control-label">Table</span>
+      <span className="control-label">{t("account.table")}</span>
       <ContractPicker kind="table" selected={table} names={names} />
     </div>
   );
@@ -176,7 +182,7 @@ function TableQuery({
     return (
       <>
         {picker}
-        <p role="alert">The requested table is missing from this ABI.</p>
+        <p role="alert">{t("account.theRequestedTableIsMissingFrom")}</p>
       </>
     );
   return (
@@ -201,7 +207,7 @@ function TableQuery({
       >
         {picker}
         <div>
-          <label htmlFor="contract-scope">Scope</label>
+          <label htmlFor="contract-scope">{t("account.scope")}</label>
           <AutocompleteInput
             id="contract-scope"
             value={draft.scope}
@@ -213,7 +219,7 @@ function TableQuery({
           />
         </div>
         <label>
-          Rows per page
+          {t("account.rowsPerPage")}
           <input
             type="text"
             inputMode="numeric"
@@ -230,31 +236,32 @@ function TableQuery({
           onClick={() => setBounds(!bounds)}
         >
           <SlidersHorizontal size={15} />
-          Bounds{(draft.lower_bound || draft.upper_bound) && " (set)"}
+          {t("account.bounds")}
+          {(draft.lower_bound || draft.upper_bound) && " (set)"}
         </button>
         <button
           type="button"
-          aria-label="Reverse order"
+          aria-label={t("account.reverseOrder")}
           aria-pressed={draft.reverse}
           onClick={() => setDraft({ ...draft, reverse: !draft.reverse })}
         >
           {draft.reverse ? <ArrowDown size={16} /> : <ArrowUp size={16} />}
-          {draft.reverse ? "Descending" : "Ascending"}
+          {draft.reverse ? t("account.descending") : t("account.ascending")}
         </button>
         <button className="primary" type="submit" disabled={Boolean(error)}>
           {dirty ? (
-            "Run query"
+            t("account.runQuery")
           ) : (
             <>
               <RefreshCw size={15} />
-              Refresh rows
+              {t("account.refreshRows")}
             </>
           )}
         </button>
         {bounds && (
           <div className="contract-bounds">
             <label>
-              Lower bound
+              {t("account.lowerBound")}
               <input
                 type="text"
                 value={draft.lower_bound}
@@ -264,7 +271,7 @@ function TableQuery({
               />
             </label>
             <label>
-              Upper bound
+              {t("account.upperBound")}
               <input
                 type="text"
                 value={draft.upper_bound}
@@ -279,7 +286,7 @@ function TableQuery({
       {error ? (
         <p role="alert">{error}</p>
       ) : dirty ? (
-        <p role="status">Run the query to load rows with these parameters.</p>
+        <p role="status">{t("account.runTheQueryToLoadRows")}</p>
       ) : (
         <TableResults
           key={version}
@@ -303,6 +310,8 @@ function TableResults({
   params: TableParams;
   onExpand?: () => void;
 }) {
+  const { t } = useTranslation();
+
   const location = useLocation();
   const link = new URL(
     location.pathname + location.search,
@@ -343,11 +352,9 @@ function TableResults({
   return (
     <>
       {isPending ? (
-        <p role="status">Loading rows...</p>
+        <p role="status">{t("account.loadingRows")}</p>
       ) : failed ? (
-        <p role="alert">
-          Unable to load rows. Check the scope and bounds, then refresh.
-        </p>
+        <p role="alert">{t("account.unableToLoadRowsCheckThe")}</p>
       ) : (
         <ContractRows
           onExpand={onExpand}
@@ -358,12 +365,10 @@ function TableResults({
         />
       )}
       {isFetchNextPageError && (
-        <p role="alert">Unable to load more rows. Try again.</p>
+        <p role="alert">{t("account.unableToLoadMoreRowsTry")}</p>
       )}
       {!failed && last?.more && !hasNextPage && (
-        <p role="status">
-          The node did not return a new page key. Refresh to start again.
-        </p>
+        <p role="status">{t("account.theNodeDidNotReturnA")}</p>
       )}
       {!failed && hasNextPage && (
         <button
@@ -373,7 +378,9 @@ function TableResults({
           onClick={() => void fetchNextPage({ cancelRefetch: false })}
         >
           <ChevronsDown size={16} />
-          {isFetching ? "Loading rows…" : "Load more rows"}
+          {isFetching
+            ? t("account.loadingMoreRows")
+            : t("account.loadMoreRows")}
         </button>
       )}
     </>
@@ -427,8 +434,8 @@ function useScopeSuggestions(account: string, table: string, scope: string) {
 }
 
 function parameterError({ limit, scope }: ReturnType<typeof tableParameters>) {
-  if (!scope.trim()) return "Enter a scope.";
+  if (!scope.trim()) return translate("account.enterAScope");
   if (!/^\d+$/.test(limit.trim()) || Number(limit) < 1 || Number(limit) > 1000)
-    return "Enter a whole number from 1 to 1000 for rows per page.";
+    return translate("account.enterAWholeNumberFrom1");
   return "";
 }

@@ -11,6 +11,7 @@ import {
   WalletContext,
   type WalletContextType,
 } from "../../app/contexts/wallet-context";
+import { useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import type { ChainInfo } from "../../app/types/blockchain";
 
@@ -20,6 +21,8 @@ const LocalnetSettings = () => {
 };
 
 function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
+  const { t } = useTranslation();
+
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -93,13 +96,13 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
               <a href="#" className="site_logo">
                 <img
                   src="/common/images/wax-block-header-logo.png"
-                  alt="Wax-block Logo"
+                  alt={t("navigation.waxBlockLogo")}
                 />
               </a>
             </div>
             <form>
               <div className="field_row1">
-                <label htmlFor="nodeos-url">Nodeos URL</label>
+                <label htmlFor="nodeos-url">{t("navigation.nodeosUrl")}</label>
                 <input
                   id="nodeos-url"
                   type="text"
@@ -111,12 +114,12 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
               </div>
               <div className="field_row1">
                 <label htmlFor="hyperion-url">
-                  Hyperion URL (optional History API)
+                  {t("navigation.hyperionUrlOptionalHistoryApi")}
                 </label>
                 <input
                   id="hyperion-url"
                   type="text"
-                  placeholder="Url to Hyperion (e.g. https://wax.your-local-hyperion)"
+                  placeholder={t("navigation.hyperionUrlPlaceholder")}
                   value={settings.hyperionUrl}
                   onChange={(event) =>
                     setSettings({
@@ -127,7 +130,9 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
                 />
               </div>
               <div className="field_row1">
-                <label htmlFor="core-symbol">Core Symbol</label>
+                <label htmlFor="core-symbol">
+                  {t("navigation.coreSymbol")}
+                </label>
                 <input
                   id="core-symbol"
                   type="text"
@@ -141,7 +146,9 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
                 />
               </div>
               <div className="field_row1">
-                <label htmlFor="core-precision">Core Precision</label>
+                <label htmlFor="core-precision">
+                  {t("navigation.corePrecision")}
+                </label>
                 <input
                   id="core-precision"
                   type="text"
@@ -157,7 +164,7 @@ function ExplorerSettings({ wallet }: { wallet: WalletContextType }) {
               <div className="field_row1 text_center">
                 <input
                   type="button"
-                  value="Start Explorer"
+                  value={t("navigation.startExplorer")}
                   onClick={startExplorer}
                 />
               </div>

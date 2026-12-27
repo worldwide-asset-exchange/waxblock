@@ -14,7 +14,10 @@ import DateRangeFilter from "../../../app/components/ui/DateRangeFilter";
 import HelpButton from "../../../app/components/ui/HelpButton";
 import Icon from "../../../app/components/ui/Icon";
 import Pagination from "../../../app/components/ui/Pagination";
-import useBlockFinality from "../../../app/hooks/useBlockFinality";
+import useBlockFinality, {
+  finalityLabel,
+} from "../../../app/hooks/useBlockFinality";
+import { useTranslation } from "../../../app/i18n";
 import BlockchainApiManager from "../../../app/services/blockchainApiManager";
 import {
   CONTRACT_UPDATE_FILTER,
@@ -119,6 +122,8 @@ function useHistoryPage() {
   return { page, updatePageSearchParam };
 }
 const Transactions = ({ balances, compact }) => {
+  const { t } = useTranslation();
+
   const filterDialogRef = React.useRef<HTMLDialogElement>(null);
   const historyStartRef = React.useRef<HTMLDivElement>(null);
   const params = useParams();
@@ -237,8 +242,12 @@ const Transactions = ({ balances, compact }) => {
   );
   const rows = useActivityRows({ actions, params, filters, settings, compact });
   const resetButton = (
-    <button type="button" aria-label="Reset filters" onClick={resetFilters}>
-      <Icon name="x" /> Reset
+    <button
+      type="button"
+      aria-label={t("account.resetFilters")}
+      onClick={resetFilters}
+    >
+      <Icon name="x" /> {t("account.reset")}
     </button>
   );
   const filterFields = (
@@ -256,7 +265,7 @@ const Transactions = ({ balances, compact }) => {
         changeFilters={changeFilters}
       />
       <div className="filter_box">
-        <h4>Date Filter</h4>
+        <h4>{t("account.dateFilter")}</h4>
         <div className="date_filter">
           <DateRangeFilter
             key={[resetVersion, filters.date.start, filters.date.end].join("/")}
@@ -297,30 +306,33 @@ const Transactions = ({ balances, compact }) => {
               aria-controls="activity-filters"
               onClick={() => filterDialogRef.current?.showModal()}
             >
-              <Icon name="filter" /> Filters ({filterCount})
+              <Icon name="filter" />{" "}
+              {t("account.filterCount", { count: filterCount })}
             </button>
           ) : (
-            <strong>Filters ({filterCount})</strong>
+            <strong>{t("account.filterCount", { count: filterCount })}</strong>
           )}
           {!compact && resetButton}
           <button
             type="button"
-            aria-label="Refresh actions"
+            aria-label={t("account.refreshActions")}
             aria-busy={isFetching}
             disabled={isFetching || !request}
             onClick={() => void refetch()}
           >
-            <Icon name="refresh" /> Refresh
+            <Icon name="refresh" /> {t("common.refresh")}
           </button>
         </div>
         {compact ? (
           <dialog
             ref={filterDialogRef}
             id="activity-filters"
-            aria-label="Transaction filters"
+            aria-label={t("account.transactionFilters")}
           >
             <div className="activity-controls">
-              <strong>Filters ({filterCount})</strong>
+              <strong>
+                {t("account.filterCount", { count: filterCount })}
+              </strong>
               {resetButton}
               <button
                 type="button"
@@ -330,7 +342,7 @@ const Transactions = ({ balances, compact }) => {
                   filterDialogRef.current?.close();
                 }}
               >
-                Done
+                {t("account.done")}
               </button>
             </div>
             {filterFields}
@@ -359,6 +371,8 @@ const Transactions = ({ balances, compact }) => {
 export default Transactions;
 
 function useActivityRows({ actions, params, filters, settings, compact }) {
+  const { t } = useTranslation();
+
   const { sortAction, filterAction } = historyFilters({
     filters,
     params,
@@ -384,8 +398,8 @@ function useActivityRows({ actions, params, filters, settings, compact }) {
         finality[index] !== "Irreversible" &&
         finality[index] !== "Checking finality" ? (
           <HelpButton
-            label="Transaction finality"
-            description={finality[index]}
+            label={t("account.transactionFinality")}
+            description={finalityLabel(finality[index])}
           >
             {finality[index] === "Pending irreversibility" ? (
               <Icon name="clock" color="#ffa724" />
@@ -401,18 +415,20 @@ function useActivityRows({ actions, params, filters, settings, compact }) {
   return rows;
 }
 function ActionFilters({ filters, changeFilters }) {
+  const { t } = useTranslation();
+
   return (
     <div className="filter_box">
-      <h4>Category Action Filter</h4>
+      <h4>{t("account.categoryActionFilter")}</h4>
       <div className="cat_btns">
         {Object.entries({
-          receive_token: "Receive Token",
-          send_token: "Send Token",
-          contract: "Contract",
-          account: "Account",
+          receive_token: t("account.receiveToken"),
+          send_token: t("account.sendToken"),
+          contract: t("common.contract"),
+          account: t("common.account"),
           resource: "RAM / CPU / NET",
-          producer: "Producer",
-          vote: "Vote",
+          producer: t("common.producer"),
+          vote: t("common.vote"),
         }).map(([key, label]) => (
           <input
             type="button"
@@ -453,14 +469,12 @@ function TokenFilter({
   changeFilters,
   balances,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="filter_box">
-      <h4>Token Filter</h4>
-      {filters.token && (
-        <p>
-          Pages count contract actions. Symbol matching happens on this page.
-        </p>
-      )}
+      <h4>{t("account.tokenFilter")}</h4>
+      {filters.token && <p>{t("account.filterScope")}</p>}
       <div className="token_filter">
         <button
           type="button"
@@ -473,7 +487,7 @@ function TokenFilter({
         >
           <Icon name="filter" />
           {!filters.token_balance
-            ? "All Tokens"
+            ? t("account.allTokens")
             : `${filters.token_balance.currency} ${filters.token_balance.contract}`}
         </button>
         {tokenFilterOpen && (
@@ -481,7 +495,7 @@ function TokenFilter({
             <div className="autocomplete" style={{ width: "100%" }}>
               <input
                 id="tokenInput"
-                aria-label="Find token"
+                aria-label={t("account.findToken")}
                 type="text"
                 name="id"
                 autoComplete="off"
@@ -506,7 +520,7 @@ function TokenFilter({
                     setTokenFilterOpen(false);
                   }}
                 >
-                  All Tokens
+                  {t("account.allTokens")}
                 </button>
                 {balances &&
                   balances.balances &&
@@ -551,10 +565,12 @@ function TokenFilter({
 }
 
 function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="filter_box">
-        <h4>Action Settings</h4>
+        <h4>{t("account.actionSettings")}</h4>
         <div className="action_settings">
           <div className="checkbox">
             <input
@@ -570,7 +586,7 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
               }}
             />
             <label className="check_label" htmlFor="dates-in-utc">
-              Dates in UTC
+              {t("account.datesInUtc")}
             </label>
           </div>
           <div className="checkbox">
@@ -587,7 +603,7 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
               }}
             />
             <label className="check_label" htmlFor="hide-small-balances">
-              Hide incoming transfers below 0.001
+              {t("account.hideSmallTransfers")}
             </label>
           </div>
           <div className="checkbox">
@@ -604,7 +620,7 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
               }}
             />
             <label className="check_label" htmlFor="hide-spam">
-              Hide Spam
+              {t("account.hideSpam")}
             </label>
           </div>
         </div>
@@ -613,8 +629,8 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
         <div className="memo">
           <input
             type="search"
-            placeholder="Search this page"
-            aria-label="Search this page"
+            placeholder={t("account.searchThisPage")}
+            aria-label={t("account.searchThisPage")}
             value={filters.search}
             onChange={(el) => {
               changeFilters((filters) => ({
@@ -742,6 +758,8 @@ function HistoryPagination({
   compact,
   changePage,
 }) {
+  const { t } = useTranslation();
+
   const unknownTotal =
     !pageCount && (page > 0 || actions?.actions.length === itemsPerPage);
   const lastPage = unknownTotal
@@ -750,10 +768,13 @@ function HistoryPagination({
   const pagination =
     (pageCount > 1 || unknownTotal || page > 0) &&
     (compact || unknownTotal || page >= pageCount ? (
-      <nav className="activity-pages" aria-label="Transaction pages">
+      <nav
+        className="activity-pages"
+        aria-label={t("account.transactionPages")}
+      >
         <button
           type="button"
-          aria-label="First page"
+          aria-label={t("account.firstPage")}
           disabled={!page}
           onClick={() => changePage(0)}
         >
@@ -761,7 +782,7 @@ function HistoryPagination({
         </button>
         <button
           type="button"
-          aria-label="Previous page"
+          aria-label={t("common.previousPage")}
           disabled={!page}
           onClick={() => changePage(page - 1)}
         >
@@ -769,12 +790,12 @@ function HistoryPagination({
         </button>
         <span aria-live="polite">
           {pageCount > page
-            ? page + 1 + " of " + pageCount
-            : "Page " + (page + 1)}
+            ? t("account.pageOf", { page: page + 1, total: pageCount })
+            : t("account.pageNumber", { page: page + 1 })}
         </span>
         <button
           type="button"
-          aria-label="Next page"
+          aria-label={t("common.nextPage")}
           disabled={lastPage}
           onClick={() => changePage(page + 1)}
         >
@@ -783,7 +804,7 @@ function HistoryPagination({
         {!unknownTotal && (
           <button
             type="button"
-            aria-label="Last page"
+            aria-label={t("account.lastPage")}
             disabled={lastPage}
             onClick={() => changePage(pageCount - 1)}
           >
@@ -874,13 +895,15 @@ function historyFilters({ filters, params, settings }) {
 }
 
 function EmptyHistory({ conflict, hiddenRows, page }) {
+  const { t } = useTranslation();
+
   return conflict
-    ? "These filters cannot match together. Change a category, token or contract."
+    ? t("account.incompatibleFilters")
     : hiddenRows
-      ? "All actions on this page are hidden by filters. Try another page or reset filters."
+      ? t("account.hiddenByFilters")
       : page
-        ? "No actions on this page. Try the first page."
-        : "No actions found.";
+        ? t("account.emptyPage")
+        : t("account.noActionsFound");
 }
 function HistoryResults({
   historyStartRef,
@@ -894,6 +917,8 @@ function HistoryResults({
   hiddenRows,
   rows,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div
       ref={historyStartRef}
@@ -901,21 +926,26 @@ function HistoryResults({
       aria-busy={isFetching}
     >
       {(!compact || page > 0) && pagination}
-      {isError && (
-        <p role="alert">Unable to load activity. Use Refresh to try again.</p>
-      )}
+      {isError && <p role="alert">{t("account.loadFailed")}</p>}
       {isPending ? (
         <Skeleton count={5} height={40} />
       ) : rows.length ? (
         compact ? (
-          <ul className="activity-list" aria-label="Transactions">
+          <ul className="activity-list" aria-label={t("common.transactions")}>
             {rows}
           </ul>
         ) : (
           <div className="table_row">
             <div className="table_row_inner">
               <table>
-                <TableHead columns={["TX ID", "Date", "Action", "Data"]} />
+                <TableHead
+                  columns={[
+                    t("common.txId"),
+                    t("account.date"),
+                    t("common.action"),
+                    t("common.data"),
+                  ]}
+                />
                 <tbody>{rows}</tbody>
               </table>
             </div>
@@ -948,9 +978,11 @@ function ContractFilter({
   setActionInput,
   changeFilters,
 }) {
+  const { t } = useTranslation();
+
   return (
     <div className="filter_box">
-      <h4>Contract/Action Filter</h4>
+      <h4>{t("account.contractActionFilter")}</h4>
       <form
         className="cont_filter"
         onSubmit={(event) => {
@@ -961,8 +993,8 @@ function ContractFilter({
         <input
           type="text"
           name="contract_code"
-          aria-label="Contract name"
-          placeholder="Contract name"
+          aria-label={t("account.contractName")}
+          placeholder={t("account.contractName")}
           value={contractInput}
           onChange={(el) => {
             setContractInput(el.target.value.toLowerCase());
@@ -971,20 +1003,20 @@ function ContractFilter({
         <input
           type="text"
           name="contract_action"
-          aria-label="Action name"
-          placeholder="Action name"
+          aria-label={t("account.actionName")}
+          placeholder={t("account.actionName")}
           value={actionInput}
           onChange={(el) => {
             setActionInput(el.target.value.toLowerCase());
           }}
         />
         <button type="submit" disabled={invalidName}>
-          Filter
+          {t("account.filter")}
         </button>
         {(dirty || applied.code || applied.action) && (
           <button
             type="button"
-            aria-label="Clear contract and action"
+            aria-label={t("account.clearContractAndAction")}
             onClick={() => {
               setContractInput("");
               setActionInput("");
@@ -995,19 +1027,16 @@ function ContractFilter({
                 }));
             }}
           >
-            Clear
+            {t("common.clear")}
           </button>
         )}
       </form>
       {invalidName ? (
-        <p role="alert">
-          Use up to 13 characters (a-z, 1-5 or dots). The 13th character must be
-          a-j, 1-5 or a dot.
-        </p>
+        <p role="alert">{t("account.nameRules")}</p>
       ) : (
         dirty && (
           <p role="status">
-            Unapplied changes. Current filter: {applied.code || "*"}:
+            {t("account.unappliedChangesCurrentFilter")} {applied.code || "*"}:
             {applied.action || "*"}
           </p>
         )

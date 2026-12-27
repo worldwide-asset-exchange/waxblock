@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import HelpButton from "../../../app/components/ui/HelpButton";
+import { useTranslation } from "../../../app/i18n";
 
 type Props = ComponentProps<"input"> & {
   id: string;
@@ -16,6 +17,7 @@ export default function WalletInput({
   error,
   ...input
 }: Props) {
+  const { t } = useTranslation();
   const fieldLabel = <label htmlFor={id}>{label}</label>;
   const descriptions = [error && id + "-error", help && id + "-help"]
     .filter(Boolean)
@@ -26,7 +28,7 @@ export default function WalletInput({
         <div className="field_help">
           {fieldLabel}
           <HelpButton
-            label={label + " help"}
+            label={t("wallet.fieldHelp", { label })}
             descriptionId={id + "-help"}
             description={help}
           />

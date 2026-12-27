@@ -1,0 +1,17 @@
+{
+  "rpcEndpoint": "RPC Endpoint",
+  "lightApiEndpoint": "Light API Endpoint",
+  "historyEndpoint": "History Endpoint",
+  "atomicEndpoint": "Atomic Endpoint",
+  "ipfsEndpoint": "IPFS Endpoint",
+  "dataSince": "Data since ~{{date}}",
+  "checking": "Checking...",
+  "fullHistory": "Full history",
+  "partialHistory": "Partial history",
+  "unknownCoverage": "Unknown coverage",
+  "noEndpointsConfigured": "No endpoints configured",
+  "noHealthyEndpointsAvailable": "No healthy endpoints available.",
+  "findingAHealthyEndpoint": "Finding a healthy endpoint...",
+  "networkSettingsAreNotAvailableForLocalnet": "Network settings are not available for localnet.",
+  "networkSettings": "Network Settings"
+}

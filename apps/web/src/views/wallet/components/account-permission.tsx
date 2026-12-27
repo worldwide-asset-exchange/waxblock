@@ -2,9 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import Icon from "../../../app/components/ui/Icon";
+import { useTranslation } from "../../../app/i18n";
 import { formatPublicKey } from "../../../app/utilities/keys";
 
 const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
+  const { t } = useTranslation();
+
   const authItemStyle: React.CSSProperties = {
     display: "inline-flex",
     alignItems: "center",
@@ -48,7 +51,7 @@ const AccountPermission = ({ permission, linkAuth, parentPermission }) => {
                   <span>+{requiredAuthData.weight}</span>
                   <button
                     type="button"
-                    aria-label="Toggle public key format"
+                    aria-label={t("wallet.togglePublicKeyFormat")}
                     style={{ cursor: "pointer" }}
                     onClick={() => {
                       setToggleFormatKeys((previous) => {

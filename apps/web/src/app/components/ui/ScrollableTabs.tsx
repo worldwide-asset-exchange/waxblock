@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
+import { useTranslation } from "../../i18n";
+
 import "./scrollable-tabs.css";
 
 type ScrollableTabsProps = {
@@ -16,6 +18,8 @@ export default function ScrollableTabs({
   children,
   id,
 }: ScrollableTabsProps) {
+  const { t } = useTranslation();
+
   const navRef = useRef<HTMLElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -58,7 +62,7 @@ export default function ScrollableTabs({
         <button
           type="button"
           className="scroll-left"
-          aria-label={`Scroll ${label} left`}
+          aria-label={t("common.scrollLeft", { label })}
           onClick={() => scrollTabs(-1)}
         >
           <ChevronLeft size={18} aria-hidden="true" />
@@ -71,7 +75,7 @@ export default function ScrollableTabs({
         <button
           type="button"
           className="scroll-right"
-          aria-label={`Scroll ${label} right`}
+          aria-label={t("common.scrollRight", { label })}
           onClick={() => scrollTabs(1)}
         >
           <ChevronRight size={18} aria-hidden="true" />

@@ -3,10 +3,13 @@ import { Helmet } from "react-helmet-async";
 import { Outlet } from "react-router";
 
 import { WalletContext } from "../../../app/contexts/wallet-context";
+import { useTranslation } from "../../../app/i18n";
 import AccountPermissions from "../components/account-permissions";
 import WalletTabs from "../components/wallet-tabs";
 
 const Permissions = () => {
+  const { t } = useTranslation();
+
   const wallet = use(WalletContext);
   const { session } = wallet;
   const { account, accInfo } = wallet.walletAccount;
@@ -17,17 +20,17 @@ const Permissions = () => {
   return (
     <>
       <Helmet>
-        <title>Permissions | Wallet - WAX Explorer</title>
+        <title>{t("permissions.permissionsWalletWaxExplorer")}</title>
       </Helmet>
 
       <div className="form_box permission_form active">
         <WalletTabs
-          label="Wallet permissions"
+          label={t("permissions.walletPermissions")}
           base="/wallet/permissions"
           tabs={[
-            ["basic", "Simple"],
-            ["advanced", "Advanced"],
-            ["link-auth", "Link Auth"],
+            ["basic", t("permissions.simple")],
+            ["advanced", t("common.advanced")],
+            ["link-auth", t("permissions.linkAuth")],
           ]}
         />
         <Outlet />
@@ -36,7 +39,9 @@ const Permissions = () => {
         <div className="tab_sec">
           <ul className="tabbbing">
             <li className="active">
-              <a href="#currentPermission">Current Permission</a>
+              <a href="#currentPermission">
+                {t("permissions.currentPermission")}
+              </a>
             </li>
             {/* <li>
               <a href="#tab2">New Permissions</a>
