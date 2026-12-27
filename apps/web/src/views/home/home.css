@@ -345,10 +345,6 @@
 }
 
 @media (max-width: 1023px) {
-  .home-metrics:has(> :nth-child(5)) {
-    grid-template-columns: 1fr 1fr 1.3fr 1fr 1fr;
-  }
-
   .home-totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -364,8 +360,7 @@
     margin-bottom: 12px;
   }
 
-  .home-network .home-metrics,
-  .home-network .home-metrics:has(> :nth-child(5)) {
+  .home-network .home-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

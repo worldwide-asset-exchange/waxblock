@@ -1,18 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
+import { lazy, type ReactNode } from "react";
 import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
+import ChartBoundary from "../../../../app/components/chart-boundary";
 import config from "../../../../app/config";
+import mainnet from "../../../../app/config_mainnet";
 import { useTranslation } from "../../../../app/i18n";
 import FetchManager from "../../../../app/services/fetchManager";
 import {
-  currencyFormat,
   numberFormat,
   shortNumberFormat,
 } from "../../../../app/utilities/format";
+import { isSystemToken } from "../../../../app/utilities/tokens";
 import { count, type NetworkActivity } from "../../use-network-activity";
 
-const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
+const PriceChart = lazy(() => import("../price-chart"));
+
+function isWaxMainnet() {
+  return (
+    config.network_type === "mainnet" &&
+    config.network === "wax" &&
+    config.chain_id === mainnet.chain_id &&
+    isSystemToken("eosio.token", "WAX")
+  );
+}
+
+const LatestActivity = ({
+  activity,
+  children,
+}: {
+  activity: NetworkActivity;
+  children?: ReactNode;
+}) => {
   const { t } = useTranslation();
 
   const { connection, head, statistics, tps } = activity;
@@ -26,38 +46,19 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
     [t("home.lastIrreversible"), count(head?.last_irreversible_block_num)],
   ] as const;
   const producer = head?.head_block_producer;
-  const market = statistics?.market_data;
-  const price = Number(market?.current_price?.usd);
-  const marketCap = Number(market?.market_cap?.usd);
-  const change = market?.price_change_percentage_24h;
+  const waxMarket = isWaxMainnet();
+  const market = waxMarket ? statistics?.market_data : undefined;
   const { providerAccounts, needsAccounts, fallback, accounts } =
     useAccountCount({ statistics, connection });
   const added = count(statistics?.total_accounts_change);
   const assets = count(statistics?.atomicassets?.assets_count);
   const transfers = count(statistics?.atomicassets?.transfers_24h);
-  let status =
-    connection === "Connecting" ? t("home.connecting") : t("home.disconnected");
-  let delayed = !pending;
-  if (head === null) {
-    status = t("home.blockDelayed");
-    delayed = true;
-  } else if (local) status = t("home.localRefresh");
-  // Older providers omit zero TPS samples even while the feed is healthy.
-  else if (activity.contracts === null || statistics === null) {
-    status = t("home.activityDelayed");
-    delayed = true;
-  } else if (connection === "Connected")
-    status = head ? null : t("home.waitingForBlocks");
 
   return (
-    <>
+    <section className="cont_sec home-network" aria-labelledby="network-title">
       <div className="home-heading">
         <h1 id="network-title">{t("home.latestActivity")}</h1>
-        {status && (
-          <span role="status" data-delayed={delayed}>
-            {status}
-          </span>
-        )}
+        <ActivityStatus activity={activity} />
       </div>
       <ChainStats
         blocks={blocks}
@@ -66,13 +67,10 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
         local={local}
         tps={tps}
         pending={pending}
-        price={price}
-        noStats={noStats}
-        change={change}
       />
       {!local && (
         <AccountStats
-          marketCap={marketCap}
+          marketCap={Number(market?.market_cap?.usd)}
           noStats={noStats}
           accounts={accounts}
           needsAccounts={needsAccounts}
@@ -83,11 +81,45 @@ const LatestActivity = ({ activity }: { activity: NetworkActivity }) => {
           transfers={transfers}
         />
       )}
-    </>
+      {children}
+      {waxMarket && (
+        <ChartBoundary loading={<Skeleton height={300} />}>
+          <PriceChart
+            spot={market?.current_price?.usd}
+            change24h={market?.price_change_percentage_24h}
+          />
+        </ChartBoundary>
+      )}
+    </section>
   );
 };
 
 export default LatestActivity;
+
+function ActivityStatus({ activity }: { activity: NetworkActivity }) {
+  const { t } = useTranslation();
+  const { connection, head, contracts, statistics } = activity;
+  let status =
+    connection === "Connecting" ? t("home.connecting") : t("home.disconnected");
+  let delayed = connection === "Disconnected";
+  if (head === null) {
+    status = t("home.blockDelayed");
+    delayed = true;
+  } else if (connection === "Local") status = t("home.localRefresh");
+  // Older providers omit zero TPS samples even while the feed is healthy.
+  else if (contracts === null || statistics === null) {
+    status = t("home.activityDelayed");
+    delayed = true;
+  } else if (connection === "Connected") {
+    if (head) return null;
+    status = t("home.waitingForBlocks");
+  }
+  return (
+    <span role="status" data-delayed={delayed}>
+      {status}
+    </span>
+  );
+}
 
 function AccountStats({
   marketCap,
@@ -139,17 +171,7 @@ function AccountStats({
   );
 }
 
-function ChainStats({
-  blocks,
-  missing,
-  producer,
-  local,
-  tps,
-  pending,
-  price,
-  noStats,
-  change,
-}) {
+function ChainStats({ blocks, missing, producer, local, tps, pending }) {
   const { t } = useTranslation();
 
   return (
@@ -177,36 +199,18 @@ function ChainStats({
         </dd>
       </div>
       {!local && (
-        <>
-          <div>
-            <dt>{t("home.transactionsSec")}</dt>
-            <dd>
-              {tps ? (
-                numberFormat(tps.value)
-              ) : pending && tps === undefined ? (
-                <Skeleton />
-              ) : (
-                "—"
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("common.waxPrice")}</dt>
-            <dd>
-              {price > 0 && Number.isFinite(price)
-                ? `$${currencyFormat(price, 3)}`
-                : noStats}
-              {price > 0 && Number.isFinite(change) && (
-                <small data-trend={change < 0 ? "down" : "up"}>
-                  <bdi dir="ltr">
-                    {change > 0 ? "+" : ""}
-                    {currencyFormat(change)}% (24h)
-                  </bdi>
-                </small>
-              )}
-            </dd>
-          </div>
-        </>
+        <div>
+          <dt>{t("home.transactionsSec")}</dt>
+          <dd>
+            {tps ? (
+              numberFormat(tps.value)
+            ) : pending && tps === undefined ? (
+              <Skeleton />
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
       )}
     </dl>
   );

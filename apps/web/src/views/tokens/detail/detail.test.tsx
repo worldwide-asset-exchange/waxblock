@@ -392,15 +392,15 @@ test("links the actual spot pair and paginates pools without valuing indicative 
   expect(container.querySelector(".token-stats")?.textContent).toContain(
     "$325.00",
   );
-  expect(container.querySelector(".token-pairs a")?.getAttribute("href")).toBe(
-    "https://alcor.exchange/v/wax/spot/" + pair,
+  const tabs = container.querySelectorAll<HTMLAnchorElement>(
+    ".token-section-links a",
   );
-  expect(
-    container.querySelector(".token-pairs td[data-label=Pair]")?.textContent,
-  ).toBe("USDT / TEST");
-  await act(async () =>
-    container.querySelector<HTMLAnchorElement>('a[href$="#pools"]')!.click(),
-  );
+  expect(Array.from(tabs, (tab) => tab.hash)).toEqual([
+    "#pools",
+    "#markets",
+    "#topHolders",
+  ]);
+  expect(tabs[0].getAttribute("aria-current")).toBe("page");
   expect(container.querySelectorAll(".token-pools tbody tr")).toHaveLength(25);
   const firstPool = container.querySelector(".token-pools tbody tr")!;
   expect(
@@ -433,11 +433,14 @@ test("links the actual spot pair and paginates pools without valuing indicative 
   expect(container.querySelector(".token-pools tbody td")?.textContent).toBe(
     "#25",
   );
-  await act(async () =>
-    container
-      .querySelector<HTMLAnchorElement>('a[href$="#topHolders"]')!
-      .click(),
+  await act(async () => tabs[1].click());
+  expect(container.querySelector(".token-pairs a")?.getAttribute("href")).toBe(
+    "https://alcor.exchange/v/wax/spot/" + pair,
   );
+  expect(
+    container.querySelector(".token-pairs td[data-label=Pair]")?.textContent,
+  ).toBe("USDT / TEST");
+  await act(async () => tabs[2].click());
   expect(
     container.querySelector('.token-holders td[data-label="Est. value (USD)"]')
       ?.textContent,

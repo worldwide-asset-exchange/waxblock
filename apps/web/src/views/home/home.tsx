@@ -43,11 +43,7 @@ const Home = () => {
       <Helmet>
         <title>{t("home.theOfficialWaxBlockchainExplorer")}</title>
       </Helmet>
-      <section
-        className="cont_sec home-network"
-        aria-labelledby="network-title"
-      >
-        <LatestActivity activity={activity} />
+      <LatestActivity activity={activity}>
         {activity.connection !== "Local" && (
           <>
             <button
@@ -68,7 +64,7 @@ const Home = () => {
             </div>
           </>
         )}
-      </section>
+      </LatestActivity>
       <RecentActivity producer={activity.head?.head_block_producer} />
     </div>
   );
