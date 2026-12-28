@@ -22,7 +22,14 @@ const Key = () => {
   });
 
   if (!params.key) {
-    return <h2>{t("key.noAccountFound")}</h2>;
+    return (
+      <>
+        <Helmet>
+          <title>{t("key.keyWaxExplorer")}</title>
+        </Helmet>
+        <h1 className="page-heading">{t("key.noAccountFound")}</h1>
+      </>
+    );
   }
 
   return (
@@ -33,7 +40,7 @@ const Key = () => {
 
       <div className="block_detail_sec">
         <div className="cont_sec tab_sec">
-          <h2>{t("key.waxAccounts")}</h2>
+          <h1 className="page-heading">{t("key.waxAccounts")}</h1>
           <p>
             {t("key.key")} {params.key}
           </p>

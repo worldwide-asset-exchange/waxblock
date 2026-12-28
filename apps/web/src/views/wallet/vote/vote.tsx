@@ -6,39 +6,39 @@ import { useTranslation } from "../../../app/i18n";
 const Vote = () => {
   const { t } = useTranslation();
 
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const proxies = pathname.replace(/\/$/, "") === "/wallet/vote/proxies";
 
   return (
-    <>
-      <div className="form_box vote_form active">
-        <h2>{t("common.vote")}</h2>
-        <ul className="form_tabs">
-          <li
-            className={`${
-              ["/wallet/vote", "/wallet/vote/producers"].includes(
-                location.pathname,
-              )
-                ? "active"
-                : ""
-            }`}
+    <div className="form_box vote_form active">
+      <h1 className="page-heading">
+        {t("common.vote")}{" "}
+        <span className="visually-hidden">
+          {proxies ? t("common.proxies") : t("common.producers")}
+        </span>
+      </h1>
+      <ul className="form_tabs">
+        <li className={proxies ? "" : "active"}>
+          <Link
+            to="/wallet/vote/producers"
+            aria-current={proxies ? undefined : "page"}
           >
-            <Link to="/wallet/vote/producers">{t("common.producers")}</Link>
-          </li>
-          {config.network_type === "mainnet" ? (
-            <li
-              className={`${
-                ["/wallet/vote/proxies"].includes(location.pathname)
-                  ? "active"
-                  : ""
-              }`}
+            {t("common.producers")}
+          </Link>
+        </li>
+        {config.network_type === "mainnet" && (
+          <li className={proxies ? "active" : ""}>
+            <Link
+              to="/wallet/vote/proxies"
+              aria-current={proxies ? "page" : undefined}
             >
-              <Link to="/wallet/vote/proxies">{t("common.proxies")}</Link>
-            </li>
-          ) : null}
-        </ul>
-        <Outlet />
-      </div>
-    </>
+              {t("common.proxies")}
+            </Link>
+          </li>
+        )}
+      </ul>
+      <Outlet />
+    </div>
   );
 };
 

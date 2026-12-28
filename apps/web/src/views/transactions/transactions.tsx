@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { Link, useSearchParams } from "react-router";
 
 import DisplayActionData from "../../app/components/blockchain/action/display-action-data";
+import ScrollableTable from "../../app/components/ui/ScrollableTable";
 import { SocketContext } from "../../app/contexts/socket-context";
 import { SocketContextProvider } from "../../app/contexts/socket-provider";
 import { useTranslation } from "../../app/i18n";
@@ -196,7 +197,10 @@ export function TransactionFeed() {
           </label>
         ))}
       </div>
-      <div className="feed-table">
+      <ScrollableTable
+        label={t("transactions.liveTransactions")}
+        className="feed-table"
+      >
         <table>
           <thead>
             <tr>
@@ -252,7 +256,7 @@ export function TransactionFeed() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollableTable>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import ScrollableTable from "../../../../app/components/ui/ScrollableTable";
 import { useTranslation } from "../../../../app/i18n";
 import TopHolders from "./richlist/topholders";
 import TopRam from "./richlist/topram";
@@ -44,24 +45,27 @@ const Richlist = () => {
           </button>
         </li>
       </ul>
-      <div
+      <ScrollableTable
+        label={t("home.topStake")}
         className={`tab ${activeTab === "topStake" ? "active" : null}`}
         id="topStake"
       >
         {activeTab === "topStake" ? <TopStake /> : null}
-      </div>
-      <div
+      </ScrollableTable>
+      <ScrollableTable
+        label={t("home.topHolders")}
         className={`tab ${activeTab === "topHolders" ? "active" : null}`}
         id="topHolders"
       >
         {activeTab === "topHolders" ? <TopHolders /> : null}
-      </div>
-      <div
+      </ScrollableTable>
+      <ScrollableTable
+        label={t("home.topRam")}
         className={`tab ${activeTab === "topRam" ? "active" : null}`}
         id="topRam"
       >
         {activeTab === "topRam" ? <TopRam /> : null}
-      </div>
+      </ScrollableTable>
     </>
   );
 };

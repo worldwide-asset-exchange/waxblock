@@ -8,9 +8,8 @@ const Resources = () => {
 
   return (
     <div className="form_box manage_form active">
-      <h2>{t("resources.manageCpuNet")}</h2>
-
       <WalletTabs
+        heading={t("resources.manageCpuNet")}
         label={t("resources.walletResources")}
         base="/wallet/resources"
         tabs={[

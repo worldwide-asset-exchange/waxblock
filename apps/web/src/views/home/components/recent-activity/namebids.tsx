@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
+import ScrollableTable from "../../../../app/components/ui/ScrollableTable";
 import { useNameBids } from "../../../../app/hooks/useNameBids";
 import { Trans, useTranslation } from "../../../../app/i18n";
 import ClaimBids from "../../../namebids/components/claimbids";
@@ -44,7 +45,8 @@ const Namebids = () => {
           </button>
         </li>
       </ul>
-      <div
+      <ScrollableTable
+        label={t("home.currentBids")}
         className={`tab ${activeTab === "currentBids" ? "active" : null}`}
         id="currentBids"
       >
@@ -68,13 +70,14 @@ const Namebids = () => {
             <CurrentBids currentBids={currentBids} />
           </>
         ) : null}
-      </div>
-      <div
+      </ScrollableTable>
+      <ScrollableTable
+        label={t("home.bidsToClaim")}
         className={`tab ${activeTab === "claimBids" ? "active" : null}`}
         id="claimBids"
       >
         {activeTab === "claimBids" ? <ClaimBids claimBids={claimBids} /> : null}
-      </div>
+      </ScrollableTable>
     </>
   );
 };

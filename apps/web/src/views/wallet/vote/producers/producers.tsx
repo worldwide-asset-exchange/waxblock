@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import AccountLogo from "../../../../app/components/account-logo";
 import { TableHead, LoadingRows } from "../../../../app/components/table-parts";
 import Icon from "../../../../app/components/ui/Icon";
+import ScrollableTable from "../../../../app/components/ui/ScrollableTable";
 import config from "../../../../app/config";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import { useTranslation, numberLocale } from "../../../../app/i18n";
@@ -90,7 +91,7 @@ const Producers = () => {
       </Helmet>
 
       <div id="producers" className="forms_type active">
-        <h3>
+        <h2 className="vote-selection">
           {t("vote.producersSelected", { count: voteProducers.length })}
           <input
             type="button"
@@ -101,7 +102,7 @@ const Producers = () => {
           <span className="select-ct">
             {t("vote.selectedCount", { count: voteProducers.length })}
           </span>
-        </h3>
+        </h2>
         {walletAccount && walletAccount.account ? (
           <>
             <p>
@@ -136,7 +137,10 @@ const Producers = () => {
           })}
         </div>
 
-        <div className="producers_inner">
+        <ScrollableTable
+          label={t("common.producers")}
+          className="producers_inner"
+        >
           <table>
             <TableHead
               columns={[
@@ -192,7 +196,7 @@ const Producers = () => {
                 ))}
             </tbody>
           </table>
-        </div>
+        </ScrollableTable>
       </div>
     </>
   );

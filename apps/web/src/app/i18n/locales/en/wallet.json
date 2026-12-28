@@ -86,7 +86,6 @@
   "accountDetails": "Account details",
   "restoringWalletSession": "Restoring wallet session…",
   "pleaseLogInToViewYourWallet": "Please log in to view your wallet.",
-  "currentPage": "Wallet tools. Current page: {{page}}",
   "walletTools": "Wallet tools",
   "closeWalletNavigation": "Close wallet navigation",
   "walletNavigation": "Wallet navigation",

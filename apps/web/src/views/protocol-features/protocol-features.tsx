@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 
 import { LoadingRows } from "../../app/components/table-parts";
+import ScrollableTable from "../../app/components/ui/ScrollableTable";
 import { useTranslation, numberLocale } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import protocolFeatures from "../../data/protocol-features.json";
@@ -15,23 +16,21 @@ const ProtocolFeatures = () => {
     queryFn: () => BlockchainApiManager.getActivatedProtocolFeatures(),
   });
 
+  const activatedLabel = t("protocol.activatedCount", {
+    count: activatedProtocolFeatures?.activated_protocol_features?.length ?? 0,
+  });
   return (
     <>
       <Helmet>
         <title>{t("protocol.protocolFeaturesWaxExplorer")}</title>
       </Helmet>
+      <h1 className="visually-hidden">{t("common.protocolFeatures")}</h1>
       <div>
         {/*Tabbing Sec*/}
         <div className="cont_sec tab_sec block_detail">
-          <h2>
-            {t("protocol.activatedCount", {
-              count:
-                activatedProtocolFeatures?.activated_protocol_features
-                  ?.length ?? 0,
-            })}
-          </h2>
+          <h2>{activatedLabel}</h2>
           <ul className="tabbbing" />
-          <div className="tab active">
+          <ScrollableTable label={activatedLabel} className="tab active">
             <table>
               <tbody>
                 <tr>
@@ -94,14 +93,17 @@ const ProtocolFeatures = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollableTable>
         </div>
         {/*Tabbing Sec*/}
         {/*Tabbing Sec*/}
         <div className="cont_sec tab_sec block_detail">
           <h2>{t("protocol.inactiveFeatures")}</h2>
           <ul className="tabbbing" />
-          <div className="tab active">
+          <ScrollableTable
+            label={t("protocol.inactiveFeatures")}
+            className="tab active"
+          >
             <table>
               <tbody>
                 <tr>
@@ -118,7 +120,7 @@ const ProtocolFeatures = () => {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </ScrollableTable>
         </div>
         {/*Tabbing Sec*/}
       </div>

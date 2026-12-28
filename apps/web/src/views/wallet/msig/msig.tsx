@@ -148,7 +148,7 @@ const Msig = () => {
       </Helmet>
 
       <div className="form_box msig_form active">
-        <h2>{t("msig.msigPropose")}</h2>
+        <h1 className="page-heading">{t("msig.msigPropose")}</h1>
         <form>
           <Actions formData={formData} setFormData={setFormData} />
 

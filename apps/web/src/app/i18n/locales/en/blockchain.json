@@ -23,7 +23,6 @@
   "checkId": "Check the ID or try again if this was just submitted.",
   "providerError": "The provider could not return this data. Try again or switch providers in network settings.",
   "copyFailed": "Copy failed. Select the ID to copy it manually.",
-  "copyIdLabel": "Copy ID",
   "checkingFinality": "Checking finality",
   "finalityUnavailable": "Finality unavailable",
   "irreversible": "Irreversible",

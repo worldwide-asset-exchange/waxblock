@@ -55,6 +55,7 @@ const Chain = () => {
       <Helmet>
         <title>{t("chain.chainWaxExplorer")}</title>
       </Helmet>
+      <h1 className="visually-hidden">{t("navigation.chain")}</h1>
       <div className="chain_info">
         <div className="cont_sec acc_sec">
           <div className="util_box">

@@ -83,24 +83,15 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   // Keep the menu available after logout for any remaining saved accounts.
   const [hasWalletHistory, setHasWalletHistory] = useState(restoringSession);
   const [walletAccount, setWalletAccount] = useState(emptyWalletAccount);
-  const activeTransactionRef = useRef<AbortController | null>(null);
-  const [transactionAlert, setTransactionAlert] =
-    useState<TransactionAlert>(null);
-  const dismissTransactionAlert = useCallback(() => {
-    activeTransactionRef.current?.abort();
-    activeTransactionRef.current = null;
-    setTransactionAlert(null);
-  }, []);
-  useEffect(() => () => activeTransactionRef.current?.abort(), []);
-
-  // Form validation and route cleanup must not erase a transaction in progress.
-  const setNotice = useCallback((notice: TransactionAlert) => {
-    setTransactionAlert((current) =>
-      blocksSubmission(current) || (!notice && current?.stage)
-        ? current
-        : notice,
-    );
-  }, []);
+  const {
+    activeTransactionRef,
+    transactionOriginRef,
+    transactionAlert,
+    setTransactionAlert,
+    clearTransactionAlert,
+    dismissTransactionAlert,
+    setNotice,
+  } = useTransactionAlert();
   const [multisig, setMultisig] = useState({
     mode: false,
     walletTransaction: null,
@@ -122,7 +113,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
   const activateSession = useCallback(
     (newSession: Session | null | undefined) => {
       sessionVersionRef.current++;
-      dismissTransactionAlert();
+      clearTransactionAlert();
       const activeSession = newSession ?? null;
       setSession(activeSession);
       setWalletAccount(emptyWalletAccount);
@@ -138,7 +129,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
       loadWalletAccount(activeSession);
     },
     [
-      dismissTransactionAlert,
+      clearTransactionAlert,
       sessionVersionRef,
       setSession,
       sessionKitRef,
@@ -310,6 +301,7 @@ const WalletContextProvider = ({ children }: { children: React.ReactNode }) => {
     session,
     loadWalletAccount,
     activeTransactionRef,
+    transactionOriginRef,
     multisig,
     location,
     setMultisig,
@@ -486,6 +478,7 @@ function useWalletTransactions({
   session,
   loadWalletAccount,
   activeTransactionRef,
+  transactionOriginRef,
   multisig,
   location,
   setMultisig,
@@ -500,6 +493,7 @@ function useWalletTransactions({
   | "showWalletConnectModal"
 > & {
   activeTransactionRef: React.RefObject<AbortController | null>;
+  transactionOriginRef: React.RefObject<HTMLElement | null>;
   setRefresh: (time: string) => void;
   location: ReturnType<typeof useLocation>;
   navigate: ReturnType<typeof useNavigate>;
@@ -530,6 +524,11 @@ function useWalletTransactions({
       }
 
       const controller = new AbortController();
+      transactionOriginRef.current =
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body
+          ? document.activeElement
+          : null;
       activeTransactionRef.current = controller;
       await sendWalletTransaction(
         session,
@@ -548,6 +547,7 @@ function useWalletTransactions({
     },
     [
       activeTransactionRef,
+      transactionOriginRef,
       setMultisig,
       setRefresh,
       loadWalletAccount,
@@ -636,4 +636,48 @@ function useLoadWalletAccount(
   );
 
   return loadWalletAccount;
+}
+
+function useTransactionAlert() {
+  const activeTransactionRef = useRef<AbortController | null>(null);
+  const transactionOriginRef = useRef<HTMLElement | null>(null);
+  const [transactionAlert, setTransactionAlert] =
+    useState<TransactionAlert>(null);
+  const clearTransactionAlert = useCallback(() => {
+    transactionOriginRef.current = null;
+    activeTransactionRef.current?.abort();
+    activeTransactionRef.current = null;
+    setTransactionAlert(null);
+  }, []);
+  useEffect(() => () => activeTransactionRef.current?.abort(), []);
+
+  // Form validation and route cleanup must not erase a transaction in progress.
+  const setNotice = useCallback((notice: TransactionAlert) => {
+    setTransactionAlert((current) =>
+      blocksSubmission(current) || (!notice && current?.stage)
+        ? current
+        : notice,
+    );
+  }, []);
+  const dismissTransactionAlert = () => {
+    const origin =
+      transactionAlert?.walletTransaction && transactionOriginRef.current;
+    clearTransactionAlert();
+    // Wait for the pending fieldset to be enabled before restoring focus.
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      origin?.focus();
+      if (document.activeElement === document.body)
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+    });
+  };
+  return {
+    activeTransactionRef,
+    transactionOriginRef,
+    transactionAlert,
+    setTransactionAlert,
+    clearTransactionAlert,
+    dismissTransactionAlert,
+    setNotice,
+  };
 }

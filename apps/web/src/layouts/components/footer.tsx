@@ -3,6 +3,9 @@ import { Link } from "react-router";
 
 import Tooltip from "../../app/components/ui/Tooltip";
 import { useTranslation } from "../../app/i18n";
+import { moreMenuGroups } from "./navigation-links";
+
+import "./footer.css";
 
 const WAXP_ICON = (
   <svg viewBox="0 0 299 93" xmlns="http://www.w3.org/2000/svg">
@@ -27,11 +30,7 @@ const WAXP_ICON = (
 );
 
 const X_ICON = (
-  <svg
-    id="Capa_1"
-    viewBox="0 0 1226.37 1226.37"
-    xmlns="http://www.w3.org/2000/svg"
-  >
+  <svg viewBox="0 0 1226.37 1226.37" xmlns="http://www.w3.org/2000/svg">
     <path d="m727.348 519.284 446.727-519.284h-105.86l-387.893 450.887-309.809-450.887h-357.328l468.492 681.821-468.492 544.549h105.866l409.625-476.152 327.181 476.152h357.328l-485.863-707.086zm-144.998 168.544-47.468-67.894-377.686-540.24h162.604l304.797 435.991 47.468 67.894 396.2 566.721h-162.604l-323.311-462.446z" />
   </svg>
 );
@@ -40,7 +39,6 @@ const DISCORD_ICON = (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     version="1.1"
-    id="Capa_1"
     x="0px"
     y="0px"
     viewBox="0 0 512 512"
@@ -52,22 +50,21 @@ const DISCORD_ICON = (
 );
 
 const MEDIUM_ICON = (
-  <svg id="Bold" enableBackground="new 0 0 24 24" viewBox="0 0 24 24">
+  <svg enableBackground="new 0 0 24 24" viewBox="0 0 24 24">
     <path d="m22.085 4.733 1.915-1.832v-.401h-6.634l-4.728 11.768-5.379-11.768h-6.956v.401l2.237 2.693c.218.199.332.49.303.783v10.583c.069.381-.055.773-.323 1.05l-2.52 3.054v.396h7.145v-.401l-2.52-3.049c-.273-.278-.402-.663-.347-1.05v-9.154l6.272 13.659h.729l5.393-13.659v10.881c0 .287 0 .346-.188.534l-1.94 1.877v.402h9.412v-.401l-1.87-1.831c-.164-.124-.249-.332-.214-.534v-13.467c-.035-.203.049-.411.213-.534z" />
   </svg>
 );
 
 const TELEGRAM_ICON = (
-  <svg id="Bold" enableBackground="new 0 0 24 24" viewBox="0 0 24 24">
+  <svg enableBackground="new 0 0 24 24" viewBox="0 0 24 24">
     <path d="m9.417 15.181-.397 5.584c.568 0 .814-.244 1.109-.537l2.663-2.545 5.518 4.041c1.012.564 1.725.267 1.998-.931l3.622-16.972.001-.001c.321-1.496-.541-2.081-1.527-1.714l-21.29 8.151c-1.453.564-1.431 1.374-.247 1.741l5.443 1.693 12.643-7.911c.595-.394 1.136-.176.691.218z" />
   </svg>
 );
 
 const YOUTUBE_ICON = (
-  <svg version="1.1" id="Layer_1" viewBox="0 0 310 310">
-    <g id="XMLID_822_">
+  <svg version="1.1" viewBox="0 0 310 310">
+    <g>
       <path
-        id="XMLID_823_"
         d="M297.917,64.645c-11.19-13.302-31.85-18.728-71.306-18.728H83.386c-40.359,0-61.369,5.776-72.517,19.938
 		C0,79.663,0,100.008,0,128.166v53.669c0,54.551,12.896,82.248,83.386,82.248h143.226c34.216,0,53.176-4.788,65.442-16.527
 		C304.633,235.518,310,215.863,310,181.835v-53.669C310,98.471,309.159,78.006,297.917,64.645z M199.021,162.41l-65.038,33.991
@@ -79,268 +76,152 @@ const YOUTUBE_ICON = (
   </svg>
 );
 
-const Footer = () => {
-  const { t } = useTranslation();
+const networks = [
+  ["navigation.waxMainnet", "https://waxblock.io"],
+  ["navigation.waxTestnet", "https://testnet.waxblock.io"],
+  ["navigation.localTestnet", "https://local.waxblock.io"],
+] as const;
 
-  // Dynamically get the current year
+const socialLinks = [
+  ["navigation.waxOnX", "https://x.com/WAX_io", X_ICON],
+  [
+    "navigation.waxOnDiscord",
+    "https://discord.com/invite/dJtPetMdfb",
+    DISCORD_ICON,
+  ],
+  ["navigation.waxOnMedium", "https://wax-io.medium.com/", MEDIUM_ICON],
+  ["navigation.waxOnTelegram", "https://t.me/wax_io", TELEGRAM_ICON],
+  [
+    "navigation.waxOnYoutube",
+    "https://www.youtube.com/channel/UCQPwMpYKMDiudnw41QwliHQ",
+    YOUTUBE_ICON,
+  ],
+] as const;
+
+const resources = [
+  {
+    title: "navigation.blockchain",
+    links: [
+      ["navigation.myCloudWallet", "https://www.mycloudwallet.com/"],
+      ["navigation.bridge", "https://bridge.mycloudwallet.com/"],
+      ["navigation.waxLabs", "https://labs.wax.io/"],
+      ["common.status", "https://status.wax.io/"],
+    ],
+  },
+  {
+    title: "navigation.resources",
+    links: [
+      [
+        "navigation.whitepaper",
+        "https://github.com/worldwide-asset-exchange/whitepaper",
+      ],
+      ["navigation.carbonNeutrality", "https://eosauthority.com/wax_green/"],
+      ["navigation.partnerships", "https://form.typeform.com/to/rlcRWmsq"],
+      ["navigation.branding", "https://www.wax.io/branding/"],
+    ],
+  },
+] as const;
+
+export default function Footer() {
+  const { t } = useTranslation();
   const [currentYear] = useState(() => new Date().getFullYear());
   const { version, commit } = __BUILD_INFO__;
-
   return (
-    <>
-      <footer className="footer">
-        <div className="wrapper">
-          <div className="footer_top">
-            <div className="footer_icon">
-              <Link
-                to="/"
-                className="footer_logo"
-                aria-label={t("navigation.waxblockHome")}
+    <footer className="site-footer">
+      <div className="wrapper">
+        <div className="footer-brand">
+          <Link to="/" aria-label={t("navigation.waxblockHome")}>
+            {WAXP_ICON}
+          </Link>
+          <nav aria-label={t("common.network")}>
+            {networks.map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                {WAXP_ICON}
-              </Link>
-              <ul className="social_icons">
-                <li>
-                  <a
-                    className="X"
-                    aria-label={t("navigation.waxOnX")}
-                    href="https://x.com/WAX_io"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {X_ICON}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="discord"
-                    aria-label={t("navigation.waxOnDiscord")}
-                    href="https://discord.com/invite/dJtPetMdfb"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {DISCORD_ICON}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="medium"
-                    aria-label={t("navigation.waxOnMedium")}
-                    href="https://wax-io.medium.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {MEDIUM_ICON}
-                  </a>
-                </li>
-              </ul>
-              <ul className="social_icons">
-                <li>
-                  <a
-                    className="telegram"
-                    aria-label={t("navigation.waxOnTelegram")}
-                    href="https://t.me/wax_io"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {TELEGRAM_ICON}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    className="youtube"
-                    aria-label={t("navigation.waxOnYoutube")}
-                    href="https://www.youtube.com/channel/UCQPwMpYKMDiudnw41QwliHQ"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {YOUTUBE_ICON}
-                  </a>
-                </li>
-              </ul>
-            </div>
-            <div className="footer_content">
-              <div className="cont_col">
-                <h3>{t("navigation.resources")}</h3>
-                <ul className="nav">
-                  <li>
-                    <a
-                      href="https://www.wax.io/terms/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.terms")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://www.wax.io/privacy-policy/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.privacy")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://github.com/worldwide-asset-exchange/whitepaper"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.whitepaper")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://eosauthority.com/wax_green/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.carbonNeutrality")}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div className="cont_col">
-                <h3>{t("navigation.community")}</h3>
-                <ul className="nav">
-                  <li>
-                    <a
-                      href="https://discord.com/invite/dJtPetMdfb"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.joinTheCommunity")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://wax-io.medium.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.blog")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://form.typeform.com/to/rlcRWmsq"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.partnerships")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://www.wax.io/branding/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.branding")}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-              <div className="cont_col">
-                <h3>{t("navigation.blockchain")}</h3>
-                <ul className="nav">
-                  <li>
-                    <a
-                      href="https://waxblock.io/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.waxExplorer")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://labs.wax.io/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.waxLabs")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://www.mycloudwallet.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.myCloudWallet")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://bridge.mycloudwallet.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.bridge")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://status.wax.io/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("common.status")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://waxblock.io"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.waxMainnet")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://testnet.waxblock.io"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.waxTestnet")}
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="https://local.waxblock.io"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t("navigation.localTestnet")}
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-          <div className="footer_bottom">
-            <div className="copyright">
-              <p>
-                © {currentYear} {t("navigation.copyright")}
-              </p>
-            </div>
-            {commit ? (
-              <Tooltip content={commit}>
-                <span className="footer-version" tabIndex={0}>
-                  v{version}
-                </span>
-              </Tooltip>
-            ) : (
-              <span className="footer-version">v{version}</span>
-            )}
-          </div>
+                {t(label)}
+              </a>
+            ))}
+          </nav>
+          <nav className="footer-social" aria-label={t("navigation.community")}>
+            {socialLinks.map(([label, href, icon]) => (
+              <a
+                key={href}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t(label)}
+                title={t(label)}
+              >
+                {icon}
+              </a>
+            ))}
+          </nav>
         </div>
-      </footer>
-    </>
+        <nav
+          className="page-directory"
+          id="page-directory"
+          tabIndex={-1}
+          aria-label={t("navigation.explorerPages")}
+        >
+          {moreMenuGroups.map(({ title, links }) => (
+            <div key={title}>
+              <h2>{t(title)}</h2>
+              <ul>
+                {links.map(({ label, to }) => (
+                  <li key={to}>
+                    <Link to={to}>{t(label)}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {resources.map(({ title, links }) => (
+            <div key={title}>
+              <h2>{t(title)}</h2>
+              <ul>
+                {links.map(([label, href]) => (
+                  <li key={href}>
+                    <a href={href} target="_blank" rel="noopener noreferrer">
+                      {t(label)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="footer-legal">
+          <span>
+            &copy; {currentYear} {t("navigation.copyright")}
+          </span>
+          <a
+            href="https://www.wax.io/terms/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("navigation.terms")}
+          </a>
+          <a
+            href="https://www.wax.io/privacy-policy/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("navigation.privacy")}
+          </a>
+          {commit ? (
+            <Tooltip content={commit}>
+              <span className="footer-version" tabIndex={0}>
+                v{version}
+              </span>
+            </Tooltip>
+          ) : (
+            <span className="footer-version">v{version}</span>
+          )}
+        </div>
+      </div>
+    </footer>
   );
-};
-
-export default Footer;
+}

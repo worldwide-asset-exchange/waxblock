@@ -45,6 +45,11 @@
   outline-offset: 2px;
 }
 
+.transaction-actions .action-auth a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .action-contract {
   font-weight: 600;
 }

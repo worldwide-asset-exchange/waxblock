@@ -111,7 +111,11 @@ const Account = () => {
   if (!accountName) {
     return (
       <>
+        <Helmet>
+          <title>{t("common.account")}</title>
+        </Helmet>
         <div className="cont_sec acc_sec">
+          <h1 className="page-heading">{t("common.account")}</h1>
           {restoringSession ? (
             <p role="status">{t("account.restoringWalletSession")}</p>
           ) : (
@@ -125,9 +129,12 @@ const Account = () => {
   if (error) {
     return (
       <>
+        <Helmet>
+          <title>{t("account.pageTitle", { account: accountName })}</title>
+        </Helmet>
         <div className="acc_sec_wide">
           <div className="cont_sec acc_sec">
-            <h2>{t("account.accountNotFound")}</h2>
+            <h1 className="page-heading">{t("account.accountNotFound")}</h1>
             <p>{t("account.accountMissing", { account: accountName })}</p>
           </div>
         </div>
@@ -382,7 +389,9 @@ function AccountOverview({
     <div className="acc_sec_wide account-overview">
       <div className="cont_sec acc_sec">
         <div className="account-heading">
-          <h2>{account ? account.account_name : <Skeleton />}</h2>
+          <h1 className="page-heading">
+            {account ? account.account_name : <Skeleton />}
+          </h1>
           {account && !accountError(account.account_name) && (
             <PortfolioAction
               key={portfolioKey() + ":" + account.account_name}

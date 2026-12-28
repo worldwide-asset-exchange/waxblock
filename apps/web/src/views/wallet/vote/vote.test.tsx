@@ -132,7 +132,7 @@ test("a wallet vote uses the proxy selected from the next page", async () => {
   );
   await click(".proxies_inner .more_btn");
   await click("#proxy101");
-  expect(container.querySelector("#proxies h3")?.textContent).toContain(
+  expect(container.querySelector("#proxies h2")?.textContent).toContain(
     "proxy101",
   );
   await click("#proxies .side_btn");

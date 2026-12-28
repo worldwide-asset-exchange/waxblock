@@ -9,14 +9,17 @@ import { formatUsdBalance } from "../../../app/utilities/account-prices";
 import { formatTimestamp } from "../../../app/utilities/date";
 import { tokenFormat } from "../../../app/utilities/format";
 
-const AccountSummary = () => {
+const AccountSummary = ({ overview = false }: { overview?: boolean }) => {
   const { t } = useTranslation();
 
   const wallet = use(WalletContext);
   const { tokenPrice } = wallet;
   const { account, delband, userres } = wallet.walletAccount;
 
-  if (!account) return;
+  const heading = overview && (
+    <h1 className="page-heading">{t("wallet.myWallet")}</h1>
+  );
+  if (!account) return heading;
 
   const breakdown = calculateBreakDown({ account, delband, userres });
   const totalStaked =
@@ -40,9 +43,9 @@ const AccountSummary = () => {
             <div className="util_block">
               <div className="left_desc">
                 <div className="heading_sec">
-                  <h2>{t("wallet.myWallet")}</h2>
+                  {heading}
                   <div className="block_id">
-                    <h3>
+                    <h2>
                       {account.account_name}
                       <span>
                         {t("wallet.created")}{" "}
@@ -51,7 +54,7 @@ const AccountSummary = () => {
                           "MMM dd yyyy, HH:mm:ss",
                         )}
                       </span>
-                    </h3>
+                    </h2>
                   </div>
                 </div>
                 <div className="performance_box">

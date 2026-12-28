@@ -196,14 +196,9 @@ function CopyId({ kind, id }: Required<Lookup>) {
     <div className="chain-id">
       <span>{t(lookupMessages[kind].id)}</span>
       <code>{id}</code>
-      <button
-        type="button"
-        className="chain-button"
-        aria-label={t(lookupMessages[kind].copy)}
-        onClick={copy}
-      >
+      <button type="button" className="chain-button" onClick={copy}>
         <Icon name={result === "common.copied" ? "check" : "clipboard"} />
-        {t("blockchain.copyIdLabel")}
+        {t(lookupMessages[kind].copy)}
       </button>
       <span role="status">{result && t(result)}</span>
     </div>

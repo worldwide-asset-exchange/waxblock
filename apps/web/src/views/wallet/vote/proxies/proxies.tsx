@@ -2,6 +2,7 @@ import { use, useState } from "react";
 import { Helmet } from "react-helmet-async";
 
 import ProxyTable from "../../../../app/components/proxy-table";
+import ScrollableTable from "../../../../app/components/ui/ScrollableTable";
 import { WalletContext } from "../../../../app/contexts/wallet-context";
 import { useTranslation } from "../../../../app/i18n";
 
@@ -44,7 +45,7 @@ const Proxies = () => {
       </Helmet>
 
       <div id="proxies" className="forms_type active">
-        <h3>
+        <h2 className="vote-selection">
           {t("vote.selectedProxy")} {voteProxy}
           <input
             type="button"
@@ -52,13 +53,13 @@ const Proxies = () => {
             value={t("vote.vote")}
             onClick={handleClick}
           />
-        </h3>
+        </h2>
 
-        <div className="proxies_inner">
+        <ScrollableTable label={t("common.proxies")} className="proxies_inner">
           <ProxyTable
             selection={{ value: voteProxy, onChange: setVoteProxy }}
           />
-        </div>
+        </ScrollableTable>
       </div>
     </>
   );

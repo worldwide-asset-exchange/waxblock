@@ -78,9 +78,8 @@ afterEach(async () => {
 });
 
 test("ends the token list at the contract on desktop and mobile", () => {
-  expect(container.querySelector("thead th:last-child")?.textContent).toBe(
-    "Contract",
-  );
+  const header = container.querySelector("thead th:last-child");
+  expect(header?.getAttribute("aria-label")).toBe("Contract");
   expect(rows()[0].lastElementChild?.getAttribute("data-label")).toBe(
     "Contract",
   );

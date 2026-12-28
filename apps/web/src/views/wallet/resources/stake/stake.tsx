@@ -146,30 +146,16 @@ const Stake = () => {
           />
         </div>
         <div className="field_row1">
-          <input
-            className="small_btn"
-            type="button"
-            value="25%"
-            onClick={() => calculatePercentageStake(25, "cpu")}
-          />
-          <input
-            className="small_btn"
-            type="button"
-            value="50%"
-            onClick={() => calculatePercentageStake(50, "cpu")}
-          />
-          <input
-            className="small_btn"
-            type="button"
-            value="75%"
-            onClick={() => calculatePercentageStake(75, "cpu")}
-          />
-          <input
-            className="small_btn"
-            type="button"
-            value="100%"
-            onClick={() => calculatePercentageStake(100, "cpu")}
-          />
+          {[25, 50, 75, 100].map((percent) => (
+            <input
+              key={percent}
+              className="small_btn"
+              type="button"
+              value={`${percent}%`}
+              aria-label={`${percent}% ${t("resources.cpuStake", { symbol: config.token_symbol })}`}
+              onClick={() => calculatePercentageStake(percent, "cpu")}
+            />
+          ))}
         </div>
 
         <div className="field_row1 short_space">
@@ -188,30 +174,16 @@ const Stake = () => {
           />
         </div>
         <div className="field_row1">
-          <input
-            className="small_btn"
-            type="button"
-            value="25%"
-            onClick={() => calculatePercentageStake(25, "net")}
-          />
-          <input
-            className="small_btn"
-            type="button"
-            value="50%"
-            onClick={() => calculatePercentageStake(50, "net")}
-          />
-          <input
-            className="small_btn"
-            type="button"
-            value="75%"
-            onClick={() => calculatePercentageStake(75, "net")}
-          />
-          <input
-            className="small_btn"
-            type="button"
-            value="100%"
-            onClick={() => calculatePercentageStake(100, "net")}
-          />
+          {[25, 50, 75, 100].map((percent) => (
+            <input
+              key={percent}
+              className="small_btn"
+              type="button"
+              value={`${percent}%`}
+              aria-label={`${percent}% ${t("resources.netStake", { symbol: config.token_symbol })}`}
+              onClick={() => calculatePercentageStake(percent, "net")}
+            />
+          ))}
         </div>
         {formData.receiver && sessionActor !== formData.receiver ? (
           <div className="field_row1">

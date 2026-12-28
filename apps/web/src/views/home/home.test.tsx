@@ -356,3 +356,35 @@ test("keeps guilds first, expires stalled feeds and isolates replacement and rec
     socket.off();
   }
 });
+
+test("keeps focused and paused block destinations stable until the user resumes", async () => {
+  const socket = io({ autoConnect: false });
+  socket.connected = true;
+  const { container, cleanup } = await mountHome(socket);
+  const publish = (head_block_num: number) =>
+    act(async () => {
+      socket.listeners("chainInfo")[0]({ head_block_num });
+    });
+  try {
+    await publish(100);
+    const head = container.querySelector<HTMLAnchorElement>(".home-metrics a")!;
+    const pause = container.querySelector<HTMLButtonElement>(".feed-pause")!;
+    await act(async () => head.focus());
+    await publish(101);
+    expect(head.getAttribute("href")).toBe("/block/100");
+    await act(async () => pause.focus());
+    expect(head.getAttribute("href")).toBe("/block/101");
+    await act(async () => pause.click());
+    expect(pause.textContent).toBe("Resume updates");
+    await publish(102);
+    await publish(103);
+    expect(head.textContent).toBe("101");
+    expect(head.getAttribute("href")).toBe("/block/101");
+    await act(async () => pause.click());
+    expect(pause.textContent).toBe("Pause updates");
+    expect(head.getAttribute("href")).toBe("/block/103");
+  } finally {
+    await cleanup();
+    socket.off();
+  }
+});

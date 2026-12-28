@@ -14,7 +14,9 @@ import "./home.css";
 const Home = () => {
   const { t } = useTranslation();
 
-  const activity = useNetworkActivity();
+  const live = useNetworkActivity();
+  const [snapshot, setSnapshot] = useState<typeof live | null>(null);
+  const activity = snapshot ?? live;
   const explorerRef = useRef<HTMLDivElement>(null);
   const [showExplorer, setShowExplorer] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -43,7 +45,11 @@ const Home = () => {
       <Helmet>
         <title>{t("home.theOfficialWaxBlockchainExplorer")}</title>
       </Helmet>
-      <LatestActivity activity={activity}>
+      <LatestActivity
+        activity={activity}
+        paused={!!snapshot}
+        onTogglePause={() => setSnapshot(snapshot ? null : live)}
+      >
         {activity.connection !== "Local" && (
           <>
             <button

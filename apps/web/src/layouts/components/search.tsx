@@ -233,7 +233,7 @@ const Search = () => {
 
   return (
     <>
-      <div className={open ? "search_box active" : "search_box"}>
+      <search className={open ? "search_box active" : "search_box"}>
         <AutocompleteInput
           id="dropdownMenuSearch"
           name="dropdownMenuSearch"
@@ -273,7 +273,7 @@ const Search = () => {
             />
           )}
         </AutocompleteInput>
-      </div>
+      </search>
       {mobile && (
         <button
           type="button"

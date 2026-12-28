@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { use } from "react";
+import { Helmet } from "react-helmet-async";
 
 import Icon from "../../app/components/ui/Icon";
+import ScrollableTable from "../../app/components/ui/ScrollableTable";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
 import { useNameBids } from "../../app/hooks/useNameBids";
@@ -64,8 +66,11 @@ const Namebids = () => {
 
   return (
     <>
+      <Helmet>
+        <title>{t("common.nameBids")}</title>
+      </Helmet>
       <div className="cont_sec tab_sec block_detail">
-        <h2 className="bids_heading">
+        <h1 className="page-heading bids_heading">
           {t("common.nameBids")}
           <button
             type="button"
@@ -83,7 +88,7 @@ const Namebids = () => {
               </>
             )}
           </button>
-        </h2>
+        </h1>
 
         <ul className="tabbbing">
           <li className={`${activeTab === "currentBids" ? "active" : ""}`}>
@@ -198,14 +203,15 @@ const Namebids = () => {
             </>
           ) : null}
         </div>
-        <div
+        <ScrollableTable
+          label={t("namebids.needToBeClaimed")}
           className={`tab ${activeTab === "claimBids" ? "active" : null}`}
           id="claimBids"
         >
           {activeTab === "claimBids" ? (
             <ClaimBids claimBids={claimBids} paginated />
           ) : null}
-        </div>
+        </ScrollableTable>
       </div>
     </>
   );

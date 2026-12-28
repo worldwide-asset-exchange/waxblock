@@ -1,4 +1,6 @@
 {
+  "pauseUpdates": "Pause updates",
+  "resumeUpdates": "Resume updates",
   "contractActionsPerSecond": "Contract actions per second",
   "networkTransactionsPerSecond": "Network transactions per second",
   "chartInstructions": "Markers indicate reported samples. Use the arrow keys to inspect reported values.",
