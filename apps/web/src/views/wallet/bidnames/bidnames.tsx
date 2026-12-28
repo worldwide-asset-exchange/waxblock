@@ -52,7 +52,7 @@ const Bidnames = () => {
       </Helmet>
 
       <div className="form_box active">
-        <h2>{t("common.nameBids")}</h2>
+        <h1 className="page-heading">{t("common.nameBids")}</h1>
         <form noValidate onSubmit={onSubmit}>
           <div className="field_row1">
             <WalletInput

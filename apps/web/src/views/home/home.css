@@ -22,6 +22,23 @@
   gap: 4px 12px;
 }
 
+.wax-home .feed-pause {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #686299;
+  border-radius: 8px;
+  background: #1b1b41;
+  color: #e5e3ff;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.wax-home .feed-pause:hover {
+  background: #302b5c;
+}
+
 .wax-home h1,
 .body_cont .wax-home .cont_sec.tab_sec h2 {
   font-size: 22px;

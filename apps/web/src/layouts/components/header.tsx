@@ -1,18 +1,4 @@
-import {
-  Activity,
-  ArrowLeftRight,
-  Blocks,
-  BriefcaseBusiness,
-  Calculator,
-  ChevronDown,
-  Coins,
-  Gavel,
-  Layers,
-  ListChecks,
-  Users,
-  Vote,
-  X,
-} from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -37,6 +23,7 @@ import { getHeaderActiveMenu } from "../../app/utilities/route-tabs";
 
 import "./more-menu.css";
 
+import { moreMenuGroups } from "./navigation-links";
 import NetworkSelector from "./network-selector";
 import Search from "./search";
 
@@ -53,95 +40,6 @@ type HeaderMenuProps = {
 
 const collapsedHeaderQuery = "(max-width: 1200px)";
 
-const moreMenuGroups = [
-  {
-    title: "navigation.explore",
-    links: [
-      {
-        label: "common.transactions",
-        to: "/transactions",
-        icon: ArrowLeftRight,
-        description: "navigation.transactionHint",
-      },
-      {
-        label: "common.tokens",
-        to: "/tokens",
-        icon: Coins,
-        description: "navigation.tokensHint",
-      },
-      {
-        label: "common.nameBids",
-        to: "/namebids",
-        icon: Gavel,
-        description: "navigation.bidsHint",
-      },
-    ],
-  },
-  {
-    title: "navigation.analytics",
-    links: [
-      {
-        label: "analytics.title",
-        to: "/analytics",
-        icon: Activity,
-        description: "navigation.networkAnalyticsHint",
-      },
-      {
-        label: "navigation.chain",
-        to: "/chain",
-        icon: Blocks,
-        description: "navigation.chainHint",
-      },
-      {
-        label: "home.guilds",
-        to: "/#guilds",
-        icon: Users,
-        description: "navigation.guildsHint",
-      },
-    ],
-  },
-  {
-    title: "navigation.tools",
-    links: [
-      {
-        label: "portfolio.title",
-        to: "/portfolio",
-        icon: BriefcaseBusiness,
-        description: "navigation.portfolioHint",
-      },
-      {
-        label: "calculator.title",
-        to: "/resources",
-        icon: Calculator,
-        description: "navigation.calculatorHint",
-      },
-    ],
-  },
-  {
-    title: "navigation.governance",
-    links: [
-      {
-        label: "navigation.msigExplorer",
-        to: "/msig",
-        icon: ListChecks,
-        description: "navigation.msigHint",
-      },
-      {
-        label: "common.vote",
-        to: "/vote",
-        icon: Vote,
-        description: "navigation.voteHint",
-      },
-      {
-        label: "common.protocolFeatures",
-        to: "/protocol-features",
-        icon: Layers,
-        description: "navigation.protocolHint",
-      },
-    ],
-  },
-] as const;
-
 function MoreLinks({
   links,
   onNavigate,
@@ -152,11 +50,6 @@ function MoreLinks({
   const { t } = useTranslation();
   const { pathname, hash } = useLocation();
   return links.map(({ label, to, icon: Icon, description }) => {
-    if (
-      config.network_type === "localnet" &&
-      (to === "/transactions" || to === "/analytics")
-    )
-      return null;
     const current =
       pathname === to ||
       pathname + hash === to ||
@@ -256,53 +149,77 @@ const HeaderMenu = ({
   currentPath,
   drawer = false,
   onNavigate,
-}: HeaderMenuProps) => (
-  <ul className="site_menu">
-    <li className={activeMenu === "home" ? "active" : ""}>
-      <Link to="/" onClick={onNavigate}>
-        {translate("navigation.home")}
-      </Link>
-    </li>
-    <li className={activeMenu === "account" ? "active" : ""}>
-      <Link to={`/account/${actor ?? ""}`} onClick={onNavigate}>
-        {translate("common.account")}
-      </Link>
-    </li>
-    <li className={activeMenu === "wallet" ? "active" : ""}>
-      <Link to="/wallet" onClick={onNavigate}>
-        {translate("common.wallet")}
-      </Link>
-    </li>
-    {drawer ? (
-      moreMenuGroups.map(({ title, links }) => (
-        <li key={title}>
-          <details
-            className="more-group"
-            open={links.some(
-              ({ to }) =>
-                currentPath === to || currentPath.startsWith(to + "/"),
-            )}
-          >
-            <summary>
-              {translate(title)}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <MoreLinks links={links} onNavigate={onNavigate} />
-          </details>
-        </li>
-      ))
-    ) : (
-      <MoreMenu active={activeMenu === "more" || activeMenu === "tokens"} />
-    )}
-    <li
-      className={`mobile_settings ${activeMenu === "settings" ? "active" : ""}`}
-    >
-      <Link to="/settings" onClick={onNavigate}>
-        {translate("common.settings")}
-      </Link>
-    </li>
-  </ul>
-);
+}: HeaderMenuProps) => {
+  const accountPath = `/account/${actor ?? ""}`;
+  function currentSection(section: string, path: string) {
+    if (currentPath.replace(/\/$/, "") === path.replace(/\/$/, ""))
+      return "page" as const;
+    return activeMenu === section ? true : undefined;
+  }
+  return (
+    <ul className="site_menu">
+      <li className={activeMenu === "home" ? "active" : ""}>
+        <Link
+          to="/"
+          aria-current={currentPath === "/" ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          {translate("navigation.home")}
+        </Link>
+      </li>
+      <li className={activeMenu === "account" ? "active" : ""}>
+        <Link
+          to={accountPath}
+          aria-current={currentSection("account", accountPath)}
+          onClick={onNavigate}
+        >
+          {translate("common.account")}
+        </Link>
+      </li>
+      <li className={activeMenu === "wallet" ? "active" : ""}>
+        <Link
+          to="/wallet"
+          aria-current={currentSection("wallet", "/wallet")}
+          onClick={onNavigate}
+        >
+          {translate("common.wallet")}
+        </Link>
+      </li>
+      {drawer ? (
+        moreMenuGroups.map(({ title, links }) => (
+          <li key={title}>
+            <details
+              className="more-group"
+              open={links.some(
+                ({ to }) =>
+                  currentPath === to || currentPath.startsWith(to + "/"),
+              )}
+            >
+              <summary>
+                {translate(title)}
+                <ChevronDown size={16} aria-hidden="true" />
+              </summary>
+              <MoreLinks links={links} onNavigate={onNavigate} />
+            </details>
+          </li>
+        ))
+      ) : (
+        <MoreMenu active={activeMenu === "more" || activeMenu === "tokens"} />
+      )}
+      <li
+        className={`mobile_settings ${activeMenu === "settings" ? "active" : ""}`}
+      >
+        <Link
+          to="/settings"
+          aria-current={activeMenu === "settings" ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          {translate("common.settings")}
+        </Link>
+      </li>
+    </ul>
+  );
+};
 
 const Header = () => {
   const { t } = useTranslation();
@@ -313,6 +230,10 @@ const Header = () => {
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const location = useLocation();
   const activeMenu = getHeaderActiveMenu(location.pathname);
+  const currentPath =
+    location.pathname === "/" && location.hash === "#guilds"
+      ? "/#guilds"
+      : location.pathname;
 
   const closeMobileMenu = useCallback(() => {
     mobileMenuRef.current?.close();
@@ -398,7 +319,7 @@ const Header = () => {
             <HeaderMenu
               activeMenu={activeMenu}
               actor={session?.actor.toString()}
-              currentPath={location.pathname}
+              currentPath={currentPath}
               onNavigate={closeMobileMenu}
             />
           </nav>
@@ -422,13 +343,15 @@ const Header = () => {
                 <X aria-hidden="true" />
               </button>
             </div>
-            <HeaderMenu
-              activeMenu={activeMenu}
-              actor={session?.actor.toString()}
-              currentPath={location.pathname}
-              drawer
-              onNavigate={closeMobileMenu}
-            />
+            <nav aria-label={t("common.main")}>
+              <HeaderMenu
+                activeMenu={activeMenu}
+                actor={session?.actor.toString()}
+                currentPath={currentPath}
+                drawer
+                onNavigate={closeMobileMenu}
+              />
+            </nav>
             <div className="mobile_nav_network">
               <h3>{t("common.network")}</h3>
               <NetworkSelector
@@ -444,6 +367,7 @@ const Header = () => {
             <Link
               to="/settings"
               className="notifications settings_link"
+              aria-current={activeMenu === "settings" ? "page" : undefined}
               aria-label={t("common.settings")}
               title={t("common.settings")}
             >

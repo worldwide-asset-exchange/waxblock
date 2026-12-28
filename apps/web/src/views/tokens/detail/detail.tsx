@@ -53,7 +53,7 @@ const TokensDetail = () => {
         />
       ) : (
         <div className="cont_sec token_sec">
-          <h2>{t("tokens.tokenUnavailable")}</h2>
+          <h1 className="page-heading">{t("tokens.tokenUnavailable")}</h1>
           <p>
             {network
               ? t("tokens.thisLinkUsesADifferentNetwork")
@@ -538,7 +538,7 @@ function TokenHeading({
         height={52}
       />
       <div>
-        <h2>{symbol}</h2>
+        <h1 className="page-heading">{symbol}</h1>
         {token?.metadata?.name && token.metadata.name !== symbol && (
           <div>{token.metadata.name}</div>
         )}

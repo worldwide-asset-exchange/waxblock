@@ -274,7 +274,7 @@ const Transactions = ({ balances, compact }) => {
         changeFilters={changeFilters}
       />
       <div className="filter_box">
-        <h4>{t("account.dateFilter")}</h4>
+        <h3>{t("account.dateFilter")}</h3>
         <div className="date_filter">
           <DateRangeFilter
             key={[resetVersion, filters.date.start, filters.date.end].join("/")}
@@ -426,7 +426,7 @@ function ActionFilters({ filters, changeFilters }) {
 
   return (
     <div className="filter_box">
-      <h4>{t("account.categoryActionFilter")}</h4>
+      <h3>{t("account.categoryActionFilter")}</h3>
       <div className="cat_btns">
         {Object.entries({
           receive_token: t("account.receiveToken"),
@@ -480,7 +480,7 @@ function TokenFilter({
 
   return (
     <div className="filter_box">
-      <h4>{t("account.tokenFilter")}</h4>
+      <h3>{t("account.tokenFilter")}</h3>
       {filters.token && <p>{t("account.filterScope")}</p>}
       <div className="token_filter">
         <button
@@ -577,7 +577,7 @@ function DisplayFilters({ settings, setSettings, filters, changeFilters }) {
   return (
     <>
       <div className="filter_box">
-        <h4>{t("account.actionSettings")}</h4>
+        <h3>{t("account.actionSettings")}</h3>
         <div className="action_settings">
           <div className="checkbox">
             <input
@@ -977,7 +977,7 @@ function ContractFilter({
 
   return (
     <div className="filter_box">
-      <h4>{t("account.contractActionFilter")}</h4>
+      <h3>{t("account.contractActionFilter")}</h3>
       <form
         className="cont_filter"
         onSubmit={(event) => {

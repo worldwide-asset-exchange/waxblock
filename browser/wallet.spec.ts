@@ -41,7 +41,7 @@ test("log in, validate a transfer, recover from a wallet rejection and log out",
     ).toBeHidden();
   await expect(page).toHaveURL("/wallet/transfer");
   await expect(
-    page.getByRole("heading", { name: "Transfer Tokens" }),
+    page.getByRole("heading", { name: "Transfer Tokens", level: 1 }),
   ).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("alice");
@@ -64,7 +64,7 @@ test("log in, validate a transfer, recover from a wallet rejection and log out",
   await quantity.fill("1.25");
 
   const submit = page.getByRole("button", { name: "Transfer 1.25 WAX" });
-  await submit.click();
+  await submit.press("Enter");
   await expect(
     page.getByRole("status").getByText("Sign transaction", { exact: true }),
   ).toBeVisible();
@@ -92,7 +92,10 @@ test("log in, validate a transfer, recover from a wallet rejection and log out",
   ]);
   await expect(submit).toBeEnabled();
   await expect(quantity).toHaveValue("1.25");
-  await page.getByRole("button", { name: "Dismiss wallet message" }).click();
+  await page
+    .getByRole("button", { name: "Dismiss wallet message" })
+    .press("Enter");
+  await expect(submit).toBeFocused();
   await page.getByRole("button", { name: "alice", exact: true }).click();
   await page.getByRole("button", { name: "Log Out" }).click();
   await expect(

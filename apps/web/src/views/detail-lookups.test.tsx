@@ -155,11 +155,10 @@ test("shows the transfer and execution while finality is pending, copies the ful
     expect(container.querySelector(`#actions a[href="${path}"]`)).toBeTruthy();
   }
   expect(container.querySelector('section a[href="/block/100"]')).toBeTruthy();
-  await act(async () =>
-    container
-      .querySelector<HTMLButtonElement>('[aria-label="Copy transaction ID"]')
-      .click(),
-  );
+  const copyButton =
+    container.querySelector<HTMLButtonElement>(".chain-id button");
+  expect(copyButton.textContent).toBe("Copy transaction ID");
+  await act(async () => copyButton.click());
   expect(write).toHaveBeenCalledWith(id);
   expect(container.querySelector('[role="status"]').textContent).toBe("Copied");
   expect(setMultisig).not.toHaveBeenCalled();
@@ -509,11 +508,10 @@ test("shows zero only after an empty block loads and keeps the ID selectable if 
   expect(container.textContent).toContain("No transactions in this block.");
   expect(container.querySelector('a[href="/block/99"]')).toBeTruthy();
   expect(container.querySelector('a[href="/block/101"]')).toBeTruthy();
-  await act(async () =>
-    container
-      .querySelector<HTMLButtonElement>('[aria-label="Copy block ID"]')
-      .click(),
-  );
+  const copyButton =
+    container.querySelector<HTMLButtonElement>(".chain-id button");
+  expect(copyButton.textContent).toBe("Copy block ID");
+  await act(async () => copyButton.click());
   expect(container.querySelector('[role="status"]').textContent).toContain(
     "Copy failed",
   );

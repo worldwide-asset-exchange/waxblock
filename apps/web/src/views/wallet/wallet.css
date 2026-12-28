@@ -1,3 +1,8 @@
+.msig_form .action_block,
+.msig_form .req_appr > span {
+  color: #e5e3ff;
+}
+
 .wallet-context {
   display: flex;
   flex-wrap: wrap;

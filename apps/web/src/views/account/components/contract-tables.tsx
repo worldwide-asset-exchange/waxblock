@@ -244,8 +244,8 @@ function TableQuery({
         </button>
         <button
           type="button"
-          aria-label={t("account.reverseOrder")}
-          aria-pressed={draft.reverse}
+          aria-description={t("account.reverseOrder")}
+          data-reverse={draft.reverse}
           onClick={() => setDraft({ ...draft, reverse: !draft.reverse })}
         >
           {draft.reverse ? <ArrowDown size={16} /> : <ArrowUp size={16} />}

@@ -20,7 +20,7 @@
   padding-bottom: 20px;
 }
 
-.body_cont .cont_sec.token_sec h2 {
+.body_cont .cont_sec.token_sec :is(h1, h2) {
   padding-bottom: 16px;
 }
 
@@ -60,7 +60,7 @@
   margin-bottom: 18px;
 }
 
-.body_cont .token-heading h2 {
+.body_cont .token-heading h1 {
   padding-bottom: 4px;
 }
 
@@ -186,6 +186,9 @@
   overflow-wrap: anywhere;
 }
 
+.mobile-column-label {
+  display: none;
+}
 .token-list th button {
   display: inline-flex;
   gap: 5px;
@@ -438,7 +441,7 @@
 }
 
 .token-list-heading,
-.token-list-heading h2,
+.token-list-heading h1,
 .token-summary dl,
 .token-sort,
 .token-search-field {
@@ -453,7 +456,7 @@
   margin-bottom: 20px;
 }
 
-.body_cont .cont_sec.token_sec .token-list-heading h2 {
+.body_cont .cont_sec.token_sec .token-list-heading h1 {
   gap: 10px;
   padding: 0;
   scroll-margin-top: 80px;
@@ -583,6 +586,9 @@
   .token-identity small,
   .token-list td:nth-child(4) small:not(.token-fallback) {
     display: none;
+  }
+  .mobile-column-label {
+    display: inline;
   }
   .token-list th button {
     display: none;

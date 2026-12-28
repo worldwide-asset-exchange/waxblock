@@ -75,9 +75,7 @@ function ProposalDetail({ scope, name }: Identity) {
   return (
     <>
       <Helmet>
-        <title>
-          {name} | {scope} | {t("msig.msigBlockWaxExplorer")}
-        </title>
+        <title>{`${name} | ${scope} | ${t("msig.msigBlockWaxExplorer")}`}</title>
       </Helmet>
       <section className="cont_sec chain-summary msig-panel">
         <div className="chain-heading">

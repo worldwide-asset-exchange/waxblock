@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router";
 
+import ScrollableTable from "../../../app/components/ui/ScrollableTable";
 import config from "../../../app/config";
 import { useTranslation } from "../../../app/i18n";
 import { tokenFormat } from "../../../app/utilities/format";
@@ -40,9 +41,9 @@ function DelegationsReceived({ activeTab, accInfo }) {
   const { t } = useTranslation();
 
   return (
-    <div
+    <ScrollableTable
+      label={t("account.stakedTo")}
       className={`tab staked-to ${activeTab === "staked-to" ? "active" : null}`}
-      // id="staked-to"
     >
       <table>
         <tbody>
@@ -92,7 +93,7 @@ function DelegationsReceived({ activeTab, accInfo }) {
             ))}
         </tbody>
       </table>
-    </div>
+    </ScrollableTable>
   );
 }
 
@@ -107,7 +108,10 @@ function DelegationsSent({ activeTab, accInfo }) {
       //id="staked-from"
     >
       <div className="table_row">
-        <div className="table_row_inner">
+        <ScrollableTable
+          label={t("account.stakedFrom")}
+          className="table_row_inner"
+        >
           <table>
             <tbody>
               <tr>
@@ -156,7 +160,7 @@ function DelegationsSent({ activeTab, accInfo }) {
                 ))}
             </tbody>
           </table>
-        </div>
+        </ScrollableTable>
       </div>
       {accInfo && accInfo.delegated_to.length > 0 ? (
         <div className="btn_container">

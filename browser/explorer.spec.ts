@@ -153,7 +153,9 @@ test("search for an account, inspect activity and reload its tokens tab", async 
     await search.press("Enter");
   }
   await expect(page).toHaveURL("/account/alice");
-  await expect(page.getByRole("heading", { name: "alice" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "alice", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByText(/sent 1\.00000001 WAX/i)).toBeVisible();
   if (isMobile)
     await page.getByRole("button", { name: "Staking and resources" }).tap();

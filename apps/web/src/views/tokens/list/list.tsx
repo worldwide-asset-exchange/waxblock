@@ -55,7 +55,7 @@ function TokensList() {
   if (config.network_type !== "mainnet") {
     return (
       <div className="cont_sec token_sec">
-        <h2>{t("tokens.waxTokens")}</h2>
+        <h1 className="page-heading">{t("tokens.waxTokens")}</h1>
         <p>
           {t("tokens.listingsUnavailable", { network: config.network_type })}
         </p>
@@ -172,7 +172,7 @@ function MainnetTokens() {
     <>
       <div className="cont_sec tab_sec token_sec token-catalog">
         <div className="token-list-heading">
-          <h2 ref={headingRef} tabIndex={-1}>
+          <h1 className="page-heading" ref={headingRef} tabIndex={-1}>
             {t("tokens.waxTokens")}
             {rows.length > 0 && (
               <span role="status" dir="ltr">
@@ -184,7 +184,7 @@ function MainnetTokens() {
                     })}
               </span>
             )}
-          </h2>
+          </h1>
           <TokenSummary
             summary={summary}
             isLoading={isLoading}
@@ -351,6 +351,7 @@ function TokenHeaders({ sort, ascending, sortBy }: SortProps) {
                   : undefined
               }
             >
+              <span className="mobile-column-label">{t(sorts[field])}</span>
               <button
                 type="button"
                 aria-label={

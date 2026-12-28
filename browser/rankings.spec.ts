@@ -67,6 +67,7 @@ test("navigate to Guilds from the header and switch to the proxy rankings", asyn
   const guild = page.getByRole("cell", { name: "testguild" });
   await expect(guild).toBeVisible();
   const heading = page.getByRole("heading", { name: "Guild rankings" });
+  await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   const header = await page.locator("header").boundingBox();
@@ -82,6 +83,10 @@ test("navigate to Guilds from the header and switch to the proxy rankings", asyn
   await tabs.getByRole("link", { name: "Proxies" }).click();
   await expect(page).toHaveURL("/#proxies");
   await expectLogo(page.getByRole("cell", { name: "testproxy" }), 30);
+  const guildsTab = tabs.getByRole("link", { name: "Guilds" });
+  await guildsTab.press("Enter");
+  await expect(page).toHaveURL("/#guilds");
+  await expect(guildsTab).toBeFocused();
 });
 
 test("oversized logos stay contained beside the voting controls", async ({

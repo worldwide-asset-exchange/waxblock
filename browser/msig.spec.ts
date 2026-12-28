@@ -119,13 +119,18 @@ test("opens a proposal from navigation and keeps its direct link usable after re
   if (isMobile) {
     await page.getByRole("button", { name: "Open navigation" }).click();
     await page
+      .getByRole("dialog")
       .getByText("Governance", { exact: true })
       .filter({ visible: true })
       .click();
   } else {
     await page.getByRole("button", { name: "More", exact: true }).click();
   }
-  await page.getByRole("link", { name: /Multisig proposals/ }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: /Multisig proposals/ })
+    .click();
+  await expect(page.getByRole("main")).toBeFocused();
   const results = page.locator(".msig-scroll");
   await expect(
     results.getByText(isMobile ? "1 proposal" : "1", { exact: true }),
@@ -157,7 +162,11 @@ test("opens a proposal from navigation and keeps its direct link usable after re
   }
   await page.getByRole("link", { name: proposal_name }).click();
   await expect(page).toHaveURL("/msig/" + scope + "/" + proposal_name);
+  const title =
+    proposal_name + " | " + scope + " | Multisig proposals | WAX Explorer";
+  await expect(page).toHaveTitle(title);
   await page.reload();
+  await expect(page).toHaveTitle(title);
   await expect(page.getByText(scope + "@active")).toBeVisible();
   await page.getByText("Raw proposal").click();
   await expect(page.getByText("packed_transaction")).toBeVisible();

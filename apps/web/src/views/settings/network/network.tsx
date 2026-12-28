@@ -230,12 +230,14 @@ const Network = () => {
   if (config.network_type === "localnet")
     return (
       <div className="form_box active">
-        <h2>{t("settings.networkSettingsAreNotAvailableForLocalnet")}</h2>
+        <h1 className="page-heading">
+          {t("settings.networkSettingsAreNotAvailableForLocalnet")}
+        </h1>
       </div>
     );
   return (
     <div className="form_box active">
-      <h2>{t("settings.networkSettings")}</h2>
+      <h1 className="page-heading">{t("settings.networkSettings")}</h1>
       <form>
         {endpointSettings.map((setting) => (
           <EndpointSelector

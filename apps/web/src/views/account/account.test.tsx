@@ -351,7 +351,7 @@ test("analytics labels partial totals, preserves token precision and links to ra
     );
     expect(
       find(".analytics-totals > div:last-child button").getAttribute(
-        "aria-label",
+        "aria-description",
       ),
     ).toBe("+2.00000000 WAX");
     expect(find(".analytics-unavailable")).toBeNull();
@@ -1207,7 +1207,10 @@ test("table navigation cancels late reads and restores URL parameters through br
   expect(find(".contract-results")).toBeNull();
   expect(find(".contract-explorer [role=alert]")).not.toBeNull();
   await enterText('.contract-query input[inputmode="numeric"]', "3");
-  await click('[aria-label="Reverse order"]');
+  const order = ".contract-query button[data-reverse]";
+  expect(find(order).textContent).toBe("Ascending");
+  await click(order);
+  expect(find(order).textContent).toBe("Descending");
   await click(".contract-query button[type=submit]");
   expect(router.state.location.search).toContain("nodeUrl=local");
   expect(getRows.mock.lastCall[0]).toMatchObject({

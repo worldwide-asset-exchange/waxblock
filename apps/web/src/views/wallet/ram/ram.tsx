@@ -13,7 +13,12 @@ const Ram = () => {
 
   return (
     <div className="form_box buy_sell_form active">
-      <h2>{t("ram.buySellRam")}</h2>
+      <h1 className="page-heading">
+        {t("ram.buySellRam")}{" "}
+        <span className="visually-hidden">
+          {sell ? t("ram.sellRam") : t("ram.buyRam")}
+        </span>
+      </h1>
       <ScrollableTabs label={t("ram.buySellRam")} activeTab={pathname}>
         <Link to="/wallet/ram/buy" aria-current={sell ? undefined : "page"}>
           {t("ram.buyRam")}

@@ -46,9 +46,11 @@ const timestamp = (time: number) =>
   formatTimestamp(time, "PP HH:mm", true) + " UTC";
 
 function PriceChart({
+  paused = false,
   spot,
   change24h,
 }: {
+  paused?: boolean;
   spot?: number;
   change24h?: number;
 }) {
@@ -64,7 +66,8 @@ function PriceChart({
     queryKey: ["wax-usd-history", days],
     queryFn: ({ signal }) => getPriceHistory(days, signal),
     staleTime: refresh,
-    refetchInterval: refresh,
+    refetchInterval: paused ? false : refresh,
+    refetchOnReconnect: !paused,
     retry: false,
   });
   const points = data?.points;

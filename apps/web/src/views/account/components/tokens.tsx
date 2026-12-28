@@ -135,7 +135,9 @@ const Tokens = ({
             <th>{t("common.balance")}</th>
             <th>{t("common.price")}</th>
             {showTransferAction ? (
-              <th aria-label={t("common.actions")} />
+              <th scope="col">
+                <span className="visually-hidden">{t("common.actions")}</span>
+              </th>
             ) : null}
           </tr>
         </thead>

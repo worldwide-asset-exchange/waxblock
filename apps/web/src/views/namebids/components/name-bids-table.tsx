@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { LoadingRows } from "../../../app/components/table-parts";
 import Pagination from "../../../app/components/ui/Pagination";
+import ScrollableTable from "../../../app/components/ui/ScrollableTable";
 import config from "../../../app/config";
 import { useTranslation } from "../../../app/i18n";
 import { formatTimestamp } from "../../../app/utilities/date";
@@ -98,10 +99,13 @@ const NameBidsTableBody = ({
   if (wrapped) {
     return (
       <div className="table_row">
-        <div className="table_row_inner">
+        <ScrollableTable
+          label={t("namebids.currentBids")}
+          className="table_row_inner"
+        >
           {table}
           {footer}
-        </div>
+        </ScrollableTable>
       </div>
     );
   }

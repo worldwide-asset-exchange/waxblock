@@ -153,7 +153,7 @@ const Transfer = () => {
         <title>{t("transfer.transferTokensWalletWaxExplorer")}</title>
       </Helmet>
       <div className="form_box tranfer_form transfer-form active">
-        <h2>{t("transfer.transferTokens")}</h2>
+        <h1 className="page-heading">{t("transfer.transferTokens")}</h1>
         <form noValidate onSubmit={handleSubmit}>
           <TransferAccounts
             from={from}
@@ -317,7 +317,7 @@ function TransferAmount({
             type="button"
             className="transfer-max"
             disabled={!selectedBalance || loading}
-            aria-label={t("transfer.useMaximumBalance")}
+            aria-description={t("transfer.useMaximumBalance")}
             onClick={() =>
               setForm({
                 ...form,

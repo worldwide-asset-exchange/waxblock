@@ -1,5 +1,6 @@
 import { ChevronDown, LayoutGrid, X } from "lucide-react";
 import { use, useRef, useState } from "react";
+import { Helmet } from "react-helmet-async";
 import { Link, Outlet, useLocation } from "react-router";
 
 import config from "../../app/config";
@@ -192,9 +193,12 @@ const Wallet = () => {
   if (!session || restoringSession) {
     return (
       <div className="mid_sec">
+        <Helmet>
+          <title>{t("wallet.walletWaxExplorer")}</title>
+        </Helmet>
         <div className="form_sec full">
           <div className="form_box active">
-            <h2>{t("common.wallet")}</h2>
+            <h1 className="page-heading">{t("common.wallet")}</h1>
             {restoringSession ? (
               <p role="status">{t("wallet.restoringWalletSession")}</p>
             ) : (
@@ -216,19 +220,21 @@ const Wallet = () => {
   return (
     <>
       {activeMenu === "wallet" ? (
-        <AccountSummary />
+        <AccountSummary overview />
       ) : (
         <WalletTaskSummary key={activeMenu} />
       )}
       <div className="mid_sec wallet_tools_layout">
-        <div className="side_menu wallet_menu_desktop">
+        <nav
+          className="side_menu wallet_menu_desktop"
+          aria-label={t("wallet.walletNavigation")}
+        >
           <WalletNavList items={visibleNavItems} activeMenu={activeMenu} />
-        </div>
+        </nav>
         <button
           type="button"
           className="wallet_tools_trigger"
           aria-haspopup="dialog"
-          aria-label={t("wallet.currentPage", { page: t(activeNavItem.label) })}
           onClick={() => mobileNavRef.current?.showModal()}
         >
           <LayoutGrid aria-hidden="true" />

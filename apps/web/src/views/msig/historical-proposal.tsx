@@ -35,9 +35,7 @@ export default function HistoricalProposal({
   return (
     <section className="cont_sec chain-summary msig-panel">
       <Helmet>
-        <title>
-          {name} | {scope} | {t("msig.msigBlockWaxExplorer")}
-        </title>
+        <title>{`${name} | ${scope} | ${t("msig.msigBlockWaxExplorer")}`}</title>
       </Helmet>
       <div className="chain-heading">
         <Link to="/msig">{t("navigation.msigExplorer")}</Link>

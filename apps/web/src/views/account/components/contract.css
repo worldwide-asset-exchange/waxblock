@@ -155,7 +155,8 @@ html:has(.expanded-table) {
   button {
     &:hover:not(:disabled),
     &[aria-expanded="true"],
-    &[aria-pressed="true"] {
+    &[aria-pressed="true"],
+    &[data-reverse="true"] {
       border-color: #a69bff;
       background: #302d61;
     }

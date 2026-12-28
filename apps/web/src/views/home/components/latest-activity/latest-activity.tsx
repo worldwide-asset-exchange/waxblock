@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, type ReactNode } from "react";
+import { lazy, useState, type ReactNode } from "react";
 import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
@@ -28,9 +28,13 @@ function isWaxMainnet() {
 
 const LatestActivity = ({
   activity,
+  paused = false,
+  onTogglePause,
   children,
 }: {
   activity: NetworkActivity;
+  paused?: boolean;
+  onTogglePause?: () => void;
   children?: ReactNode;
 }) => {
   const { t } = useTranslation();
@@ -49,7 +53,7 @@ const LatestActivity = ({
   const waxMarket = isWaxMainnet();
   const market = waxMarket ? statistics?.market_data : undefined;
   const { providerAccounts, needsAccounts, fallback, accounts } =
-    useAccountCount({ statistics, connection });
+    useAccountCount({ statistics, connection, paused });
   const added = count(statistics?.total_accounts_change);
   const assets = count(statistics?.atomicassets?.assets_count);
   const transfers = count(statistics?.atomicassets?.transfers_24h);
@@ -58,7 +62,12 @@ const LatestActivity = ({
     <section className="cont_sec home-network" aria-labelledby="network-title">
       <div className="home-heading">
         <h1 id="network-title">{t("home.latestActivity")}</h1>
-        <ActivityStatus activity={activity} />
+        {!paused && <ActivityStatus activity={activity} />}
+        {onTogglePause && (
+          <button type="button" className="feed-pause" onClick={onTogglePause}>
+            {paused ? t("home.resumeUpdates") : t("home.pauseUpdates")}
+          </button>
+        )}
       </div>
       <ChainStats
         blocks={blocks}
@@ -85,6 +94,7 @@ const LatestActivity = ({
       {waxMarket && (
         <ChartBoundary loading={<Skeleton height={300} />}>
           <PriceChart
+            paused={paused}
             spot={market?.current_price?.usd}
             change24h={market?.price_change_percentage_24h}
           />
@@ -174,9 +184,19 @@ function AccountStats({
 function ChainStats({ blocks, missing, producer, local, tps, pending }) {
   const { t } = useTranslation();
 
+  // Keep a keyboard user's destination stable while new blocks arrive.
+  const [focused, setFocused] = useState<{
+    blocks: typeof blocks;
+    producer: typeof producer;
+  } | null>(null);
+  const currentProducer = focused ? focused.producer : producer;
   return (
-    <dl className="home-metrics">
-      {blocks.map(([label, block]) => (
+    <dl
+      className="home-metrics"
+      onFocus={() => setFocused({ blocks, producer })}
+      onBlur={() => setFocused(null)}
+    >
+      {(focused?.blocks ?? blocks).map(([label, block]) => (
         <div key={label}>
           <dt>{label}</dt>
           <dd>
@@ -191,8 +211,8 @@ function ChainStats({ blocks, missing, producer, local, tps, pending }) {
       <div>
         <dt>{t("home.currentProducer")}</dt>
         <dd>
-          {producer ? (
-            <Link to={`/account/${producer}`}>{producer}</Link>
+          {currentProducer ? (
+            <Link to={`/account/${currentProducer}`}>{currentProducer}</Link>
           ) : (
             missing
           )}
@@ -216,7 +236,7 @@ function ChainStats({ blocks, missing, producer, local, tps, pending }) {
   );
 }
 
-function useAccountCount({ statistics, connection }) {
+function useAccountCount({ statistics, connection, paused }) {
   const providerAccounts = count(statistics?.total_accounts);
   const needsAccounts =
     connection === "Connected" && statistics !== undefined && !providerAccounts;
@@ -231,7 +251,8 @@ function useAccountCount({ statistics, connection }) {
       return count(total);
     },
     staleTime: 5 * 60_000,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: paused ? false : 5 * 60_000,
+    refetchOnReconnect: !paused,
     retry: 1,
   });
   const accounts = providerAccounts || (needsAccounts && fallback.data);

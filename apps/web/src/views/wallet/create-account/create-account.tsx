@@ -13,6 +13,7 @@ const CreateAccount = () => {
       <Helmet>
         <title>{t("createAccount.createAccountWalletWaxExplorer")}</title>
       </Helmet>
+      <h1 className="visually-hidden">{t("wallet.createAccount")}</h1>
 
       <div className="form_box permission_form active">
         <ul className="form_tabs">

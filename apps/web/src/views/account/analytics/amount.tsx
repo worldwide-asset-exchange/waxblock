@@ -28,7 +28,7 @@ export default function Amount({
         type="button"
         className="analytics-amount"
         openOnHover
-        aria-label={full}
+        aria-description={full}
       >
         <bdi dir="ltr">{label}</bdi>
       </Popover.Trigger>

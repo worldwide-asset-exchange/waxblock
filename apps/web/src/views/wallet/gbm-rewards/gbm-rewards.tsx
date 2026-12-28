@@ -197,7 +197,9 @@ const GbmRewards = () => {
 
       <div className="form_box active">
         <form className="forms_type active">
-          <h2>{t("wallet.genesisAndVotingRewards")}</h2>
+          <h1 className="page-heading">
+            {t("wallet.genesisAndVotingRewards")}
+          </h1>
           {!session ? (
             <p>{t("wallet.loginToClaim")}</p>
           ) : (
