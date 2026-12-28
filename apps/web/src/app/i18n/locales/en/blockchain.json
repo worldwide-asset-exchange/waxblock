@@ -4,6 +4,7 @@
   "received": "<to/> received <quantity/> from <from/>",
   "downloadAbi": "Download ABI",
   "downloadWasm": "Download WASM",
+  "downloadFailed": "Could not download the contract file.",
   "oracle": "Oracle:",
   "prices": "Prices:",
   "approvedTheProposal": "<actor/> approved the proposal <proposal/> from <proposer/>",

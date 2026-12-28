@@ -1,4 +1,4 @@
-import { Bytes, Checksum256 } from "@wharfkit/antelope";
+import { ABI, Bytes, Checksum256, Serializer } from "@wharfkit/antelope";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -6,7 +6,6 @@ import config from "../../../config";
 import { Trans, translate, useTranslation } from "../../../i18n";
 import { getContractUpdateAccount } from "../../../services/historyAdapters";
 import { tokenFormat } from "../../../utilities/format";
-import { hexToString } from "../../../utilities/utility";
 import JsonViewer from "../../ui/JsonViewer";
 
 type ActionData = Record<string, unknown>;
@@ -24,9 +23,6 @@ function hasScalarFields<K extends string>(
     })
   );
 }
-
-const sha256 = (input: string | number[]) =>
-  Checksum256.hash(Bytes.from(input, "utf8")).toString();
 
 type DisplayAction = {
   account: string;
@@ -261,83 +257,83 @@ function renderVotesAndTransfers(action: DisplayAction, account_name?: string) {
 function renderContractUpdate(action: DisplayAction) {
   const contractAccount = getContractUpdateAccount(action);
 
-  const downloadAbi = async (action: DisplayAction) => {
-    const abi = `"${action.data.abi}"`;
+  if (!contractAccount) return;
+  const isAbi = action.name === "setabi";
+  const hex = isAbi ? action.data?.abi : action.data?.code;
+  if (typeof hex !== "string" || hex.length % 2 !== 0 || /[^0-9a-f]/i.test(hex))
+    return;
 
-    const blob = new Blob([abi], { type: "octet/stream" });
-    const url = window.URL.createObjectURL(blob);
-    //window.location.assign(url);
-
-    const a = document.createElement("a");
-    document.body.appendChild(a);
-    a.style = "display: none";
-    a.href = url;
-    a.download = contractAccount + ".abi";
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
-
-  const downloadWasm = async (action: DisplayAction) => {
-    const wasm = `${action.data.code}`;
-
-    const blob = new Blob([wasm], { type: "octet/stream" });
-    const url = window.URL.createObjectURL(blob);
-    //window.location.assign(url);
-
-    const a = document.createElement("a");
-    document.body.appendChild(a);
-    a.style = "display: none";
-    a.href = url;
-    a.download = contractAccount + ".wasm";
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
-  if (contractAccount && action.name === "setabi") {
-    return (
-      <>
-        <div>
-          {translate("blockchain.updatedAbi", {
-            account: contractAccount,
-          })}{" "}
-        </div>
-        <div>SHA256: {sha256(`"${action.data.abi}"`)}</div>
-        <br />
-        <button
-          type="button"
-          onClick={() => {
-            downloadAbi(action);
-          }}
-        >
-          {translate("blockchain.downloadAbi")}
-        </button>
-      </>
-    );
-  }
-
-  if (contractAccount && action.name === "setcode") {
-    return (
-      <>
-        <div>
-          {translate("blockchain.updatedCode", {
-            account: contractAccount,
-          })}{" "}
-        </div>
-        <div>
-          SHA256: {action.data ? sha256(hexToString(action.data.code)) : null}
-        </div>
-        <br />
-        <button
-          type="button"
-          onClick={() => {
-            downloadWasm(action);
-          }}
-        >
-          {translate("blockchain.downloadWasm")}
-        </button>
-      </>
-    );
-  }
+  const bytes = Bytes.from(hex, "hex");
+  return (
+    <>
+      <div>
+        {translate(isAbi ? "blockchain.updatedAbi" : "blockchain.updatedCode", {
+          account: contractAccount,
+        })}{" "}
+      </div>
+      <div>SHA256: {Checksum256.hash(bytes).toString()}</div>
+      <br />
+      {bytes.array.length > 0 && (
+        <ContractDownload
+          account={contractAccount}
+          bytes={bytes}
+          isAbi={isAbi}
+        />
+      )}
+    </>
+  );
 }
+
+function ContractDownload({
+  account,
+  bytes,
+  isAbi,
+}: {
+  account: string;
+  bytes: Bytes;
+  isAbi: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  function download() {
+    try {
+      const blob = isAbi
+        ? new Blob(
+            [
+              JSON.stringify(
+                Serializer.decode({ data: bytes, type: ABI }),
+                null,
+                4,
+              ),
+            ],
+            { type: "application/json" },
+          )
+        : new Blob([bytes.array.slice()], { type: "application/wasm" });
+      const link = document.createElement("a");
+      link.download = account + (isAbi ? ".abi" : ".wasm");
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <>
+      <button type="button" onClick={download}>
+        {translate(
+          isAbi ? "blockchain.downloadAbi" : "blockchain.downloadWasm",
+        )}
+      </button>
+      {failed && (
+        <div role="alert">{translate("blockchain.downloadFailed")}</div>
+      )}
+    </>
+  );
+}
+
 function renderAccountAction(action: DisplayAction) {
   if (
     action.account === "delphioracle" &&
