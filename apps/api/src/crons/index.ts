@@ -107,6 +107,7 @@ const createCronJobs = (io: Pick<Server, "emit" | "to">) => {
         code: "eosio",
         scope: "eosio",
         table: "global",
+        limit: 1,
       }).catch((err) => {
         logger.warn({ err }, "global getTableRows error");
       });

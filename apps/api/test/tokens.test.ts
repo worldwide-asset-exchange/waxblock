@@ -379,6 +379,12 @@ describe("token market refresh", () => {
       null,
     );
     await tokenHelper.refreshSupplies(state);
+    expect(chain).toHaveBeenCalledWith({
+      code: "test.token",
+      scope: "TEST",
+      table: "stat",
+      limit: 1,
+    });
     assert.equal(token.rank, 1);
     assert.equal(token.marketdata.marketcap_usd, 50);
     state.supplyRefreshAt = {};

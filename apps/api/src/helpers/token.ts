@@ -265,6 +265,7 @@ async function refreshSupplies(cache: CacheData) {
         code: account,
         scope: symbol,
         table: "stat",
+        limit: 1,
       }).catch(() => undefined);
       const row = stats?.rows?.[0];
       if (typeof row?.supply !== "string" || typeof row.max_supply !== "string")

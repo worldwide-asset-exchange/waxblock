@@ -114,6 +114,30 @@ describe("API cron startup", () => {
 
   afterEach(() => crons.stopCronJobs());
 
+  it("requests one global row for RAM and CPU statistics", async () => {
+    crons.createCronJobs(io);
+    const job = jobs.find((job) => job.schedule === "*/10 * * * * *");
+    assert.ok(job);
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({
+        rows: [
+          { total_ram_bytes_reserved: 123, max_transaction_cpu_usage: 456 },
+        ],
+      }),
+    );
+    try {
+      await job.onTick();
+      expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({
+        code: "eosio",
+        scope: "eosio",
+        table: "global",
+        limit: 1,
+      });
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it("skips block requests until chain info is available", async () => {
     const getBlock = vi
       .spyOn(blockchain, "getBlock")

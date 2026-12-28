@@ -104,7 +104,6 @@ const BlockchainApiManager = {
             upper_bound: "",
             index_position: 1,
             key_type: "i64",
-            limit: -1,
             reverse: false,
             json: true,
             show_payer: false,
