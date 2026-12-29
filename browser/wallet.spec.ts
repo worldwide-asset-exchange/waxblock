@@ -29,11 +29,19 @@ test("log in, validate a transfer, recover from a wallet rejection and log out",
     .and(page.locator("input"))
     .click();
   await expect(page.getByRole("heading", { name: "My Wallet" })).toBeVisible();
+  const created = page.getByText(/Created: Jan 01 2024, 00:00:00/);
+  await expect(created).toBeVisible();
   await expect(
     page.getByText("42.12345678 WAX", { exact: true }),
   ).toBeVisible();
 
-  if (isMobile) await page.getByRole("button", { name: /Wallet tools/ }).tap();
+  const navigation = isMobile
+    ? page.getByRole("button", { name: /Wallet tools/ })
+    : page.getByRole("navigation", { name: "Wallet navigation" });
+  const navTop = await navigation.evaluate(
+    (element) => element.getBoundingClientRect().top,
+  );
+  if (isMobile) await navigation.tap();
   await page.getByRole("link", { name: "Transfer Tokens" }).click();
   if (isMobile)
     await expect(
@@ -43,6 +51,11 @@ test("log in, validate a transfer, recover from a wallet rejection and log out",
   await expect(
     page.getByRole("heading", { name: "Transfer Tokens", level: 1 }),
   ).toBeVisible();
+  await expect(navigation).toBeVisible();
+  await expect(created).toBeVisible();
+  expect(
+    await navigation.evaluate((element) => element.getBoundingClientRect().top),
+  ).toBe(navTop);
   await page.reload();
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("alice");
   await expect(page.getByText("Balance: 42.12345678 WAX")).toBeVisible();

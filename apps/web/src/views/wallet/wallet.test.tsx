@@ -44,7 +44,7 @@ const wallet = {
   walletAccount: {
     account: {
       account_name: "sender",
-      core_liquid_balance: "2.01234567 WAX",
+      core_liquid_balance: "123456789.01234567 WAX",
       permissions: [
         {
           perm_name: "pay",
@@ -137,7 +137,9 @@ test("task pages show network, account and exact funds with a separate tools men
   await mount(<Wallet />);
   expect(get(".wallet-context").textContent).toContain("WAX mainnet");
   expect(get(".wallet-context").textContent).toContain("sender");
-  expect(get(".wallet-context").textContent).toContain("2.01234567 WAX");
+  expect(get(".wallet-context").textContent).toContain(
+    "123,456,789.01234567 WAX",
+  );
   expect(container.textContent).not.toContain("Expanded details");
   await click(".wallet-context button");
   expect(container.textContent).toContain("Expanded details");

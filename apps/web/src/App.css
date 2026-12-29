@@ -787,117 +787,106 @@ header .header_actions {
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-wallet a:after {
-  background: url("/common/images/wax_icon.png") no-repeat center center;
-  background-size: 22px auto;
-}
-
-.body_cont .mid_sec .side_menu ul li.active.wallet-nav-wallet a:after,
-.body_cont .mid_sec .side_menu ul li.wallet-nav-wallet a:hover:after {
-  background: url("/common/images/wax_icon.png") no-repeat center center;
-  background-size: 22px auto;
+  background-image: url("/common/images/wax_icon.png");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-transfer a:after {
-  background: url("/common/images/tranfer-icon.svg") no-repeat center center;
+  background-image: url("/common/images/tranfer-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-transfer a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-transfer a:hover:after {
-  background: url("/common/images/tranfer-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/tranfer-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-resources a:after {
-  background: url("/common/images/manage-icon.svg") no-repeat center center;
+  background-image: url("/common/images/manage-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-resources a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-resources a:hover:after {
-  background: url("/common/images/manage-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/manage-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-ram a:after {
-  background: url("/common/images/buy-sell-icon.svg") no-repeat center center;
+  background-image: url("/common/images/buy-sell-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-ram a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-ram a:hover:after {
-  background: url("/common/images/buy-sell-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/buy-sell-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-create a:after {
-  background: url("/common/images/user-solid.svg") no-repeat center center;
+  background-image: url("/common/images/user-solid.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-create a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-create a:hover:after {
-  background: url("/common/images/user-solid1.svg") no-repeat center center;
+  background-image: url("/common/images/user-solid1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-permissions a:after {
-  background: url("/common/images/permission-icon.svg") no-repeat center center;
+  background-image: url("/common/images/permission-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-permissions a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-permissions a:hover:after {
-  background: url("/common/images/permission-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/permission-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-msig a:after {
-  background: url("/common/images/msig-icon.svg") no-repeat center center;
+  background-image: url("/common/images/msig-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-msig a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-msig a:hover:after {
-  background: url("/common/images/msig-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/msig-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-vote a:after {
-  background: url("/common/images/vote-icon.svg") no-repeat center center;
+  background-image: url("/common/images/vote-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-vote a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-vote a:hover:after {
-  background: url("/common/images/vote-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/vote-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-bidnames a:after {
-  background: url("/common/images/bid-icon.svg") no-repeat center center;
-  background-size: 18px auto;
+  background-image: url("/common/images/bid-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-bidnames a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-bidnames a:hover:after {
-  background: url("/common/images/bid-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/bid-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-rewards a:after {
-  background: url("/common/images/claim-icon.svg") no-repeat center center;
-  background-size: 18px auto;
+  background-image: url("/common/images/claim-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-rewards a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-rewards a:hover:after {
-  background: url("/common/images/claim-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/claim-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-utilities a:after {
-  background: url("/common/images/tool-box-icon.svg") no-repeat center center;
-  background-size: 18px auto;
+  background-image: url("/common/images/tool-box-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-utilities a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-utilities a:hover:after {
-  background: url("/common/images/tool-box-icon1.svg") no-repeat center center;
-  background-size: 18px auto;
+  background-image: url("/common/images/tool-box-icon1.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.wallet-nav-powerup a:after {
-  background: url("/common/images/powerup-icon.svg") no-repeat center center;
+  background-image: url("/common/images/powerup-icon.svg");
 }
 
 .body_cont .mid_sec .side_menu ul li.active.wallet-nav-powerup a:after,
 .body_cont .mid_sec .side_menu ul li.wallet-nav-powerup a:hover:after {
-  background: url("/common/images/powerup-icon1.svg") no-repeat center center;
+  background-image: url("/common/images/powerup-icon1.svg");
 }
 
 @media only screen and (max-width: 1027px) {

@@ -5,9 +5,14 @@ import { Link, Outlet, useLocation } from "react-router";
 
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
-import { translate, useTranslation } from "../../app/i18n";
+import { numberFormatter, translate, useTranslation } from "../../app/i18n";
 import { getWalletActiveMenu } from "../../app/utilities/route-tabs";
 import AccountSummary from "./components/account-summary";
+
+const walletBalance = numberFormatter({
+  minimumFractionDigits: config.token_precision,
+  maximumFractionDigits: 18,
+});
 
 const walletNavItems = [
   {
@@ -23,6 +28,13 @@ const walletNavItems = [
     className: "wallet-nav-transfer",
   },
   {
+    key: "powerup",
+    label: "common.powerup" as const,
+    to: "/wallet/powerup",
+    className: "wallet-nav-powerup powerup",
+    publicNetworkOnly: true,
+  },
+  {
     key: "resources",
     label: "wallet.manageCpuNet" as const,
     to: "/wallet/resources",
@@ -33,6 +45,19 @@ const walletNavItems = [
     label: "wallet.buySellRam" as const,
     to: "/wallet/ram",
     className: "wallet-nav-ram",
+  },
+  {
+    key: "gbm-rewards",
+    label: "wallet.claimRewards" as const,
+    to: "/wallet/gbm-rewards",
+    className: "wallet-nav-rewards",
+    publicNetworkOnly: true,
+  },
+  {
+    key: "vote",
+    label: "common.vote" as const,
+    to: "/wallet/vote",
+    className: "wallet-nav-vote",
   },
   {
     key: "create-account",
@@ -53,12 +78,6 @@ const walletNavItems = [
     className: "wallet-nav-msig",
   },
   {
-    key: "vote",
-    label: "common.vote" as const,
-    to: "/wallet/vote",
-    className: "wallet-nav-vote",
-  },
-  {
     key: "bidnames",
     label: "common.nameBids" as const,
     to: "/wallet/bidnames",
@@ -66,24 +85,10 @@ const walletNavItems = [
     publicNetworkOnly: true,
   },
   {
-    key: "gbm-rewards",
-    label: "wallet.claimRewards" as const,
-    to: "/wallet/gbm-rewards",
-    className: "wallet-nav-rewards",
-    publicNetworkOnly: true,
-  },
-  {
     key: "utilities",
     label: "wallet.utilities" as const,
     to: "/wallet/utilities",
     className: "wallet-nav-utilities",
-  },
-  {
-    key: "powerup",
-    label: "common.powerup" as const,
-    to: "/wallet/powerup",
-    className: "wallet-nav-powerup powerup",
-    publicNetworkOnly: true,
   },
 ];
 
@@ -118,11 +123,13 @@ const WalletNavList = ({
   </ul>
 );
 
-function WalletTaskSummary() {
+function WalletSummary({ overview }: { overview: boolean }) {
   const { t } = useTranslation();
 
   const { session, walletAccount } = use(WalletContext);
-  const [expanded, setExpanded] = useState(false);
+  // Only the entry route sets the default. Navigation keeps the user's choice.
+  const [expanded, setExpanded] = useState(() => overview);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const actor = session.actor.toString();
   const account = walletAccount.account;
   const current = account?.account_name === actor;
@@ -133,41 +140,52 @@ function WalletTaskSummary() {
   );
   const available = current ? account.core_liquid_balance : undefined;
 
+  const toggle = current && (
+    <button
+      ref={toggleRef}
+      type="button"
+      className="wallet-details-toggle"
+      aria-label={t("wallet.accountDetails")}
+      title={t("wallet.accountDetails")}
+      aria-expanded={expanded}
+      onClick={() => {
+        setExpanded(!expanded);
+        requestAnimationFrame(() =>
+          toggleRef.current?.focus({ preventScroll: true }),
+        );
+      }}
+    >
+      <ChevronDown size={20} aria-hidden="true" />
+    </button>
+  );
+
+  if (expanded && current) {
+    return <AccountSummary overview={overview}>{toggle}</AccountSummary>;
+  }
+
+  const funds =
+    available ||
+    (balance?.amount != null && (!account || current)
+      ? `${balance.amount} ${config.token_symbol}`
+      : t("common.unavailable"));
+  const formattedFunds = funds.replace(/^\d+(?:\.\d+)?(?= )/, (amount) =>
+    walletBalance.format(amount as `${number}`),
+  );
+
   return (
-    <>
-      <section
-        className="wallet-context"
-        aria-label={t("wallet.walletAccount")}
-      >
-        <div>
-          <span>WAX {config.network_type}</span>
-          <strong>{actor}</strong>
-        </div>
-        <div>
-          <span>{t("common.available")}</span>
-          <strong>
-            <bdi>
-              {available ||
-                (balance?.amount != null && (!account || current)
-                  ? `${balance.amount} ${config.token_symbol}`
-                  : t("common.unavailable"))}
-            </bdi>
-          </strong>
-        </div>
-        {current && (
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls="wallet-details"
-            onClick={() => setExpanded(!expanded)}
-          >
-            {t("wallet.accountDetails")}{" "}
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
-        )}
-      </section>
-      <div id="wallet-details">{expanded && current && <AccountSummary />}</div>
-    </>
+    <section className="wallet-context" aria-label={t("wallet.walletAccount")}>
+      <div>
+        {overview ? <h1>{actor}</h1> : <strong>{actor}</strong>}
+        <span>WAX {config.network_type}</span>
+      </div>
+      <div>
+        <span>{t("common.available")}</span>
+        <strong>
+          <bdi dir="ltr">{formattedFunds}</bdi>
+        </strong>
+      </div>
+      {toggle}
+    </section>
   );
 }
 
@@ -219,11 +237,7 @@ const Wallet = () => {
 
   return (
     <>
-      {activeMenu === "wallet" ? (
-        <AccountSummary overview />
-      ) : (
-        <WalletTaskSummary key={activeMenu} />
-      )}
+      <WalletSummary overview={activeMenu === "wallet"} />
       <div className="mid_sec wallet_tools_layout">
         <nav
           className="side_menu wallet_menu_desktop"
