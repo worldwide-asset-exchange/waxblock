@@ -15,6 +15,8 @@ type Head = {
 
 type Statistics = {
   market_data?: {
+    ath?: { usd?: number };
+    atl?: { usd?: number };
     current_price?: { usd?: number };
     market_cap?: { usd?: number };
     price_change_percentage_24h?: number;

@@ -17,6 +17,7 @@ import { formatTimestamp } from "../../../app/utilities/date";
 import { numberFormat } from "../../../app/utilities/format";
 import { historySeconds } from "../activity-history";
 import type { NetworkActivity } from "../use-network-activity";
+import { activityChartHeight } from "./chart-skeleton";
 
 const curve = d3Curve(curveMonotoneX);
 const markers = {
@@ -91,7 +92,7 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
   }
   const definition = defineChart({
     clip: true,
-    margin: { left: 52, right: 18 },
+    margin: { left: 58, right: 2 },
     marks: [
       areaY(data, {
         ...channels,
@@ -176,7 +177,7 @@ function ActivityChart({ feed, hidden, highlighted }: ActivityChartProps) {
     <Chart
       definition={definition}
       onRender={scroll}
-      height={270}
+      height={activityChartHeight}
       ariaLabel={
         contracts
           ? t("home.contractActionsPerSecond")

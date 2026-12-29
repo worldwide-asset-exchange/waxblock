@@ -1,19 +1,5 @@
-.home-price {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 360px);
-  gap: 24px;
-  margin-top: 18px;
-  padding-top: 20px;
-  border-top: 1px solid #303054;
-}
-
-.price-history,
 .price-converter {
-  min-width: 0;
-}
-
-.price-converter {
-  align-self: center;
+  align-self: start;
   color: #c5c5e0;
   font-size: 14px;
 }
@@ -23,6 +9,28 @@
   font-size: 18px;
   margin: 0 0 12px;
   padding: 0;
+}
+
+.price-extremes {
+  margin: 12px 0 0;
+}
+
+.price-extremes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid #303054;
+}
+
+.price-extremes dt {
+  font-weight: 500;
+}
+
+.price-extremes dd {
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
 }
 
 .converter-fields {
@@ -50,9 +58,11 @@
   background: transparent;
   color: #fff;
   font: inherit;
-  font-size: 16px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   padding: 10px 4px;
-  margin: 8px 0 8px -4px;
+  margin: 8px -4px 8px 0;
   border: 0;
 }
 
@@ -61,10 +71,12 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 991px) {
-  .home-price {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+@media (min-width: 992px) {
+  .wax-home .price-converter h2 {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 8px;
   }
 }
 
@@ -174,11 +186,6 @@
 }
 
 @media (max-width: 767px) {
-  .home-price {
-    margin-top: 10px;
-    padding-top: 14px;
-  }
-
   .price-quote h2,
   .price-ranges {
     width: 100%;

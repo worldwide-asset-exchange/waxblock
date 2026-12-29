@@ -28,7 +28,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function mount() {
+async function mount(
+  records: { ath?: { usd: number }; atl?: { usd: number } } = {},
+) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.spyOn(Date, "now").mockReturnValue(end);
   const container = document.body.appendChild(document.createElement("div"));
@@ -44,6 +46,7 @@ async function mount() {
               statistics: {
                 total_accounts: 100,
                 market_data: {
+                  ...records,
                   current_price: { usd: 0.00412345 },
                   price_change_percentage_24h: -3,
                   market_cap: { usd: 555 },
@@ -84,7 +87,10 @@ test("converts either amount and preserves the edited side when the chart quote 
       )
       .mockResolvedValueOnce(
         Response.json({
-          prices: history(7, hour, 0.004).map(([time]) => [time, 0.004]),
+          prices: history(7, hour, 0.004).map(([time]) => [
+            time,
+            0.00301959522349084,
+          ]),
         }),
       ),
   );
@@ -115,9 +121,29 @@ test("converts either amount and preserves the edited side when the chart quote 
     );
     await settle();
     expect(usd.value).toBe("1.00");
-    expect(wax.value).toBe("250");
+    expect(wax.value).toBe("331.17021521");
+    await edit(wax, "1");
+    expect(usd.value).toBe("0.0030196");
+    await edit(wax, "0.00000001");
+    expect(usd.value).toBe("0.0000000000302");
     await edit(usd, "");
     expect(wax.value).toBe("");
+  } finally {
+    await cleanup();
+  }
+});
+
+test("shows API all-time prices even without chart history", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Offline")));
+  const { container, cleanup } = await mount({
+    ath: { usd: 2.77 },
+    atl: { usd: 0.00123 },
+  });
+  try {
+    await settle();
+    expect(container.querySelector(".price-extremes").textContent).toBe(
+      "All-time high$2.770000All-time low$0.001230",
+    );
   } finally {
     await cleanup();
   }
@@ -149,6 +175,12 @@ test("plots only timestamped USD quotes and caches each selected range", async (
     const [daily, weekly] = container.querySelectorAll<HTMLButtonElement>(
       ".price-ranges button",
     );
+    const extremes = () =>
+      Array.from(
+        container.querySelectorAll(".price-extremes > div"),
+        (row) => row.textContent,
+      );
+    expect(extremes()).toEqual(["24H high$0.003125", "24H low$0.002500"]);
     const change = () =>
       container.querySelector(".price-quote bdi").textContent;
     expect(container.querySelector(".price-quote strong").textContent).toBe(
@@ -167,6 +199,7 @@ test("plots only timestamped USD quotes and caches each selected range", async (
     expect(tooltip.textContent).toContain("$0.002500");
     await act(async () => weekly.click());
     await settle();
+    expect(extremes()).toEqual(["24H high$0.003125", "24H low$0.002500"]);
     expect(weekly.getAttribute("aria-pressed")).toBe("true");
     expect(change()).toBe("-25.00% · 7D");
     expect(container.querySelector(".price-details").textContent).toContain(

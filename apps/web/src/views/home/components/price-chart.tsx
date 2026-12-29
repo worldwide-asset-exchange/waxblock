@@ -4,10 +4,9 @@ import { Chart } from "@tanstack/charts/react";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scaleUtc } from "@tanstack/charts/scales/time";
 import { tooltip } from "@tanstack/charts/tooltip";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { memo, useState } from "react";
-import Skeleton from "react-loading-skeleton";
 import { Link } from "react-router";
 
 import { numberFormatter, useTranslation } from "../../../app/i18n";
@@ -19,6 +18,7 @@ import {
   type Days,
   type Quote,
 } from "../price-history";
+import { ChartSkeleton, priceChartHeight } from "./chart-skeleton";
 
 import "./price-chart.css";
 
@@ -47,10 +47,14 @@ const timestamp = (time: number) =>
 
 function PriceChart({
   paused = false,
+  ath,
+  atl,
   spot,
   change24h,
 }: {
   paused?: boolean;
+  ath?: number;
+  atl?: number;
   spot?: number;
   change24h?: number;
 }) {
@@ -150,7 +154,9 @@ function PriceChart({
             </div>
           </>
         ) : isPending ? (
-          <Skeleton height={232} />
+          <div className="price-history-loading">
+            <ChartSkeleton height={priceChartHeight} />
+          </div>
         ) : (
           <div className="price-unavailable" role="status">
             {t("home.historyUnavailable")}
@@ -160,7 +166,10 @@ function PriceChart({
           </div>
         )}
       </div>
-      <PriceConverter rate={value} />
+      <div className="price-converter">
+        <PriceConverter rate={value} />
+        <PriceExtremes ath={ath} atl={atl} />
+      </div>
     </section>
   );
 }
@@ -169,28 +178,30 @@ export default memo(PriceChart);
 
 function PriceConverter({ rate }: { rate?: number }) {
   const { t } = useTranslation();
-  const [{ currency, amount }, setInput] = useState({
+  const [entry, setEntry] = useState({
     currency: "WAX",
     amount: "1",
   });
+  const { currency, amount } = entry;
   const input = Number(amount.replace(",", "."));
   const result = currency === "WAX" ? input * rate : input / rate;
   const converted =
     amount && Number.isFinite(result)
       ? result.toLocaleString("en-US", {
           useGrouping: false,
-          ...(currency === "WAX"
-            ? { maximumSignificantDigits: 15 }
+          ...(currency === "WAX" && result < 0.000001
+            ? { maximumSignificantDigits: 3 }
             : { maximumFractionDigits: 8 }),
         })
       : "";
 
   return (
-    <div className="price-converter">
+    <>
       <h2>{t("home.priceConverter")}</h2>
       <div className="converter-fields" dir="ltr">
         {["WAX", "USD"].map((unit) => (
           <label key={unit}>
+            {unit}
             <input
               inputMode="decimal"
               autoComplete="off"
@@ -200,15 +211,40 @@ function PriceConverter({ rate }: { rate?: number }) {
               onChange={(event) => {
                 const next = event.target.value;
                 if (/^\d*[.,]?\d*$/.test(next))
-                  setInput({ currency: unit, amount: next });
+                  setEntry({ currency: unit, amount: next });
               }}
             />
-            {unit}
           </label>
         ))}
       </div>
       {!rate && <span role="status">{t("common.usdUnavailable")}</span>}
-    </div>
+    </>
+  );
+}
+
+function PriceExtremes({ ath, atl }: { ath?: number; atl?: number }) {
+  const { t } = useTranslation();
+  // Subscribe to the default chart's cache without fetching another range.
+  const { data } = useQuery<Awaited<ReturnType<typeof getPriceHistory>>>({
+    queryKey: ["wax-usd-history", 1],
+    queryFn: skipToken,
+  });
+  const high = positivePrice(ath);
+  const low = positivePrice(atl);
+  const allTime = high && low && low <= high;
+  if (!allTime && !data) return null;
+  const values = data?.points.map((point) => point.usd);
+  return (
+    <dl className="price-extremes">
+      <div>
+        <dt>{allTime ? t("home.allTimeHigh") : t("home.priceHigh")}</dt>
+        <dd>{price.format(allTime ? high : Math.max(...values))}</dd>
+      </div>
+      <div>
+        <dt>{allTime ? t("home.allTimeLow") : t("home.priceLow")}</dt>
+        <dd>{price.format(allTime ? low : Math.min(...values))}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -234,7 +270,7 @@ const PricePlot = memo(function PricePlot({
     key: "time",
   } as const;
   const definition = defineChart({
-    margin: { left: 76, right: 26, top: 8, bottom: 32 },
+    margin: { left: 58, right: 2, top: 8, bottom: 32 },
     gradients: [
       {
         id: "price",
@@ -308,7 +344,7 @@ const PricePlot = memo(function PricePlot({
   return (
     <Chart
       definition={definition}
-      height={214}
+      height={priceChartHeight}
       ariaLabel={label}
       ariaDescription={t("home.priceInstructions")}
     />
