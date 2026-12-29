@@ -1,18 +1,18 @@
 import { lazy, useState } from "react";
-import Skeleton from "react-loading-skeleton";
 
 import ChartBoundary from "../../../app/components/chart-boundary";
 import { translate, useTranslation, numberFormatter } from "../../../app/i18n";
 import { numberFormat } from "../../../app/utilities/format";
 import { historySeconds } from "../activity-history";
 import type { NetworkActivity } from "../use-network-activity";
+import { activityChartHeight, ChartSkeleton } from "./chart-skeleton";
 
 const ActivityChart = lazy(() => import("./activity-chart"));
 const percent = numberFormatter({
   style: "percent",
   maximumFractionDigits: 1,
 });
-const loadingChart = <Skeleton height={270} />;
+const loadingChart = <ChartSkeleton height={activityChartHeight} />;
 
 type ActivityFeed = NetworkActivity["contracts"] | NetworkActivity["tps"];
 type Series = NonNullable<NetworkActivity["contracts"]>["series"];

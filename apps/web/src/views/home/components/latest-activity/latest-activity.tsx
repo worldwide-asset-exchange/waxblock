@@ -14,6 +14,7 @@ import {
 } from "../../../../app/utilities/format";
 import { isSystemToken } from "../../../../app/utilities/tokens";
 import { count, type NetworkActivity } from "../../use-network-activity";
+import { ChartSkeleton, priceChartHeight } from "../chart-skeleton";
 
 const PriceChart = lazy(() => import("../price-chart"));
 
@@ -92,9 +93,20 @@ const LatestActivity = ({
       )}
       {children}
       {waxMarket && (
-        <ChartBoundary loading={<Skeleton height={300} />}>
+        <ChartBoundary
+          loading={
+            <div className="home-price">
+              <div className="price-history price-history-loading">
+                <ChartSkeleton height={priceChartHeight} />
+              </div>
+              <div className="price-converter" />
+            </div>
+          }
+        >
           <PriceChart
             paused={paused}
+            ath={market?.ath?.usd}
+            atl={market?.atl?.usd}
             spot={market?.current_price?.usd}
             change24h={market?.price_change_percentage_24h}
           />

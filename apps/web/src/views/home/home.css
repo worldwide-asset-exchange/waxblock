@@ -179,9 +179,40 @@
   color: #fff;
 }
 
-.home-plot {
+.home-price {
+  margin-top: 18px;
+  padding-top: 20px;
+  border-top: 1px solid #303054;
+}
+
+.price-history {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-chart-skeleton {
   display: flex;
-  gap: 28px;
+}
+
+/* Reserve the controls and source line outside the plot placeholder. */
+.price-history.price-history-loading {
+  padding-top: 52px;
+}
+
+.price-history-loading {
+  padding-bottom: 1lh;
+  font-size: 12px;
+}
+
+.home-plot,
+.home-price {
+  display: flex;
+  gap: 16px 28px;
+}
+
+.home-contracts,
+.price-converter {
+  width: clamp(278px, 29%, 360px);
 }
 
 .home-trend {
@@ -205,7 +236,6 @@
 }
 
 .home-contracts {
-  width: clamp(278px, 29%, 360px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -369,13 +399,43 @@
   .home-totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .home-plot {
-    gap: 16px;
+@media (max-width: 991px) {
+  .home-price:has(.price-history-loading) .price-converter {
+    min-height: 244px;
+  }
+
+  .home-plot,
+  .home-price {
+    flex-direction: column;
+  }
+
+  .home-contracts,
+  .price-converter {
+    width: 100%;
   }
 }
 
 @media (max-width: 767px) {
+  .home-heading [role="status"] {
+    order: 1;
+    width: 100%;
+  }
+
+  .home-heading:has([role="status"]) + .home-metrics {
+    margin-top: 4px;
+  }
+
+  .home-price {
+    margin-top: 10px;
+    padding-top: 14px;
+  }
+
+  .price-history.price-history-loading {
+    padding-top: 124px;
+  }
+
   .body_cont .wax-home .cont_sec {
     padding: 14px;
     margin-bottom: 12px;
@@ -411,8 +471,7 @@
     gap: 12px;
   }
 
-  .home-chart-modes,
-  .home-contracts {
+  .home-chart-modes {
     width: 100%;
   }
 
@@ -420,10 +479,6 @@
     flex: 1;
     font-size: 13px;
     padding-inline: 4px;
-  }
-
-  .home-plot {
-    flex-direction: column;
   }
 
   .home-totals > div {
@@ -476,6 +531,12 @@
     grid-column: 2 / -1;
     color: #c5c5e0;
     overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 460px) {
+  .price-history-loading {
+    padding-bottom: calc(2lh + 8px);
   }
 }
 

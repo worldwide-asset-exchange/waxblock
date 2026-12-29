@@ -5,6 +5,8 @@ import FetchManager from "../services/fetchManager.js";
 import type { CacheData } from "../types/state.js";
 
 interface MarketData {
+  ath?: { usd: number };
+  atl?: { usd: number };
   current_price: { usd: number };
   market_cap: { usd: number };
   fully_diluted_valuation: { usd: number };
@@ -67,7 +69,7 @@ export interface Token {
   rank?: number;
 }
 
-const getMarketData = async () => {
+const getMarketData = async (): Promise<MarketData | null> => {
   const url =
     "https://api.coingecko.com/api/v3/coins/wax?tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false";
   const response = await FetchManager.get<{ market_data?: MarketData }>(
@@ -80,7 +82,12 @@ const getMarketData = async () => {
     !nonnegative(data.market_cap?.usd)
   )
     return null;
+  const high = nonnegative(data.ath?.usd);
+  const low = nonnegative(data.atl?.usd);
   return {
+    ...(low && high && low <= high
+      ? { ath: { usd: high }, atl: { usd: low } }
+      : {}),
     current_price: { usd: data.current_price.usd },
     market_cap: { usd: data.market_cap.usd },
     fully_diluted_valuation: { usd: data.fully_diluted_valuation?.usd },

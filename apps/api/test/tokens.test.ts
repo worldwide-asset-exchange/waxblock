@@ -37,6 +37,29 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it.each([
+  [2.77, 0.002, true],
+  [2.77, undefined, false],
+  [0.001, 0.002, false],
+  [2.77, 0, false],
+] as const)(
+  "keeps the USD quote and validates the all-time range %s / %s",
+  async (high, low, valid) => {
+    vi.spyOn(FetchManager, "get").mockResolvedValueOnce({
+      market_data: {
+        current_price: { usd: 0.003 },
+        market_cap: { usd: 100 },
+        ath: { usd: high, eur: 2.5 },
+        atl: { usd: low },
+      },
+    });
+    const market = await tokenHelper.getMarketData();
+    expect(market?.current_price.usd).toBe(0.003);
+    expect(market?.ath).toEqual(valid ? { usd: high } : undefined);
+    expect(market?.atl).toEqual(valid ? { usd: low } : undefined);
+  },
+);
+
 describe("token holder routes", () => {
   const originalLightApi = config.endpoints.lightapi;
   const hits: [string | undefined, string | undefined][] = [];
