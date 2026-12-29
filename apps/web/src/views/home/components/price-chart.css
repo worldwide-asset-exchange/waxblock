@@ -1,7 +1,71 @@
 .home-price {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 26%, 360px);
+  gap: 24px;
   margin-top: 18px;
   padding-top: 20px;
   border-top: 1px solid #303054;
+}
+
+.price-history,
+.price-converter {
+  min-width: 0;
+}
+
+.price-converter {
+  align-self: center;
+  color: #c5c5e0;
+  font-size: 14px;
+}
+
+.wax-home .price-converter h2 {
+  color: #fff;
+  font-size: 18px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.converter-fields {
+  background: #1b1b41;
+  border: 1px solid #494976;
+  border-radius: 10px;
+}
+
+.converter-fields label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.converter-fields label + label {
+  border-top: 1px solid #494976;
+}
+
+.converter-fields input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 4px;
+  margin: 8px 0 8px -4px;
+  border: 0;
+}
+
+.converter-fields input:focus-visible {
+  outline: 2px solid #ffb84d;
+  outline-offset: 2px;
+}
+
+@media (max-width: 991px) {
+  .home-price {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
 }
 
 .home-price .home-chart-heading {

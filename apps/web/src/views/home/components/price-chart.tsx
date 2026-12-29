@@ -82,87 +82,135 @@ function PriceChart({
 
   return (
     <section className="home-price" aria-label={label}>
-      <div className="home-chart-heading">
-        <div className="price-quote">
-          <h2 dir="ltr">
-            <Link
-              className="price-pair"
-              to="/tokens/WAX-wax-eosio.token#pools"
-              title={t("tokens.tokenDetails")}
-            >
-              <img
-                src="/common/images/wax-token-icon-waxp.png"
-                width={22}
-                height={22}
-                alt=""
-              />
-              WAX <span>/ USD</span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </Link>
-          </h2>
-          <strong>{value ? price.format(value) : "—"}</strong>
-          {value && Number.isFinite(change) && (
-            <bdi dir="ltr" data-trend={change < 0 ? "down" : "up"}>
-              {percent.format(change)} · {labels[data ? days : 1]}
-            </bdi>
-          )}
+      <div className="price-history">
+        <div className="home-chart-heading">
+          <div className="price-quote">
+            <h2 dir="ltr">
+              <Link
+                className="price-pair"
+                to="/tokens/WAX-wax-eosio.token#pools"
+                title={t("tokens.tokenDetails")}
+              >
+                <img
+                  src="/common/images/wax-token-icon-waxp.png"
+                  width={22}
+                  height={22}
+                  alt=""
+                />
+                WAX <span>/ USD</span>
+                <ChevronRight size={16} aria-hidden="true" />
+              </Link>
+            </h2>
+            <strong>{value ? price.format(value) : "—"}</strong>
+            {value && Number.isFinite(change) && (
+              <bdi dir="ltr" data-trend={change < 0 ? "down" : "up"}>
+                {percent.format(change)} · {labels[data ? days : 1]}
+              </bdi>
+            )}
+          </div>
+          <div
+            className="price-ranges"
+            role="group"
+            aria-label={t("home.priceRange")}
+          >
+            {ranges.map((range) => (
+              <button
+                type="button"
+                key={range}
+                aria-pressed={range === days}
+                onClick={() => setDays(range)}
+              >
+                {labels[range]}
+              </button>
+            ))}
+          </div>
         </div>
-        <div
-          className="price-ranges"
-          role="group"
-          aria-label={t("home.priceRange")}
-        >
-          {ranges.map((range) => (
-            <button
-              type="button"
-              key={range}
-              aria-pressed={range === days}
-              onClick={() => setDays(range)}
-            >
-              {labels[range]}
+        {data ? (
+          <>
+            <div className="home-trend">
+              <PricePlot key={days} points={points} days={days} label={label} />
+            </div>
+            <div className="price-details">
+              <span>
+                {formatTimestamp(points[0].time, "PP HH:mm", true)} –{" "}
+                {timestamp(last.time)}
+              </span>
+              {isError && <span role="status">{t("home.historyDelayed")}</span>}
+              <a
+                href={
+                  data.source === "CoinGecko"
+                    ? "https://www.coingecko.com/en/coins/wax"
+                    : "https://defillama.com/"
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("home.priceSource", { source: data.source })}
+              </a>
+            </div>
+          </>
+        ) : isPending ? (
+          <Skeleton height={232} />
+        ) : (
+          <div className="price-unavailable" role="status">
+            {t("home.historyUnavailable")}
+            <button type="button" onClick={() => void refetch()}>
+              {t("common.retry")}
             </button>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
-      {data ? (
-        <>
-          <div className="home-trend">
-            <PricePlot key={days} points={points} days={days} label={label} />
-          </div>
-          <div className="price-details">
-            <span>
-              {formatTimestamp(points[0].time, "PP HH:mm", true)} –{" "}
-              {timestamp(last.time)}
-            </span>
-            {isError && <span role="status">{t("home.historyDelayed")}</span>}
-            <a
-              href={
-                data.source === "CoinGecko"
-                  ? "https://www.coingecko.com/en/coins/wax"
-                  : "https://defillama.com/"
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("home.priceSource", { source: data.source })}
-            </a>
-          </div>
-        </>
-      ) : isPending ? (
-        <Skeleton height={232} />
-      ) : (
-        <div className="price-unavailable" role="status">
-          {t("home.historyUnavailable")}
-          <button type="button" onClick={() => void refetch()}>
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      <PriceConverter rate={value} />
     </section>
   );
 }
 
 export default memo(PriceChart);
+
+function PriceConverter({ rate }: { rate?: number }) {
+  const { t } = useTranslation();
+  const [{ currency, amount }, setInput] = useState({
+    currency: "WAX",
+    amount: "1",
+  });
+  const input = Number(amount.replace(",", "."));
+  const result = currency === "WAX" ? input * rate : input / rate;
+  const converted =
+    amount && Number.isFinite(result)
+      ? result.toLocaleString("en-US", {
+          useGrouping: false,
+          ...(currency === "WAX"
+            ? { maximumSignificantDigits: 15 }
+            : { maximumFractionDigits: 8 }),
+        })
+      : "";
+
+  return (
+    <div className="price-converter">
+      <h2>{t("home.priceConverter")}</h2>
+      <div className="converter-fields" dir="ltr">
+        {["WAX", "USD"].map((unit) => (
+          <label key={unit}>
+            <input
+              inputMode="decimal"
+              autoComplete="off"
+              disabled={!rate}
+              placeholder={rate ? "0" : "—"}
+              value={currency === unit ? amount : converted}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (/^\d*[.,]?\d*$/.test(next))
+                  setInput({ currency: unit, amount: next });
+              }}
+            />
+            {unit}
+          </label>
+        ))}
+      </div>
+      {!rate && <span role="status">{t("common.usdUnavailable")}</span>}
+    </div>
+  );
+}
 
 const PricePlot = memo(function PricePlot({
   points,

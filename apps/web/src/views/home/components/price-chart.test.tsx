@@ -74,6 +74,55 @@ async function settle() {
   });
 }
 
+test("converts either amount and preserves the edited side when the chart quote changes", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ prices: history(1, 5 * 60_000, 0.0025) }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          prices: history(7, hour, 0.004).map(([time]) => [time, 0.004]),
+        }),
+      ),
+  );
+  const { container, cleanup } = await mount();
+  try {
+    await settle();
+    const [wax, usd] = container.querySelectorAll<HTMLInputElement>(
+      ".price-converter input",
+    );
+    const edit = (field: HTMLInputElement, value: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        ).set.call(field, value);
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    expect(wax.value).toBe("1");
+    expect(usd.value).toBe("0.003");
+    await edit(wax, "12,5");
+    expect(usd.value).toBe("0.0375");
+    await edit(usd, "1.00");
+    expect(wax.value).toBe("333.33333333");
+    await act(async () =>
+      container
+        .querySelectorAll<HTMLButtonElement>(".price-ranges button")[1]
+        .click(),
+    );
+    await settle();
+    expect(usd.value).toBe("1.00");
+    expect(wax.value).toBe("250");
+    await edit(usd, "");
+    expect(wax.value).toBe("");
+  } finally {
+    await cleanup();
+  }
+});
+
 test("plots only timestamped USD quotes and caches each selected range", async () => {
   const prices = history(1, 5 * 60_000, 0.0025);
   const fetch = vi

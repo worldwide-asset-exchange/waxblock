@@ -7,6 +7,7 @@
   "offline": "Waiting for the live feed to reconnect.",
   "networkActivity": "Network activity",
   "priceHistory": "{{symbol}} / USD price history",
+  "priceConverter": "WAX converter",
   "priceRange": "Price history range",
   "priceDay": "24H",
   "priceWeek": "7D",
