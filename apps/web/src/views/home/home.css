@@ -418,6 +418,15 @@
 }
 
 @media (max-width: 767px) {
+  .home-heading [role="status"] {
+    order: 1;
+    width: 100%;
+  }
+
+  .home-heading:has([role="status"]) + .home-metrics {
+    margin-top: 4px;
+  }
+
   .home-price {
     margin-top: 10px;
     padding-top: 14px;
