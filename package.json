@@ -25,7 +25,7 @@
     "preview": "npm run preview --workspace=apps/web",
     "lint": "eslint .",
     "lint:react": "react-doctor --yes --no-score --no-supply-chain --blocking warning",
-    "verify": "npm run lint && npm run lint:react && npm run format:check && npm test && npm run build && npm run check:homepage",
+    "verify": "npm run lint && npm run lint:react && npm run format:check && npm test && npm run build && npm run check:homepage && npm run test:browser",
     "check:homepage": "node scripts/check-homepage-js.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

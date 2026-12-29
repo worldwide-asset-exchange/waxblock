@@ -7,6 +7,7 @@
 
    ```sh
    npm ci
+   npx playwright install --only-shell chromium
    npm run verify
    ```
 
@@ -22,10 +23,9 @@ and publish the API image. Infrastructure providers then [upgrade one at a time]
 
 ## Browser regressions
 
-After `npm ci`, run these commands from the repository root.
+`npm run verify` includes the browser suite. To run it on its own after installing Chromium, use
 
 ```sh
-npx playwright install --only-shell chromium
 npm run test:browser
 ```
 
@@ -40,8 +40,7 @@ can only decline transfers. Playwright intercepts provider HTTP and Socket.IO tr
 No API server, wallet credentials, signing or broadcasting are involved.
 
 The [Browser regression workflow](.github/workflows/browser.yml) runs on pull requests,
-pushes to `main` and manual dispatch, independently of `npm run verify` and performance
-budgets. Failed tests save screenshots and traces in `cache/browser-results`. CI keeps
+pushes to `main` and manual dispatch. Failed tests save screenshots and traces in `cache/browser-results`. CI keeps
 them in the `browser-failures` artifact for seven days. Open a trace with
 `npx playwright show-trace <path-to-trace.zip>`.
 

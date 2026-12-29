@@ -4,7 +4,7 @@ Prioritize correctness, reliability, and performance. Follow YAGNI and choose th
 
 Keep simple, single-use logic inline. Extract a function when it removes meaningful duplication, hides enough complexity to make the caller easier to read, or isolates behavior that needs independent testing. Avoid wrappers that merely forward arguments or move a few obvious lines out of sight. Keep API business logic in services and transport handling in routes and socket handlers.
 
-Before handing back repository changes, format changed files with Prettier where supported and run `npm verify` from the repository root. Report any check that fails or cannot run.
+Before handing back repository changes, format changed files with Prettier where supported and run `npm run verify` from the repository root. Report any check that fails or cannot run.
 
 Reuse a running development server when it serves the intended checkout.
 
