@@ -111,11 +111,7 @@
     color: #fff;
   }
   td a {
-    color: #b9b2ff;
     font-weight: 600;
-  }
-  a:hover {
-    text-decoration: underline;
   }
 }
 

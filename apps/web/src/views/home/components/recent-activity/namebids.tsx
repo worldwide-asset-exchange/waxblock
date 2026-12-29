@@ -56,12 +56,7 @@ const Namebids = () => {
               <Trans
                 i18nKey="home.bidHint"
                 components={{
-                  bidLink: (
-                    <Link
-                      to="/wallet/bidnames"
-                      style={{ textDecoration: "underline" }}
-                    />
-                  ),
+                  bidLink: <Link to="/wallet/bidnames" />,
                 }}
               />
             </p>

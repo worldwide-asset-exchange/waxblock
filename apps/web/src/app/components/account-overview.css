@@ -1,0 +1,190 @@
+.body_cont .account-overview.acc_sec_wide {
+  margin-bottom: var(--panel-gap);
+  overflow-wrap: anywhere;
+
+  .cont_sec.acc_sec {
+    width: 100%;
+    padding: var(--panel-padding);
+
+    .account-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding-bottom: 4px;
+
+      h1 {
+        min-width: min(150px, 100%);
+        font-size: 24px;
+        line-height: 1.2;
+        padding: 0;
+      }
+
+      [role="alert"] {
+        color: #ffcb84;
+        font-size: 13px;
+      }
+    }
+
+    .account-portfolio {
+      display: inline-flex;
+      margin-inline-start: auto;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 0;
+      border: 0;
+      background: transparent;
+      color: #b1b1d1;
+      font:
+        500 12px "Open Sans",
+        sans-serif;
+      cursor: pointer;
+
+      svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      &:hover {
+        color: #e5e3ff;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      @media (pointer: coarse) {
+        min-height: 44px;
+      }
+    }
+
+    > p {
+      color: #b1b1d1;
+      font-size: 13px;
+      font-weight: 400;
+    }
+  }
+
+  @media (min-width: 1028px) {
+    .cont_sec.acc_sec {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 36%);
+      column-gap: 32px;
+
+      .account-heading:has(.account-portfolio) {
+        grid-column: 1 / -1;
+
+        & ~ .account-totals .util_chart {
+          grid-row-start: 2;
+        }
+      }
+
+      .account-totals {
+        display: contents;
+      }
+      .account-balances {
+        margin-top: 20px;
+      }
+      .account-stakes {
+        margin-top: 18px;
+      }
+      .util_chart {
+        grid-column: 2;
+        grid-row: 1 / 5;
+      }
+    }
+  }
+
+  .util_chart {
+    align-self: end;
+    min-width: 0;
+    background: #1b1b41;
+    border: 1px solid #26264e;
+    border-radius: 10px;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  dt,
+  .account-secondary {
+    color: #b1b1d1;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  dt {
+    margin-bottom: 4px;
+  }
+
+  dd {
+    margin: 0;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .account-stakes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid #30305c;
+    padding-top: 14px;
+
+    dd:first-of-type {
+      font-size: 15px;
+    }
+  }
+}
+
+@media (max-width: 1027px) {
+  .body_cont .account-overview.acc_sec_wide {
+    .account-totals {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      margin-top: 20px;
+      align-items: center;
+    }
+    .account-balances dd:first-of-type {
+      font-size: 16px;
+    }
+    .account-stakes {
+      grid-template-columns: 1fr;
+      padding: 8px 0;
+      > div {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: baseline;
+      }
+      dt {
+        margin: 0;
+      }
+      dd {
+        text-align: right;
+      }
+      .account-secondary {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .account-resources {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      min-height: 44px;
+      background: none;
+      color: #c0b8ff;
+      cursor: pointer;
+      font:
+        600 14px "Open Sans",
+        sans-serif;
+
+      &[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+      }
+    }
+  }
+}

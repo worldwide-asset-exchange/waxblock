@@ -45,10 +45,7 @@ const Votes = ({ account }) => {
                     i18nKey="account.proxyAccount"
                     components={{
                       proxy: (
-                        <Link
-                          to={"/account/" + account.voter_info.proxy}
-                          style={{ color: "#7D70F6" }}
-                        >
+                        <Link to={"/account/" + account.voter_info.proxy}>
                           {account.voter_info.proxy}
                         </Link>
                       ),
@@ -93,9 +90,7 @@ function ProducerVotes({ account }) {
               key={producer}
               style={{ display: "inline-block", width: "150px" }}
             >
-              <Link to={`/account/${producer}`} style={{ color: "#7D70F6" }}>
-                {producer}
-              </Link>
+              <Link to={`/account/${producer}`}>{producer}</Link>
             </span>
           ))}
         </p>

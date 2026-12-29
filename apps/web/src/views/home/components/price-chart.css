@@ -99,12 +99,6 @@
   gap: 6px;
   width: fit-content;
   min-height: 32px;
-  color: inherit;
-}
-
-.price-pair:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .wax-home .price-quote h2 {
@@ -168,13 +162,8 @@
   font-size: 12px;
 }
 
-.price-details a,
 .price-unavailable button {
   color: #b6acff;
-}
-
-.price-details a:hover {
-  text-decoration: underline;
 }
 
 .price-unavailable {

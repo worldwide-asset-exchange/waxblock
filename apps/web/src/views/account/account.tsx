@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, Plus } from "lucide-react";
-import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Plus } from "lucide-react";
+import { use, useEffect, useRef, useSyncExternalStore } from "react";
 import { Helmet } from "react-helmet-async";
 import Skeleton from "react-loading-skeleton";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
-import ResourceUtilization from "../../app/components/resource-utilization";
+import AccountTotals from "../../app/components/account-totals";
 import ScrollableTabs from "../../app/components/ui/ScrollableTabs";
 import config from "../../app/config";
 import { WalletContext } from "../../app/contexts/wallet-context";
@@ -13,9 +13,7 @@ import { useTranslation } from "../../app/i18n";
 import BlockchainApiManager from "../../app/services/blockchainApiManager";
 import LocalnetManager from "../../app/services/localnetManager";
 import { calculateBreakDown } from "../../app/utilities/account";
-import { formatUsdBalance } from "../../app/utilities/account-prices";
 import { fromNow } from "../../app/utilities/date";
-import { tokenFormat } from "../../app/utilities/format";
 import { getAccountTabFromHash } from "../../app/utilities/route-tabs";
 import { portfolioKey, usePortfolio } from "../portfolio/use-portfolio";
 import { accountError } from "../wallet/use-wallet-form";
@@ -47,15 +45,13 @@ const Account = () => {
     () => window.matchMedia(compactQuery).matches,
     () => false,
   );
-  const [resourcesOpen, setResourcesOpen] = useState(false);
   const params = useParams();
   const accountName = params.account?.toLowerCase();
   const location = useLocation();
   const navigate = useNavigate();
   const activeTab = getAccountTabFromHash(location.hash);
   const wallet = use(WalletContext);
-  const { session, tokenPrice, restoringSession, showWalletConnectModal } =
-    wallet;
+  const { session, restoringSession, showWalletConnectModal } = wallet;
 
   useEffect(() => {
     if (!accountName && !session && !restoringSession) {
@@ -153,9 +149,6 @@ const Account = () => {
         creator={creator}
         compact={compact}
         breakdown={breakdown}
-        tokenPrice={tokenPrice}
-        resourcesOpen={resourcesOpen}
-        setResourcesOpen={setResourcesOpen}
       />
       <div className="cont_sec tab_sec account-activity">
         <AccountNavigation
@@ -189,73 +182,6 @@ const Account = () => {
 };
 
 export default Account;
-
-function StakeSummary({ account, breakdown }) {
-  const { t } = useTranslation();
-
-  const cpu = breakdown.cpuStakedSelf + breakdown.cpuStakedToOthers;
-  const net = breakdown.netStakedSelf + breakdown.netStakedToOthers;
-
-  return (
-    <dl className="account-stakes">
-      {[
-        {
-          label: t("account.totalStaked"),
-          amount: cpu + net,
-          detail: `CPU ${tokenFormat(cpu, 0)} / NET ${tokenFormat(net, 0)}`,
-        },
-        {
-          label: t("account.stakedByOthers"),
-          amount: breakdown.stakedByOthers,
-        },
-        { label: t("account.refunding"), amount: breakdown.unstaking },
-      ].map(({ label, amount, detail }) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>
-            {account ? (
-              <bdi dir="ltr">
-                {tokenFormat(amount, 3)} {config.token_symbol}
-              </bdi>
-            ) : (
-              <Skeleton />
-            )}
-          </dd>
-          {detail && account && <dd className="account-secondary">{detail}</dd>}
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function BalanceSummary({ account, breakdown, tokenPrice }) {
-  const { t } = useTranslation();
-
-  return (
-    <dl className="account-balances">
-      {[
-        [t("common.totalBalance"), breakdown.totalBalance],
-        [t("common.available"), breakdown.liquidBalance],
-      ].map(([label, amount]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>
-            {account ? (
-              <bdi dir="ltr">
-                {tokenFormat(amount, 3)} {config.token_symbol}
-              </bdi>
-            ) : (
-              <Skeleton />
-            )}
-          </dd>
-          <dd className="account-secondary">
-            {account ? formatUsdBalance(amount, tokenPrice) : <Skeleton />}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function useAccountData({ accountName }) {
   const { error, data: account } = useQuery({
@@ -374,15 +300,7 @@ function PortfolioAction({ name }: { name: string }) {
   );
 }
 
-function AccountOverview({
-  account,
-  creator,
-  compact,
-  breakdown,
-  tokenPrice,
-  resourcesOpen,
-  setResourcesOpen,
-}) {
+function AccountOverview({ account, creator, compact, breakdown }) {
   const { t } = useTranslation();
 
   return (
@@ -414,34 +332,11 @@ function AccountOverview({
           </p>
         ) : null}
 
-        <div className="account-totals">
-          <BalanceSummary
-            account={account}
-            breakdown={breakdown}
-            tokenPrice={tokenPrice}
-          />
-          {compact && (
-            <button
-              type="button"
-              className="account-resources"
-              aria-expanded={resourcesOpen}
-              onClick={() => setResourcesOpen((open) => !open)}
-            >
-              {t("account.stakingAndResources")}{" "}
-              <ChevronDown size={16} aria-hidden="true" />
-            </button>
-          )}
-          {(!compact || resourcesOpen) && (
-            <>
-              <StakeSummary account={account} breakdown={breakdown} />
-              {account ? (
-                <ResourceUtilization account={account} />
-              ) : (
-                <Skeleton containerClassName="util_chart" height={150} />
-              )}
-            </>
-          )}
-        </div>
+        <AccountTotals
+          account={account}
+          breakdown={breakdown}
+          compact={compact}
+        />
       </div>
     </div>
   );

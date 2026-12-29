@@ -241,7 +241,6 @@ const Msig = () => {
                   href={`/msig/${submitted.data.proposer}/${submitted.data.proposal_name}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ textDecoration: "underline" }}
                 >
                   {submitted.data.proposal_name}
                 </a>

@@ -97,17 +97,6 @@
   color: #ff929e;
 }
 
-.body_cont .token_sec table td a,
-.token-heading a,
-.holder-distribution a {
-  color: #b5abff;
-}
-
-.token_sec a:hover,
-.token-heading a:hover {
-  text-decoration: underline;
-}
-
 .token_sec :focus-visible,
 .token-heading :focus-visible {
   outline: 2px solid #b5abff;
@@ -432,7 +421,6 @@
   width: fit-content;
   align-items: center;
   gap: 6px;
-  color: #b5abff;
   padding: 10px 0 16px;
 }
 
@@ -613,7 +601,6 @@
     font-size: 13px;
   }
   .body_cont .token_sec .token-list tbody td:nth-child(8) a {
-    color: #c4c4de;
     display: inline-block;
     min-height: 24px;
     font-weight: 400;

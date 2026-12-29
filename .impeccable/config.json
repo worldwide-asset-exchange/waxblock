@@ -44,6 +44,15 @@
         ],
         "createdAt": "2026-12-27T18:53:05.640Z",
         "reason": "Codex verified: the generated portfolio tab has a 3px selection underline and explicitly sets border-radius to 0."
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/web/cache/browser-build/assets/portfolio-DmVZsagM.css"
+        ],
+        "createdAt": "2026-12-29T01:42:03.980Z",
+        "reason": "Codex verified the only 3px border in this generated asset is a selected-tab indicator with border-radius:0."
       }
     ]
   }

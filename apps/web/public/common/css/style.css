@@ -2317,10 +2317,6 @@ header .notifications {
     border-bottom: 1px solid #26264E;
 }
 
-.body_cont .tab_sec table td a {
-    color: #7D70F6;
-}
-
 .body_cont .tab_sec table td .full_w {
     display: block;
 }
@@ -2570,8 +2566,7 @@ header .notifications {
     padding: 3px 0;
 }
 
-.body_cont .tab_sec .tab.listing ul li>div:nth-child(1) li i,
-.body_cont .tab_sec .tab.listing ul li>div:nth-child(1) li a {
+.body_cont .tab_sec .tab.listing ul li>div:nth-child(1) li i {
     color: #7D70F6;
 }
 
@@ -3344,10 +3339,6 @@ header .notifications {
 
 .body_cont .token_detail_sec .cont_sec.acc_sec {
     padding: 30px 30px 20px 30px;
-}
-
-.body_cont .token_detail_sec .acc_sec p a {
-    color: #7D70F6;
 }
 
 .body_cont .token_detail_sec .acc_sec .token_head_row {

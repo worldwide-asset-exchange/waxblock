@@ -47,16 +47,6 @@
   font-weight: 600;
 }
 
-.chain-summary a {
-  color: #b9b2ff;
-  text-underline-offset: 3px;
-}
-
-.chain-summary a:hover {
-  color: #fff;
-  text-decoration: underline;
-}
-
 .chain-success {
   color: #69e4bc;
 }

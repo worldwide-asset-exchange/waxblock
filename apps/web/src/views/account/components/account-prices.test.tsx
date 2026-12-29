@@ -60,12 +60,11 @@ test("wallet summary and token rows keep balances visible with missing, zero and
   );
   client.clear();
   expect(container.textContent).not.toContain("$0.00");
-  expect(container.querySelector(".metric_primary")?.textContent).toContain(
-    "20.000 WAX",
-  );
-  expect(container.querySelector(".metric_primary small")?.textContent).toBe(
-    "USD unavailable",
-  );
+  expect(
+    [
+      ...container.querySelectorAll(".account-balances > div:first-child dd"),
+    ].map((cell) => cell.textContent),
+  ).toEqual(["20.000 WAX", "USD unavailable"]);
   const rows = [...container.querySelectorAll("tbody tr")];
   expect(
     rows.map(

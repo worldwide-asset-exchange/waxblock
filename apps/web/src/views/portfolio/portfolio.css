@@ -1,7 +1,7 @@
 .body_cont .cont_sec.portfolio {
   --line: #30305c;
   --muted: #bbbad9;
-  --link: #c0b7ff;
+  --link: var(--link-color);
   padding: clamp(16px, 3vw, 32px);
   color: white;
   line-height: 1.5;
@@ -29,12 +29,6 @@
   }
   p {
     margin: 4px 0;
-  }
-  a {
-    color: var(--link);
-  }
-  a:hover {
-    text-decoration: underline;
   }
   :focus-visible {
     outline: 2px solid #ffb84d;
@@ -285,7 +279,6 @@
     }
     a strong {
       display: block;
-      color: white;
       font-weight: 600;
     }
     a strong + bdi {

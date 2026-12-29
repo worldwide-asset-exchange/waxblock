@@ -1,122 +1,5 @@
-.body_cont .account-overview.acc_sec_wide {
-  margin-bottom: 18px;
-  overflow-wrap: anywhere;
-
-  .cont_sec.acc_sec {
-    width: 100%;
-    padding: 0;
-    border: 0;
-    background: transparent;
-
-    .account-heading {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px 16px;
-      padding-bottom: 4px;
-
-      h1 {
-        min-width: min(150px, 100%);
-        font-size: 24px;
-        line-height: 1.2;
-        padding: 0;
-      }
-
-      [role="alert"] {
-        color: #ffcb84;
-        font-size: 13px;
-      }
-    }
-
-    .account-portfolio {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 38px;
-      padding: 8px 12px;
-      border: 1px solid #505086;
-      border-radius: 7px;
-      background: #19193e;
-      color: #e5e3ff;
-      font:
-        600 13px "Open Sans",
-        sans-serif;
-      cursor: pointer;
-
-      &:hover {
-        border-color: #b8adff;
-        background: #363272;
-      }
-    }
-
-    > p {
-      color: #b1b1d1;
-      font-size: 13px;
-      font-weight: 400;
-    }
-    > p a {
-      text-decoration: underline;
-      text-underline-offset: 2px;
-      color: #b8adff;
-    }
-  }
-
-  .account-totals {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(320px, 36%);
-    gap: 18px 32px;
-    margin-top: 20px;
-    align-items: center;
-  }
-
-  .util_chart {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    min-width: 0;
-    background: #1b1b41;
-    border: 1px solid #26264e;
-    border-radius: 10px;
-  }
-
-  dl {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin: 0;
-    line-height: 1.4;
-  }
-
-  dt,
-  .account-secondary {
-    color: #b1b1d1;
-    font-size: 13px;
-    font-weight: 400;
-  }
-
-  dt {
-    margin-bottom: 4px;
-  }
-
-  dd {
-    margin: 0;
-    color: white;
-    font-size: 18px;
-    font-weight: 600;
-  }
-
-  .account-stakes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid #30305c;
-    padding-top: 14px;
-
-    dd:first-of-type {
-      font-size: 15px;
-    }
-  }
-}
-
 .body_cont .account-activity.tab_sec {
-  padding: 16px 22px;
+  padding: var(--panel-padding);
   color: #fff;
 
   .activity-toolbar,
@@ -230,12 +113,6 @@
     scroll-margin-top: 72px;
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
-
-    a {
-      color: #b8adff;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
 
     pre {
       background: transparent;
@@ -451,60 +328,7 @@
     overflow: hidden;
   }
 
-  .body_cont .account-overview.acc_sec_wide {
-    margin-bottom: 8px;
-
-    .account-totals {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
-    }
-    .util_chart {
-      grid-area: auto;
-    }
-    .account-balances dd:first-of-type {
-      font-size: 16px;
-    }
-    .account-stakes {
-      grid-template-columns: 1fr;
-      padding: 8px 0;
-      > div {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: baseline;
-      }
-      dt {
-        margin: 0;
-      }
-      dd {
-        text-align: right;
-      }
-      .account-secondary {
-        grid-column: 1 / -1;
-      }
-    }
-
-    .account-resources {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0;
-      min-height: 44px;
-      background: none;
-      color: #c0b8ff;
-      cursor: pointer;
-      font:
-        600 14px "Open Sans",
-        sans-serif;
-
-      &[aria-expanded="true"] svg {
-        transform: rotate(180deg);
-      }
-    }
-  }
-
   .body_cont .account-activity.tab_sec {
-    padding: 8px 12px;
-
     :is(.activity-controls, .activity-id) button {
       background: none;
       border: 0;

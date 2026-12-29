@@ -334,8 +334,7 @@
     margin-bottom: 4px;
     font-size: 12px;
   }
-  summary,
-  a {
+  summary {
     color: #b8adff;
     cursor: pointer;
     &:hover {

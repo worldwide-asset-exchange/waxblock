@@ -181,9 +181,6 @@ html:has(.expanded-table) {
       min-height: 30px;
     }
   }
-  a {
-    color: #c5bdff;
-  }
   small {
     font-size: 13px;
     font-weight: 400;
@@ -666,9 +663,6 @@ html:has(.expanded-table) {
   }
   .abi-body .contract-buttons {
     margin-top: 12px;
-  }
-  .abi-body a {
-    color: #baafff;
   }
   .abi-definition:not([open]):dir(rtl) summary svg,
   .contract-picker:dir(rtl) .lucide-chevron-right,

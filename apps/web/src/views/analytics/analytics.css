@@ -35,12 +35,10 @@
   justify-content: space-between;
 }
 
-.network-analytics a,
 .network-analytics summary {
   color: #b6acff;
 }
 
-.network-analytics a:hover,
 .network-analytics summary:hover {
   text-decoration: underline;
   text-underline-offset: 3px;

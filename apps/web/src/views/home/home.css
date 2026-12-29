@@ -4,8 +4,8 @@
 }
 
 .body_cont .wax-home .cont_sec {
-  margin-bottom: 20px;
-  padding: 22px clamp(14px, 2vw, 30px);
+  margin-bottom: var(--panel-gap);
+  padding: var(--panel-padding);
 }
 
 .wax-home :is(a, button):focus-visible {
@@ -114,14 +114,10 @@
   min-width: 64px;
 }
 
-.home-metrics a,
-.body_cont .wax-home .home-guilds td a,
 .wax-home #guilds button {
   color: #b6acff;
 }
 
-.home-metrics a:hover,
-.wax-home .home-guilds a:hover,
 .wax-home #guilds button:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -434,11 +430,6 @@
 
   .price-history.price-history-loading {
     padding-top: 124px;
-  }
-
-  .body_cont .wax-home .cont_sec {
-    padding: 14px;
-    margin-bottom: 12px;
   }
 
   .home-network .home-metrics {

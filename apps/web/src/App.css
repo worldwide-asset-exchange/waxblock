@@ -6,6 +6,53 @@
     padding: 0 0 10px;
 } */
 
+.body_cont {
+  --panel-padding: 22px clamp(14px, 2vw, 30px);
+  --panel-gap: 20px;
+
+  @media (max-width: 767px) {
+    --panel-padding: 14px;
+    --panel-gap: 12px;
+  }
+}
+
+:root {
+  --link-color: #b6acff;
+}
+
+.body_cont
+  a:where([href]):not(
+    :where(
+      nav a,
+      [role="tab"],
+      [role="button"],
+      .more_btn,
+      .page-link,
+      .account-portfolio,
+      .account-token-action a,
+      .resource-meters a,
+      .scrollable-tabs a,
+      .tabbbing a,
+      .form_tabs a,
+      .side_menu a,
+      .msig-views a,
+      .token-section-links a,
+      .nft-media,
+      .nft-caption strong a
+    )
+  ) {
+  color: var(--link-color);
+  text-underline-offset: 3px;
+
+  &:is(p a, .activity-results a, .transaction-actions a) {
+    font-weight: 700;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .body_cont p {
   color: #dcdcdc;
 }
@@ -660,7 +707,7 @@ header .header_actions {
 
 .account-token-identity span {
   display: grid;
-  gap: 4px;
+  justify-items: start;
 }
 
 .account-token-table td > strong {
@@ -678,21 +725,21 @@ header .header_actions {
   margin-top: 4px;
 }
 
-.account-token-identity a {
-  display: flex;
-  align-items: center;
-  min-height: 28px;
-  min-width: 28px;
-}
-
 .account-token-identity a,
 .account-token-identity strong {
-  color: #fff !important;
+  display: flex;
+  align-items: end;
+  min-height: 24px;
+  min-width: 24px;
+  padding-bottom: 3px;
   font-weight: 700;
   line-height: 14px;
 }
 
-.account-token-contract,
+.account-token-identity strong {
+  color: #fff;
+}
+
 .account-token-subvalue {
   display: block;
   color: #d7dcef;
@@ -701,7 +748,9 @@ header .header_actions {
 }
 
 .account-token-identity .account-token-contract {
-  color: #d7dcef;
+  align-items: start;
+  padding: 3px 0 0;
+  font-size: 13px;
   font-weight: 500;
 }
 

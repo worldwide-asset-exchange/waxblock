@@ -12,15 +12,14 @@
     display: flex;
     align-items: center;
     width: fit-content;
-    color: inherit;
+    color: var(--link-color);
     min-height: 34px;
     padding-block: 5px;
   }
 
   & a:is(:hover, :focus-visible) {
-    color: white;
     text-decoration: underline;
-    text-underline-offset: 4px;
+    text-underline-offset: 3px;
   }
 }
 
